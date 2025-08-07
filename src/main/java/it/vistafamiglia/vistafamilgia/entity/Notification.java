@@ -1,26 +1,52 @@
 package it.vistafamiglia.vistafamilgia.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "notifications")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Notification {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "title")
-    @Size(min = 10, max = 100)
+    @Column(nullable = false)
     private String title;
 
-    @Column(name = "message")
+    @Column(columnDefinition = "TEXT", nullable = false)
     private String message;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private NotificationType type;
 
-    private boolean isRead;
+    @Column(nullable = false)
+    private Boolean isRead = false;
+
+    @Column(nullable = false)
+    private Boolean emailSent = false;
+
+    private String actionUrl;
+
+    private String actionLabel;
+
+    private LocalDateTime readAt;
+
+    private LocalDateTime expiresAt;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 }

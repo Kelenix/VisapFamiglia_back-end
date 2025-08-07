@@ -16,7 +16,7 @@ public class UserService {
     private PremiumService service;
 
     @Enumerated(EnumType.STRING)
-    private ServiceStatus status;
+    private SubscriptionStatus status;
 
     private LocalDateTime subscribedAt;
 }
