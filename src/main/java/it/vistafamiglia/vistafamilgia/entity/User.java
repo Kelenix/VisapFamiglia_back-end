@@ -1,6 +1,5 @@
 package it.vistafamiglia.vistafamilgia.entity;
 
-import it.vistafamiglia.vistafamilgia.util.ProfileType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

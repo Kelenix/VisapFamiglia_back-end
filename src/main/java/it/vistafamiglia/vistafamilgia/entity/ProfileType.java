@@ -1,4 +1,4 @@
-package it.vistafamiglia.vistafamilgia.util;
+package it.vistafamiglia.vistafamilgia.entity;
 
 public enum ProfileType {
     ETUDIANT,
