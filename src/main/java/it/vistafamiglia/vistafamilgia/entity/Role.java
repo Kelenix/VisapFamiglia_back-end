@@ -21,13 +21,13 @@ public class Role {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "name",length = 20, unique = true)
-    private String name;
+    @Column(nullable = false, unique = true, length = 50)
+    private RoleName name;
+
 
     private String description;
 
     @ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)
     @JsonIgnore
     private Set<User> users = new HashSet<>();
-
 }

@@ -13,7 +13,7 @@ public class Document {
     private User user;
 
     @Column(name = "type")
-    @Enumerated(EnumType.STRING)
+    //@Enumerated(EnumType.STRING)
     private DocumentType type;
 
     @Column(name = "fileName")
@@ -25,6 +25,10 @@ public class Document {
     @Column(name = "fileHash")
     private String fileHash;
     private boolean isValidated;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "visa_application_id", nullable = false)
+    private VisaApplication visaApplication;
 
     @ManyToOne
     private User validatedBy;

@@ -22,6 +22,10 @@ public class VisaApplication {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id", nullable = false)
     private User student;
@@ -29,8 +33,8 @@ public class VisaApplication {
     @OneToMany(mappedBy = "visaApplication", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Document> documents = new ArrayList<>();
 
-    @OneToOne
-    private Document admissionDoc;
+    //@OneToOne
+    //private Document admissionDoc;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
