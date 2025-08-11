@@ -42,6 +42,11 @@ public class ConfigurationSecurite {
                         .requestMatchers("/h2/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+
+                // Student profiles
+
+
+                // Student dashboard and welcome messages
                 )
                 .headers(headers->headers.frameOptions(frame-> frame.sameOrigin()))
                 .authenticationProvider(daoAuthenticationProvider())
