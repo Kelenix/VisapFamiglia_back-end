@@ -1,39 +1,109 @@
 spring:
   application:
-    name: vistafamiglia
+    name: Visapp Famiglia
 
+# Configuration de la base de données
   datasource:
-    url: jdbc:mysql://localhost:3306/vistafamiglia_db?useSSL=false&serverTimezone=UTC
-    username: root
-    password:
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "jdbc:mysql://localhost:3306/visapp_famiglia_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true"
+    username: "root"
+    password: ""
+    driver-class-name: "com.mysql.cj.jdbc.Driver"
 
+#Configuration du pool de connexions
+    hikari:
+      maximum-ppl-size: 10
+      minimum-idle: 5
+      idle-timeout: 30000 # 5 minutes
+      max-lifetime: 1200000 # 20 minutes
+      connection-timeout: 20000 # 20 secondes
+      leak-detection-threshold: 60000 # 1 minutes
+
+#Configurations pour éviter les fuites mémoire
+      allow-pool-suspension: false
+      auto-commit: true
+      connection-test-query: "SELECT 1"
+      validation-timeout: 5000 # 5 secondes
+
+# Configuration de fermeture propre
+      register-mbeans: false
+      pool-name: "VisAppHikariCP"
+
+#Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: "none"
+    open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
         format_sql: true
+        time_zone: "UTC"
+        show_sql: true
+        use_sql_comments: true
 
-  jackson:
-    serialization:
-      INDENT_OUTPUT: true
+# Configuration pour éviter les fuites mémoire
+    connection:
+      provider_disables_autocommit: false
 
-  http:
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
+# Configuration de la session
+    session:
+      events:
+        log: false
 
+  # Configuration Flyway
+  flyway:
+    enabled: true
+    locations: "classpath:db/migration"
+    baseline-on-migrate: true
+    baseline-version: "0"
+    repair-on-migrate: true
+    validate-on-migrate: false
+    clean-disabled: false
+    clean-on-validation-error: true
+    out-of-order: false
+
+
+  # Configuration des tâches et threads
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 4
+        queue-capacity: 50
+        keep-alive: 60s
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+#Configuration du serveur
 server:
-  port: 8080
+  port: 8084
 
+#Configuration pour l'arret propre
+  shutdown: graceful
 
+# Timeout pour l'arrêt
+  graceful-timeout: 30s
+
+# Configuration JWT
+jwt:
+  secret: "vista-fmilia-clet-secret-qui-peux-changer"
+  access-token-ttl-seconds: 3600
+
+# Configuration des logs
 logging:
   level:
-    root: INFO
-    org.springframework.web: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql: TRACE
+    com.zaxxer.hikari: DEBUG
+    com.zaxxer.hikari.HikariConfig: DEBUG
+    org.springframework.boot.autoconfigure.jdbc: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Swagger/OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    doc-expansion: none
+  packages-to-scan: com.visapp.famiglia
