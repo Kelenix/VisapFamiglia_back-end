@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @Configuration
-public class ConfigApi {
+public class ConfigurationOpenApi {
     @Bean
     public OpenAPI configurationOpenAPI() {
         return  new OpenAPI()

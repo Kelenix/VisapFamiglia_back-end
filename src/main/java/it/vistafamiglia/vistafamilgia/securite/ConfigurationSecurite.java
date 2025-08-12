@@ -1,6 +1,6 @@
 package it.vistafamiglia.vistafamilgia.securite;
 
-import jakarta.servlet.Filter;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,7 +50,7 @@ public class ConfigurationSecurite {
                 )
                 .headers(headers->headers.frameOptions(frame-> frame.sameOrigin()))
                 .authenticationProvider(daoAuthenticationProvider())
-                .addFilterBefore((Filter) jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore( jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         
         return httpSecurity.build();
     }

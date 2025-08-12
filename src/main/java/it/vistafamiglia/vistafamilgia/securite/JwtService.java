@@ -2,13 +2,18 @@ package it.vistafamiglia.vistafamilgia.securite;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Date;
+import java.util.Map;
 import java.util.function.Function;
 
 @Service
@@ -25,7 +30,7 @@ public class JwtService {
         this.accessTokenTtlSeconds = accessTokenTtlSeconds;
     }
 
-    public String extractUsername(String token ) {
+    public String extraitUsername(String token ) {
         return extractClain(token, Claims::getSubject);
     }
 
@@ -43,5 +48,29 @@ public class JwtService {
         }catch (Exception e) {
             return Base64.getEncoder().encodeToString(secret.getBytes());
         }
+    }
+
+    public String genereLeToken(UserDetails userDetails, Map<String, Object> extraClaims) {
+        Instant now = Instant.now();
+        Instant expire = now.plusSeconds(accessTokenTtlSeconds);
+        return Jwts.builder()
+                .setClaims(extraClaims)
+                .setSubject(userDetails.getUsername())
+                .setIssuedAt(Date.from(expire))
+                .signWith(signingKey, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        final String username = extraitUsername(token);
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    private boolean isTokenExpired(String token) {
+        return  extractExpiration(token).before(new Date());
+    }
+
+    private Date extractExpiration(String token) {
+        return extractClain(token, Claims::getExpiration);
     }
 }
