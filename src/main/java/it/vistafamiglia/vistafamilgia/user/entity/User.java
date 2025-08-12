@@ -25,25 +25,31 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
-    @Column(name = "role")
+    @Column(name = "role_name")
     private Set<RoleName> roles = new HashSet<>();
 
-    @Enumerated(EnumType.STRING)
-    private RoleName primaryRole;
+    // Supprimé car la colonne n'existe pas dans la base de données
 
+    @Column(name = "email_verified")
     private Boolean emailVerified = Boolean.FALSE;
 
+    @Column(name = "preferred_locale")
     private String preferredLocale;
 
+    @Column(name = "premium_active")
     private Boolean premiumActive = Boolean.FALSE;
 
+    @Column(name = "created_at")
     private Instant createdAt = Instant.now();
+    
+    @Column(name = "updated_at")
+    private Instant updatedAt = Instant.now();
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

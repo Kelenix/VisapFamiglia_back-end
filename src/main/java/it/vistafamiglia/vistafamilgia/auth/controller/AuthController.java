@@ -58,7 +58,7 @@ public class AuthController {
     }
     @GetMapping("/info-profile")
     @Operation(summary = "Profil utilisateur connecté", description = "Récupère les informations du profil de l'utilisateur actuellement authentifié")
-    public ResponseEntity<UserDto> me(@AuthenticationPrincipal User user) {
+    public ResponseEntity<UserDto> infosProfile(@AuthenticationPrincipal User user) {
         if (user == null) return ResponseEntity.status(401).build();
         return ResponseEntity.ok(userMapper.toDto(user));
     }

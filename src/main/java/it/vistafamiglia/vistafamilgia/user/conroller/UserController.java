@@ -22,14 +22,14 @@ public class UserController {
 
     @GetMapping("/profile-user-connecte")
     @Operation(summary = "Profil utilisateur connecté", description = "Récupère les informations du profil de l'utilisateur actuellement authentifié")
-    public ResponseEntity<UserDto> me(@AuthenticationPrincipal User user) {
+    public ResponseEntity<UserDto> profile(@AuthenticationPrincipal User user) {
         if (user == null) return ResponseEntity.status(401).build();
         return ResponseEntity.ok(userMapper.toDto(user));
     }
 
     @PatchMapping("/update-profile-user-connecte")
     @Operation(summary = "Mise à jour du profil utilisateur", description = "Met à jour les informations du profil de l'utilisateur connecté")
-    public ResponseEntity<UserDto> updateMe(@AuthenticationPrincipal User user, @RequestBody MiseAJourUserRequest req) {
+    public ResponseEntity<UserDto> updateProfile(@AuthenticationPrincipal User user, @RequestBody MiseAJourUserRequest req) {
         if (user == null) return ResponseEntity.status(401).build();
         if (req.getPreferredLocale() != null) user.setPreferredLocale(req.getPreferredLocale());
         userRepository.save(user);
