@@ -52,7 +52,7 @@ public class AuthController {
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
             return ResponseEntity.ok(new JwtResponse(token));
         } catch (Exception e) {
-            throw new BadCredentialsException("Invalid credentials");
+            throw new BadCredentialsException("Informations d’identification non valides");
         }
 
     }

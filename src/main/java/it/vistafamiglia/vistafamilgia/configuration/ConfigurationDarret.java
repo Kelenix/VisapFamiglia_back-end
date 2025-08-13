@@ -1,4 +1,4 @@
-package it.vistafamiglia.vistafamilgia.config;
+package it.vistafamiglia.vistafamilgia.configuration;
 
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;

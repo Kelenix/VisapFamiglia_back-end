@@ -9,7 +9,6 @@ public record UserDto(
         UUID id,
         String email,
         Set<RoleName> roles,
-        RoleName primaryRole,
         String preferredLocale,
         Boolean premiumActive,
         Boolean emailVerified

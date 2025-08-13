@@ -1,4 +1,4 @@
-package it.vistafamiglia.vistafamilgia.config;
+package it.vistafamiglia.vistafamilgia.configuration;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -29,7 +29,10 @@ public class ConfigurationOpenApi {
                 .servers(List.of(
                             new Server()
                                     .url("http://localhost:8081")
-                                    .description("Serveur de développement local")
+                                    .description("Serveur de développement local"),
+                            new Server()
+                                    .url("https://api.visapp.com")
+                                    .description("Serveur de production")
                 ));
 
 

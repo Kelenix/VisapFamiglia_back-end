@@ -1,13 +1,12 @@
 package it.vistafamiglia.vistafamilgia.user.dto;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Setter
+@Getter
 public class MiseAJourUserRequest {
 
     private String preferredLocale;
 
-    public String getPreferredLocale() {
-        return preferredLocale;
-    }
-    public void setPreferredLocale(String preferredLocale) {
-        this.preferredLocale = preferredLocale;
-    }
 }

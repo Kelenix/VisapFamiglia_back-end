@@ -22,8 +22,9 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmail(email)//username
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
     }
 

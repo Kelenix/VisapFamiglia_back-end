@@ -27,7 +27,7 @@ spring:
   # Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: "validate"  # Changé de "create" à "validate" pour éviter les conflits avec Flyway
+      ddl-auto: "none"  # Changé de "create" à "validate" pour éviter les conflits avec Flyway
     open-in-view: false
     # Supprimé defer-datasource-initialization pour éviter la dépendance circulaire
     properties:
@@ -70,7 +70,7 @@ spring:
 
 # Configuration du serveur
 server:
-  port: 8087
+  port: 8088
   # Configuration pour l'arrêt propre
   shutdown: graceful
   # Timeout pour l'arrêt

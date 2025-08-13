@@ -4,6 +4,7 @@ package it.vistafamiglia.vistafamilgia.securite;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -45,11 +46,17 @@ public class ConfigurationSecurite {
                         .requestMatchers("/h2/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/error").permitAll()
 
                 //Profiles étudiants
-
-
                 // Dashboard étudiant (contenant le message de bien venue)
+                
+                // Endpoints protégés par JWT
+                .requestMatchers("/api/users/**").authenticated()
+
+                // User management
+                .requestMatchers(HttpMethod.GET, "/api/users/profile-user-connecte").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/users/update-profile-user-connecte").authenticated()
                 )
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .authenticationProvider(daoAuthenticationProvider())
@@ -67,9 +74,9 @@ public class ConfigurationSecurite {
         configuration.setAllowCredentials(true);
         configuration.setExposedHeaders(Arrays.asList("Authorisation", "Content-Type"));
 
-        UrlBasedCorsConfigurationSource urlBasedCorsConfigurationSource  = new UrlBasedCorsConfigurationSource();
-        urlBasedCorsConfigurationSource.registerCorsConfiguration("/**", configuration);
-        return urlBasedCorsConfigurationSource;
+        UrlBasedCorsConfigurationSource source  = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Bean

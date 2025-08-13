@@ -40,23 +40,14 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    private String ensureBase64(String secret) {
-        // S’il n’est pas en base64, coded-base64-encode fournit des octets de chaîne
-        try {
-            Decoders.BASE64.decode(secret);
-            return secret;
-        }catch (Exception e) {
-            return Base64.getEncoder().encodeToString(secret.getBytes());
-        }
-    }
-
     public String genereLeToken(UserDetails userDetails, Map<String, Object> extraClaims) {
         Instant now = Instant.now();
-        Instant expire = now.plusSeconds(accessTokenTtlSeconds);
+        Instant expiry = now.plusSeconds(accessTokenTtlSeconds);
         return Jwts.builder()
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
-                .setIssuedAt(Date.from(expire))
+                .setIssuedAt(Date.from(now))
+                .setExpiration(Date.from(expiry))
                 .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -73,4 +64,16 @@ public class JwtService {
     private Date extractExpiration(String token) {
         return extractClain(token, Claims::getExpiration);
     }
+
+
+    private String ensureBase64(String secret) {
+        // S’il n’est pas en base64, coded-base64-encode fournit des octets de chaîne
+        try {
+            Decoders.BASE64.decode(secret);
+            return secret;
+        }catch (Exception e) {
+            return Base64.getEncoder().encodeToString(secret.getBytes());
+        }
+    }
+
 }
