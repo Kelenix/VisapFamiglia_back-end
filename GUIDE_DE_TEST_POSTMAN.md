@@ -33,3 +33,39 @@ GET {{baseUrl}}/api/users/profile-user-connecte
   "premiumActive": false,
   "emailVerified": true
 }
+
+```
+### **2. Creer un compte (Register)**
+```http
+**2.1. Créer un compte utilisateur (étudiant)
+
+POST {{baseUrl}}/api/auth/register/student
+Content-Type: application/json
+
+--->Entree les donnée de l'utilisateur dans le body de la requete de type post et executer la requete
+{
+  "email": "nouveau.etudiant@test.com",
+  "password": "password123",
+  "confirmPassword": "password123",
+  "firstName": "Jean",
+  "lastName": "Dupont",
+  "birthDate": "2000-05-15",
+  "birthCountry": "Cameroun",
+  "visaDepositCountry": "Italie",
+  "currentStudyLevel": "BAC+2",
+  "preferredLanguage": "fr",
+  "languageCertificate": {
+    "filename": "toefl_cert.pdf",
+    "certificateType": "TOEFL",
+    "level": "B2",
+    "score": "85/120"
+  }
+}
+
+```
+**Réponse attendue:**
+```json
+---> La réponse attendue est un clé (token) qui sera  utilisée pour obtenir les information de l'utilisateur comme celui du login.
+{
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI........."
+}
