@@ -4,6 +4,8 @@
 -- Users table
 CREATE TABLE users (
     id BINARY(16) PRIMARY KEY,
+    first_name VARCHAR(100) NOT NULL DEFAULT 'John',
+    last_name VARCHAR(100) NOT NULL DEFAULT 'Doe',
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     preferred_locale VARCHAR(10) DEFAULT 'fr',

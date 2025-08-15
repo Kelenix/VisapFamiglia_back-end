@@ -15,6 +15,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -98,7 +99,7 @@ public class AuthController {
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
             return ResponseEntity.ok(new JwtResponse(token));
         } catch (Exception e) {
-            throw new BadCredentialsException("Informations d’identification non valides");
+            throw new BadCredentialsException("Informations d'identification non valides");
         }
 
     }
