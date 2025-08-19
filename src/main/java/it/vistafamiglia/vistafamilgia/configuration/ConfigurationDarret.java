@@ -11,6 +11,9 @@ import org.springframework.context.event.EventListener;
 import javax.sql.DataSource;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Cette classe fait le listening des evenement lié a l'application
+ */
 @Slf4j
 @Configuration
 public class ConfigurationDarret {

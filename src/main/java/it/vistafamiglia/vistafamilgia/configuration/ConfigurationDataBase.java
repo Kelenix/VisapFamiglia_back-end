@@ -35,7 +35,8 @@ public class ConfigurationDataBase {
         dataSource.setPassword(password);
         dataSource.setDriverClassName(driverClassName);
 
-        // Configuration spécifique pour éviter les fuites mémoire
+        // Configuration spécifique pour éviter les fuites mémoire car
+        // le serveur est toujours occupée, il faut liberer le serveur
         dataSource.setLeakDetectionThreshold(60000); // 1 minute
         dataSource.setConnectionTestQuery("SELECT 1");
         dataSource.setValidationTimeout(5000); // 5 secondes

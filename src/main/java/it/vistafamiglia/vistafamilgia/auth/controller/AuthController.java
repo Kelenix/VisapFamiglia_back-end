@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-@RestController
+@RestController // veut dire requete de type HTTP
 @RequestMapping("/api/auth")
 @Validated
 @RequiredArgsConstructor
@@ -34,7 +34,7 @@ public class AuthController {
     private final UserMapper userMapper;
 
     @PostMapping("/register")
-    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur et retourne un token JWT d'authentification")
+    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur en generant un token JWT d'authentification")
     public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req) {
         User user = userService.register(req.getEmail(), req.getPassword(), req.getRoles());
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
@@ -89,6 +89,11 @@ public class AuthController {
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
+    /**
+     * doit etre dans auth
+     * @param req
+     * @return
+     */
     @PostMapping("/login")
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req) {
