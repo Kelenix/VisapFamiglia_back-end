@@ -36,6 +36,7 @@ import lombok.Setter;
 @Getter
 public class MiseAJourUserRequest {
 
+
     /**
      * Locale préférée de l'utilisateur
      *
