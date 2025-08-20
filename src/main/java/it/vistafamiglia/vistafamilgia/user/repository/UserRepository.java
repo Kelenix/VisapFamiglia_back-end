@@ -55,6 +55,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(@Param("email") String email);
 
 
+
     /**
      * Vérifie si un utilisateur existe avec l'email spécifié
      *
