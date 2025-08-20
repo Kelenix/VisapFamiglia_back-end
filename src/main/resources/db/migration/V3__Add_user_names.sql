@@ -2,8 +2,8 @@
 -- Ajout des colonnes firstName et lastName à la table users
 
 ALTER TABLE users
-ADD COLUMN first_name VARCHAR(100) NOT NULL DEFAULT 'Prénom' AFTER password_hash,
-ADD COLUMN last_name VARCHAR(100) NOT NULL DEFAULT 'Nom' AFTER first_name;
+ADD COLUMN IF NOT EXISTS first_name VARCHAR(100) NOT NULL DEFAULT 'Prénom' AFTER password_hash,
+ADD COLUMN IF NOT EXISTS last_name VARCHAR(100) NOT NULL DEFAULT 'Nom' AFTER first_name;
 
 -- Mise à jour des utilisateurs existants avec des valeurs par défaut
 UPDATE users SET
