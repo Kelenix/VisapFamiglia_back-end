@@ -21,6 +21,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+/**
+ * Contrôleur d'authentification gérant l'inscription, la connexion et la gestion des comptes utilisateurs
+ * Fournit des endpoints REST pour l'authentification et la création de comptes spécialisés
+ */
 @RestController
 @RequestMapping("/api/auth")
 @Validated
@@ -33,6 +37,15 @@ public class AuthController {
     private final UserService userService;
     private final UserMapper userMapper;
 
+    /**
+     * INSCRIPTION GÉNÉRIQUE - Crée un compte utilisateur basique avec des rôles spécifiés
+     *
+     * Cette fonction permet de créer des comptes utilisateurs génériques avec des rôles personnalisés.
+     * Elle est utile pour créer des comptes administrateurs ou des comptes système.
+     *
+     * @param req Contient l'email, mot de passe et les rôles à attribuer
+     * @return Token JWT pour l'authentification immédiate
+     */
     @PostMapping("/register")
     @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur et retourne un token JWT d'authentification")
     public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req) {
@@ -42,6 +55,17 @@ public class AuthController {
     }
 
 
+    /**
+     * INSCRIPTION ÉTUDIANT - Crée un compte étudiant complet avec profil détaillé
+     *
+     * Cette fonction crée un compte étudiant avec toutes les informations nécessaires :
+     * - Informations personnelles (nom, prénom, date de naissance, pays)
+     * - Informations académiques (niveau d'études, langue préférée)
+     * - Informations de visa (pays de dépôt, certificat de langue)
+     *
+     * @param req Contient toutes les informations de l'étudiant + validation des mots de passe
+     * @return Token JWT pour l'authentification immédiate
+     */
     @PostMapping("/register/student")
     @Operation(summary = "Inscription d'un nouvel étudiant", description = "Crée un nouveau compte étudiant avec profil complet et retourne un token JWT")
     public ResponseEntity<JwtResponse> registerStudent(@RequestBody StudentRegisterRequest req) {
@@ -67,6 +91,19 @@ public class AuthController {
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
+
+    /**
+     * INSCRIPTION PARENT/TUTEUR - Crée un compte parent avec lien vers l'étudiant
+     *
+     * Cette fonction crée un compte parent qui sera lié à un étudiant existant.
+     * Elle inclut :
+     * - Informations personnelles du parent (nom, prénom, téléphone)
+     * - Relation avec l'étudiant et email de l'étudiant pour établir le lien
+     * - Création automatique du lien parent-étudiant
+     *
+     * @param req Contient les informations du parent + validation des mots de passe
+     * @return Token JWT pour l'authentification immédiate
+     */
     @PostMapping("/register/parent")
     @Operation(summary = "Inscription d'un nouveau parent/tuteur", description = "Crée un nouveau compte parent avec profil complet et retourne un token JWT")
     public ResponseEntity<JwtResponse> registerParent(@RequestBody ParentRegisterRequest req) {
@@ -89,6 +126,46 @@ public class AuthController {
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
+    /**
+     * INSCRIPTION GARANT/CONSEILLER - Crée un compte garant pour accompagner les étudiants
+     *
+     * Cette fonction crée un compte garant qui peut être assigné aux étudiants
+     * pour les accompagner dans leur processus de visa. Le garant peut être :
+     * - Un conseiller académique
+     * - Un tuteur professionnel
+     * - Un accompagnateur légal
+     *
+     * @param req Contient toutes les informations du garant + validation des mots de passe
+     * @return Token JWT pour l'authentification immédiate
+     */
+    @PostMapping("/register/guarantor")
+    @Operation(summary = "Inscription d'un nouveau garant/conseiller", description = "Crée un nouveau compte garant avec profil complet et retourne un token JWT")
+    public ResponseEntity<JwtResponse> registerGuarantor(@RequestBody GuarantorRegisterRequest req) {
+        // Validation des mots de passe
+        if (!req.getPassword().equals(req.getConfirmPassword())) {
+            throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
+        }
+
+        User user = userService.registerGuarantor(req);
+
+        String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+        return ResponseEntity.ok(new JwtResponse(token));
+    }
+
+    /**
+     * CONNEXION UTILISATEUR - Authentifie un utilisateur existant
+     *
+     * Cette fonction gère la connexion de tous les types d'utilisateurs (étudiants, parents, garants).
+     * Elle :
+     * - Vérifie les identifiants (email + mot de passe)
+     * - Authentifie l'utilisateur via Spring Security
+     * - Génère un token JWT pour les requêtes suivantes
+     * - Gère les erreurs d'authentification
+     *
+     * @param req Contient l'email et le mot de passe de connexion
+     * @return Token JWT pour l'authentification des requêtes suivantes
+     * @throws BadCredentialsException si les identifiants sont incorrects
+     */
     @PostMapping("/login")
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req) {
@@ -104,7 +181,18 @@ public class AuthController {
 
     }
 
-
+    /**
+     * PROFIL UTILISATEUR CONNECTÉ - Récupère les informations de l'utilisateur actuel
+     *
+     * Cette fonction permet à un utilisateur connecté de récupérer ses propres informations.
+     * Elle est protégée par l'authentification JWT et retourne :
+     * - Les informations de base du compte
+     * - Les rôles attribués
+     * - Les métadonnées du profil
+     *
+     * @param user Utilisateur automatiquement injecté par Spring Security via le token JWT
+     * @return Profil complet de l'utilisateur connecté ou 401 si non authentifié
+     */
     @GetMapping("/info-profile")
     @Operation(summary = "Profil utilisateur connecté", description = "Récupère les informations du profil de l'utilisateur actuellement authentifié")
     public ResponseEntity<UserDto> infosProfile(@AuthenticationPrincipal User user) {

@@ -1,6 +1,8 @@
 package it.vistafamiglia.vistafamilgia.user.service;
 
+import it.vistafamiglia.vistafamilgia.auth.dto.GuarantorRegisterRequest;
 import it.vistafamiglia.vistafamilgia.auth.dto.StudentRegisterRequest;
+import it.vistafamiglia.vistafamilgia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.vistafamilgia.user.entity.RoleName;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
@@ -15,19 +17,88 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
+/**
+ * Service de gestion des utilisateurs
+ *
+ * Cette classe implémente la logique métier pour la gestion des utilisateurs :
+ * - Inscription de nouveaux utilisateurs avec différents rôles
+ * - Authentification via Spring Security (UserDetailsService)
+ * - Gestion des profils utilisateur
+ * - Validation des données et règles métier
+ *
+ * Implémente UserDetailsService pour l'intégration avec Spring Security :
+ * - Chargement des utilisateurs pour l'authentification
+ * - Gestion des autorités et rôles
+ * - Support de l'authentification JWT
+ *
+ * Caractéristiques :
+ * - Gestion transactionnelle des opérations
+ * - Encodage sécurisé des mots de passe avec BCrypt
+ * - Validation de l'unicité des emails
+ * - Attribution automatique des rôles par défaut
+ * - Support de différents types d'inscription (étudiant, parent, garant)
+ *
+ * Utilise @RequiredArgsConstructor pour l'injection automatique des dépendances
+ * et @Transactional pour la gestion des transactions.
+ */
+
 @Service
 @RequiredArgsConstructor
 public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StudentProfileRepository studentProfileRepository;
 
+    /**
+     * Charge un utilisateur par son nom d'utilisateur pour Spring Security
+     *
+     * Cette méthode est appelée automatiquement par Spring Security lors de :
+     * - L'authentification des utilisateurs
+     * - La validation des tokens JWT
+     * - La vérification des autorités
+     *
+     * Implémentation :
+     * - Utilise le repository pour rechercher l'utilisateur par email
+     * - Lance une exception si l'utilisateur n'existe pas
+     * - Retourne l'utilisateur avec ses rôles chargés
+     *
+     * @param /username Le nom d'utilisateur (email dans notre cas)
+     * @return UserDetails de l'utilisateur
+     * @throws UsernameNotFoundException Si l'utilisateur n'existe pas
+     */
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository.findByEmail(email)//username
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
     }
+
+    /**
+     * Inscription d'un utilisateur avec informations personnelles et rôles
+     *
+     * Cette méthode permet de créer des comptes utilisateurs avec des rôles
+     * personnalisés. Elle est principalement utilisée pour :
+     * - Créer des comptes administrateurs
+     * - Créer des comptes système
+     * - Créer des comptes avec des rôles non standard
+     * - Créer des comptes avec informations personnelles complètes
+     *
+     * Processus d'inscription :
+     * 1. Vérification de l'unicité de l'email
+     * 2. Encodage sécurisé du mot de passe avec BCrypt
+     * 3. Création de l'entité User avec les informations fournies
+     * 4. Attribution des rôles spécifiés ou rôle étudiant par défaut
+     * 5. Sauvegarde en base de données
+     *
+     * @param email Email unique de l'utilisateur
+     * @param rawPassword Mot de passe en clair (sera encodé)
+     * @param /firstName Prénom de l'utilisateur
+     * @param /lastName Nom de famille de l'utilisateur
+     * @param roles Ensemble des rôles à attribuer
+     * @return L'utilisateur créé et sauvegardé
+     * @throws IllegalArgumentException Si l'email est déjà utilisé
+     */
 
     @Transactional
     public User register(String email, String rawPassword, Set<RoleName> roles) {
@@ -49,6 +120,39 @@ public class UserService implements UserDetailsService {
         return userRepository.save(user);
     }
 
+    /**
+     * Inscription d'un étudiant avec profil complet
+     *
+     * Cette méthode crée un compte étudiant avec toutes les informations
+     * nécessaires pour le processus de visa. Elle inclut :
+     * - Création du compte utilisateur avec rôle ROLE_ETUDIANT
+     * - Configuration de la langue préférée
+     * - Préparation pour la création du profil étudiant (TODO)
+     *
+     * Informations traitées :
+     * - Données d'authentification (email, mot de passe)
+     * - Informations personnelles (prénom, nom)
+     * - Informations de visa (pays, niveau d'études, langue)
+     * - Certificat de langue (structure préparée)
+     *
+     * TODO : Implémentation complète
+     * - Création du profil étudiant (StudentProfile)
+     * - Création du dossier de visa (VisaDossier)
+     * - Gestion des documents et certificats
+     *
+     * @param email Email unique de l'étudiant
+     * @param rawPassword Mot de passe en clair
+     * @param firstName Prénom de l'étudiant
+     * @param lastName Nom de famille de l'étudiant
+     * @param birthDate Date de naissance
+     * @param birthCountry Pays de naissance
+     * @param visaDepositCountry Pays de dépôt de visa
+     * @param currentStudyLevel Niveau d'études actuel
+     * @param preferredLanguage Langue préférée
+     * @param languageCert Informations du certificat de langue
+     * @return L'utilisateur étudiant créé
+     * @throws IllegalArgumentException Si l'email est déjà utilisé
+     */
     @Transactional
     public User registerStudent(String email, String rawPassword, String firstName, String lastName,
                                 java.time.LocalDate birthDate, String birthCountry, String visaDepositCountry,
@@ -75,6 +179,32 @@ public class UserService implements UserDetailsService {
         return user;
     }
 
+    /**
+     * Inscription d'un parent/tuteur
+     *
+     * Cette méthode crée un compte parent qui sera lié à un étudiant
+     * existant. Elle inclut :
+     * - Création du compte utilisateur avec rôle ROLE_PARENT
+     * - Informations de contact (téléphone)
+     * - Relation avec l'étudiant
+     * - Préparation pour la création du lien parent-étudiant (TODO)
+     *
+     * TODO : Implémentation complète
+     * - Création du profil parent
+     * - Établissement du lien avec l'étudiant
+     * - Validation de l'existence de l'étudiant
+     * - Gestion des notifications parent-étudiant
+     *
+     * @param email Email unique du parent
+     * @param rawPassword Mot de passe en clair
+     * @param firstName Prénom du parent
+     * @param lastName Nom de famille du parent
+     * @param phone Numéro de téléphone du parent
+     * @param relationshipWithStudent Relation avec l'étudiant
+     * @param studentEmail Email de l'étudiant à lier
+     * @return L'utilisateur parent créé
+     * @throws IllegalArgumentException Si l'email est déjà utilisé
+     */
     @Transactional
     public User registerParent(String email, String rawPassword, String firstName, String lastName,
                                String phone, String relationshipWithStudent, String studentEmail) {
@@ -92,6 +222,54 @@ public class UserService implements UserDetailsService {
         user = userRepository.save(user);
 
         // TODO: Créer le profil parent et le lien avec l'étudiant
+        // Cette logique sera implémentée plus tard
+
+        return user;
+    }
+
+    /**
+     * Inscription d'un garant/conseiller
+     *
+     * Cette méthode crée un compte garant qui accompagnera les étudiants
+     * dans leur processus de visa. Elle inclut :
+     * - Création du compte utilisateur avec rôle ROLE_GARANT
+     * - Informations professionnelles et financières
+     * - Préparation pour la création du profil garant (TODO)
+     *
+     * TODO : Implémentation complète
+     * - Création du profil garant avec :
+     *   * Profession et expertise
+     *   * Pays de résidence
+     *   * Revenus annuels
+     *   * Justificatif de revenus
+     * - Validation des informations financières
+     * - Gestion des documents de garantie
+     *
+     * @param request DTO contenant toutes les informations du garant
+     * @return L'utilisateur garant créé
+     * @throws IllegalArgumentException Si l'email est déjà utilisé
+     */
+    @Transactional
+    public User registerGuarantor(GuarantorRegisterRequest request) {
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already registered");
+        }
+        // Créer l'utilisateur garant
+        User user = User.builder()
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .roles(Set.of(RoleName.ROLE_GARANT))
+                .build();
+        user = userRepository.save(user);
+
+        // TODO: Créer le profil garant avec les informations spécifiques
+        // - Profession
+        // - Pays de résidence
+        // - Revenus annuels
+        // - Justificatif de revenus
         // Cette logique sera implémentée plus tard
 
         return user;

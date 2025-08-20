@@ -10,6 +10,26 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.time.Instant;
 import java.util.*;
 
+/**
+ * Entité principale représentant un utilisateur dans le système
+ *
+ * Cette classe implémente UserDetails de Spring Security pour l'intégration
+ * avec le système d'authentification et d'autorisation. Elle représente
+ * la table "users" en base de données et contient toutes les informations
+ * de base d'un utilisateur.
+ *
+ * Caractéristiques principales :
+ * - Identifiant unique UUID pour la sécurité
+ * - Email unique comme nom d'utilisateur
+ * - Mots de passe hashés avec BCrypt
+ * - Système de rôles multiples (étudiant, parent, garant, etc.)
+ * - Informations de profil personnalisables
+ * - Support multilingue et fonctionnalités premium
+ *
+ * Utilise Lombok pour réduire le code boilerplate et JPA pour la persistance.
+ * Implémente UserDetails pour l'intégration Spring Security.
+ */
+
 @Getter
 @Setter
 @Builder
@@ -19,52 +39,158 @@ import java.util.*;
 @AllArgsConstructor
 public class User implements UserDetails {
 
+    /**
+     * Identifiant unique de l'utilisateur
+     *
+     * Utilise UUID pour :
+     * - Éviter les attaques par énumération d'IDs
+     * - Permettre la génération d'IDs côté client
+     * - Assurer l'unicité globale
+     *
+     * Stocké en BINARY(16) pour optimiser l'espace et les performances
+     */
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(columnDefinition = "BINARY(16)")
     private UUID id;
 
+    /**
+     * Email de l'utilisateur - obligatoire et unique
+     *
+     * Sert à la fois de :
+     * - Identifiant de connexion (username)
+     * - Moyen de communication
+     * - Identifiant unique dans le système
+     *
+     * Contrainte unique pour éviter les doublons
+     */
     @Column(unique = true, nullable = false)
     private String email;
 
+
+    /**
+     * Prénom de l'utilisateur - optionnel
+     *
+     * Permet la personnalisation de l'interface et des communications
+     * Peut être null pour les comptes système ou temporaires
+     */
     @Column(nullable = false)
     private String firstName;
 
+    /**
+     * Nom de famille de l'utilisateur - optionnel
+     *
+     * Utilisé pour l'identification et la communication formelle
+     * Peut être null pour les comptes système ou temporaires
+     */
     @Column(nullable = false)
     private String lastName;
 
+    /**
+     * Hash du mot de passe - obligatoire
+     *
+     * Le mot de passe est hashé avec BCrypt avant stockage :
+     * - Sécurité renforcée avec salt automatique
+     * - Protection contre les fuites de données
+     * - Impossibilité de récupérer le mot de passe en clair
+     */
     @Column(nullable = false)
     private String passwordHash;
 
+    /**
+     * Ensemble des rôles attribués à l'utilisateur
+     *
+     * Un utilisateur peut avoir plusieurs rôles simultanément :
+     * - ROLE_ETUDIANT : Accès aux fonctionnalités étudiant
+     * - ROLE_PARENT : Accès aux fonctionnalités parent
+     * - ROLE_GARANT : Accès aux fonctionnalités garant
+     * - ROLE_AGENT : Accès aux fonctionnalités agent institutionnel
+     * - ROLE_STRUCTURE : Accès aux fonctionnalités structure
+     * - ROLE_ADMIN : Accès administrateur complet
+     *
+     * FetchType.EAGER pour charger immédiatement les rôles lors de l'authentification
+     */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "role_name")
     private Set<RoleName> roles = new HashSet<>();
 
-    // Supprimé car la colonne n'existe pas dans la base de données
-
+    /**
+     * Statut de vérification de l'email - défaut false
+     *
+     * Indique si l'email de l'utilisateur a été vérifié :
+     * - false : Email non vérifié (compte en attente de validation)
+     * - true : Email vérifié (compte pleinement actif)
+     *
+     * Important pour la sécurité et la confiance dans l'identité
+     */
     @Column(name = "email_verified")
     private Boolean emailVerified = Boolean.FALSE;
 
+    /**
+     * Locale préférée de l'utilisateur
+     *
+     * Détermine la langue et le format des données :
+     * - Interface utilisateur
+     * - Notifications et emails
+     * - Format des dates et nombres
+     * - Devise et unités de mesure
+     */
     @Column(name = "preferred_locale")
     private String preferredLocale;
 
+    /**
+     * Statut des fonctionnalités premium - défaut false
+     *
+     * Indique si l'utilisateur a accès aux fonctionnalités avancées :
+     * - false : Compte standard (fonctionnalités de base)
+     * - true : Compte premium (fonctionnalités avancées)
+     *
+     * Permet la monétisation et la différenciation des services
+     */
     @Column(name = "premium_active")
     private Boolean premiumActive = Boolean.FALSE;
 
+    /**
+     * Date et heure de création du compte
+     *
+     * Initialisé automatiquement à la création :
+     * - Audit et traçabilité
+     * - Gestion des comptes inactifs
+     * - Statistiques d'inscription
+     *
+     * Utilise Instant pour la précision temporelle
+     */
     @Column(name = "created_at")
     private Instant createdAt = Instant.now();
-    
+
     @Column(name = "updated_at")
     private Instant updatedAt = Instant.now();
 
+    /**
+     * Retourne les autorités Spring Security basées sur les rôles
+     *
+     * Convertit les rôles métier en autorités Spring Security :
+     * - ROLE_ETUDIANT → SimpleGrantedAuthority("ROLE_ETUDIANT")
+     * - ROLE_ADMIN → SimpleGrantedAuthority("ROLE_ADMIN")
+     *
+     * Utilisé par Spring Security pour l'autorisation
+     *
+     * @return Collection des autorités de l'utilisateur
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         if (roles == null) return List.of();
         return roles.stream().map(r -> new SimpleGrantedAuthority(r.name())).toList();
     }
 
+    /**
+     * Retourne le hash du mot de passe pour Spring Security
+     *
+     * @return Hash BCrypt du mot de passe
+     */
     @Override
     public String getPassword() {
         return passwordHash;
