@@ -3,6 +3,7 @@ package it.vistafamiglia.vistafamilgia.student.service;
 import it.vistafamiglia.vistafamilgia.student.entity.StudentProfile;
 import it.vistafamiglia.vistafamilgia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
+import jakarta.validation.constraints.Min;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -49,7 +50,7 @@ public class StudentService {
     /**
      * Crée ou met à jour le profil étudiant.
      *
-     * <p>Cette méthode utilise une stratégie "upsert" : si un profil existe déjà
+     * <p>Cette méthode utilise une stratégie "esistProfile" : si un profil existe déjà
      * pour l'utilisateur, il est mis à jour ; sinon, un nouveau profil est créé.
      * Les informations de base (date de naissance, pays de naissance, pays de soumission)
      * sont toujours mises à jour.</p>
@@ -61,7 +62,7 @@ public class StudentService {
      * @return Le profil étudiant créé ou mis à jour
      */
     @Transactional
-    public StudentProfile upsert(User user, LocalDate birthDate, String birthCountry, String visaSubmissionCountry) {
+    public StudentProfile esistProfile(User user, LocalDate birthDate, String birthCountry, String visaSubmissionCountry) {
         StudentProfile profile = repository.findByUser(user).orElseGet(() -> StudentProfile.builder().user(user).build());
         profile.setBirthDate(birthDate);
         profile.setBirthCountry(birthCountry);
@@ -69,4 +70,125 @@ public class StudentService {
         return repository.save(profile);
     }
 
+    /**
+     * Vérifie si l'étudiant est mineur et retourne les recommandations appropriées.
+     *
+     * <p>Cette méthode analyse la date de naissance de l'étudiant pour déterminer
+     * s'il est mineur (< 18 ans) et génère des recommandations spécifiques
+     * pour son accompagnement. Si l'étudiant est mineur, il est recommandé
+     * de contacter un agent VisApp pour l'hébergement familial.</p>
+     *
+     * @param user L'utilisateur étudiant à vérifier
+     * @return Une réponse contenant le statut mineur et les recommandations
+     */
+
+    @Transactional(readOnly = true)
+    public MinorStatusResponse checkMinorStatus(User user) {
+        StudentProfile profile = getByUser(user);
+        if(profile == null || profile.getBirthCountry() == null) {
+            return MinorStatusResponse.builder()
+                    .isMinor(false)
+                    .message("Profile étudiant incomplet")
+                    .build();
+        }
+        boolean isMinor = profile.isMinor();
+        if (isMinor) {
+            return MinorStatusResponse.builder()
+                    .isMinor(true)
+                    .message("ATTENTION: Vous êtes mineur (< 18 ans)")
+                    .recommendation("Nous vous recommandons de contacter un Agent VisApp pour l'hébergement familial")
+                    .requiresAgentContact(true)
+                    .build();
+        } else {
+            return MinorStatusResponse.builder()
+                    .isMinor(false)
+                    .message("Vous pouvez poursuivre normalement")
+                    .recommendation("Passez à l'étape suivante")
+                    .requiresAgentContact(false)
+                    .build();
+
+        }
+    }
+
+    /**
+     * DTO pour la réponse du statut mineur.
+     *
+     * <p>Cette classe interne encapsule toutes les informations nécessaires
+     * pour communiquer le statut mineur d'un étudiant et les recommandations
+     * associées.</p>
+     *
+     * @author VisApp Team
+     * @version 1.0
+     */
+    public static class MinorStatusResponse {
+        /** Indique si l'étudiant est mineur (< 18 ans) */
+        private boolean isMinor;
+
+        /** Message principal décrivant le statut */
+        private String message;
+
+        /** Recommandation spécifique pour l'étudiant */
+        private String recommendation;
+
+        /** Indique si un contact avec un agent est requis */
+        private boolean requiresAgentContact;
+
+        // Getters et Setters
+        public boolean isMinor() { return isMinor; }
+        public void setMinor(boolean minor) { isMinor = minor; }
+
+        public String getMessage() { return message; }
+        public void setMessage(String message) { this.message = message; }
+
+        public String getRecommendation() { return recommendation; }
+        public void setRecommendation(String recommendation) { this.recommendation = recommendation; }
+
+        public boolean isRequiresAgentContact() { return requiresAgentContact; }
+        public void setRequiresAgentContact(boolean requiresAgentContact) { this.requiresAgentContact = requiresAgentContact; }
+
+        /**
+         * Builder pour créer des instances de MinorStatusResponse.
+         *
+         * @return Une nouvelle instance du builder
+         */
+        public static MinorStatusResponseBuilder builder() {
+            return new MinorStatusResponseBuilder();
+        }
+
+        /**
+         * Builder pattern pour MinorStatusResponse.
+         *
+         * <p>Permet la construction fluide d'instances MinorStatusResponse
+         * avec une API claire et lisible.</p>
+         *
+         * @author VisApp Team
+         */
+        public static class MinorStatusResponseBuilder {
+            private MinorStatusResponse response = new MinorStatusResponse();
+
+            public MinorStatusResponseBuilder isMinor(boolean isMinor) {
+                response.isMinor = isMinor;
+                return this;
+            }
+
+            public MinorStatusResponseBuilder message(String message) {
+                response.message = message;
+                return this;
+            }
+
+            public MinorStatusResponseBuilder recommendation(String recommendation) {
+                response.recommendation = recommendation;
+                return this;
+            }
+
+            public MinorStatusResponseBuilder requiresAgentContact(boolean requiresAgentContact) {
+                response.requiresAgentContact = requiresAgentContact;
+                return this;
+            }
+
+            public MinorStatusResponse build() {
+                return response;
+            }
+        }
+    }
 }

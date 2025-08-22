@@ -100,11 +100,23 @@ public class UserService implements UserDetailsService {
      * @throws IllegalArgumentException Si l'email est déjà utilisé
      */
 
+    /**
+     * 1. Première fonction register  - Surcharge simple :
+     *  C'est une surcharge de méthode qui fournit des valeurs par défaut pour firstName et lastName
+     *  Elle appelle la deuxième fonction avec des valeurs par défaut ("Prénom", "Nom")
+     *  Utilisée dans AuthController.register() pour l'inscription générique
+     */
     @Transactional
     public User register(String email, String rawPassword, Set<RoleName> roles) {
         return register(email, rawPassword, "Prénom", "Nom", roles);
     }
 
+    /**
+     * 2. Deuxième fonction register - Implémentation complète
+     *  C'est l'implémentation principale qui fait le vrai travail
+     *  Elle accepte tous les paramètres nécessaires
+     *  Elle gère la logique métier (vérification email, encodage mot de passe, etc.)
+     */
     @Transactional
     public User register(String email, String rawPassword, String firstName, String lastName, Set<RoleName> roles) {
         if (userRepository.existsByEmail(email)) {
