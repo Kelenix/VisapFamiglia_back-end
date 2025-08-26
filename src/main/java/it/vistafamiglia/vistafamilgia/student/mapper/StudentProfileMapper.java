@@ -3,7 +3,6 @@ package it.vistafamiglia.vistafamilgia.student.mapper;
 import it.vistafamiglia.vistafamilgia.student.dto.StudentProfileDto;
 import it.vistafamiglia.vistafamilgia.student.entity.StudentProfile;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * Mapper pour convertir entre les entités {@link StudentProfile} et les DTOs {@link StudentProfileDto}.
@@ -38,7 +37,21 @@ public interface StudentProfileMapper {
      * @param entity L'entité {@link StudentProfile} à convertir
      * @return Le DTO {@link StudentProfileDto} correspondant
      */
-    @Mapping(target = "minor", expression = "java(entity.isMinor())")
-    StudentProfileDto toDto(StudentProfile entity);
+    default StudentProfileDto toDto(StudentProfile entity) {
+        if (entity == null) return null;
+        var user = entity.getUser();
+        String email = user != null ? user.getEmail() : null;
+
+        return new StudentProfileDto(
+                entity.getId(),
+                email,
+                entity.getFirstName(),
+                entity.getLastName(),
+                entity.getBirthDate(),
+                entity.getBirthCountry(),
+                entity.getVisaSubmissionCountry(),
+                entity.isMinor()
+        );
+    }
 }
 

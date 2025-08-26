@@ -4,6 +4,8 @@ import it.vistafamiglia.vistafamilgia.student.entity.StudentProfile;
 import it.vistafamiglia.vistafamilgia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import jakarta.validation.constraints.Min;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -120,7 +122,10 @@ public class StudentService {
      * @author VisApp Team
      * @version 1.0
      */
+    @Setter
+    @Getter
     public static class MinorStatusResponse {
+        // Getters et Setters
         /** Indique si l'étudiant est mineur (< 18 ans) */
         private boolean isMinor;
 
@@ -132,19 +137,6 @@ public class StudentService {
 
         /** Indique si un contact avec un agent est requis */
         private boolean requiresAgentContact;
-
-        // Getters et Setters
-        public boolean isMinor() { return isMinor; }
-        public void setMinor(boolean minor) { isMinor = minor; }
-
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
-
-        public String getRecommendation() { return recommendation; }
-        public void setRecommendation(String recommendation) { this.recommendation = recommendation; }
-
-        public boolean isRequiresAgentContact() { return requiresAgentContact; }
-        public void setRequiresAgentContact(boolean requiresAgentContact) { this.requiresAgentContact = requiresAgentContact; }
 
         /**
          * Builder pour créer des instances de MinorStatusResponse.

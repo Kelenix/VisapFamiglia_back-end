@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.vistafamilgia.student.dto.StudentProfileDto;
 import it.vistafamiglia.vistafamilgia.student.mapper.StudentProfileMapper;
 import it.vistafamiglia.vistafamilgia.student.service.StudentService;
+import it.vistafamiglia.vistafamilgia.student.service.WelcomeService;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +41,9 @@ public class StudentController {
     /** Mapper pour convertir entre entités et DTOs */
     private final StudentProfileMapper mapper;
 
+    /** Service de génération des messages d'accueil */
+    private final WelcomeService welcomeService;
+
     /**
      * Récupère le profil étudiant de l'utilisateur connecté.
      *
@@ -56,6 +60,24 @@ public class StudentController {
         if (p == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(mapper.toDto(p));
     }
+
+    /**
+     * Vérifie si l'étudiant est mineur et retourne les recommandations appropriées.
+     *
+     * <p>Cet endpoint analyse la date de naissance de l'étudiant pour déterminer
+     * s'il est mineur (< 18 ans) et retourne des recommandations spécifiques
+     * pour son accompagnement.</p>
+     *
+     * @param user L'utilisateur authentifié
+     * @return ResponseEntity contenant le statut mineur et les recommandations
+     */
+    @GetMapping("/minor-status")
+    @Operation(summary = "Vérification du statut mineur", description = "Vérifie si l'étudiant est mineur et retourne les recommandations")
+    public ResponseEntity<StudentService.MinorStatusResponse> checkMinorStatus(@AuthenticationPrincipal User user) {
+        var response = studentService.checkMinorStatus(user);
+        return ResponseEntity.ok(response);
+    }
+
 
 }
 

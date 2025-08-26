@@ -79,7 +79,7 @@ public class ConfigurationOpenApi {
                             .name("MIT Licence")
                             .url("https://opensource.org/licenses/MIT"))).servers(List.of(
                         new Server()
-                                .url("http://localhost:8081")
+                                .url("http://localhost:8080")
                                 .description("Serveur de développement local"),
                         new Server()
                                 .url("https://api.visapp.com")

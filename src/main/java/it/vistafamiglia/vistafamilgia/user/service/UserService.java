@@ -186,8 +186,19 @@ public class UserService implements UserDetailsService {
                 .build();
         user = userRepository.save(user);
 
-        // TODO: A Implémenter: la création du profil étudiant et du dossier plus tard
-        // Pour l'instant, on ne fait que créer l'utilisateur
+        // Créer automatiquement le profil étudiant minimal pour éviter 404 sur /api/students/profile
+        it.vistafamiglia.vistafamilgia.student.entity.StudentProfile profile =
+                it.vistafamiglia.vistafamilgia.student.entity.StudentProfile.builder()
+                        .user(user)
+                        .firstName(firstName)
+                        .lastName(lastName)
+                        .birthDate(birthDate)
+                        .birthCountry(birthCountry)
+                        .visaSubmissionCountry(visaDepositCountry)
+                        .build();
+        studentProfileRepository.save(profile);
+
+        // TODO: création du dossier de visa et gestion du certificat de langue ultérieurement
         return user;
     }
 
