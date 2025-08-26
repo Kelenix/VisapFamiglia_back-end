@@ -88,6 +88,7 @@ public class ConfigurationSecurite {
                 // Endpoints protégés par JWT
                 .requestMatchers("/api/users/**").authenticated()
                 .requestMatchers("/api/students/**").authenticated()
+                .requestMatchers("/api/dossiers/**").authenticated()
 
 
                 // User management
