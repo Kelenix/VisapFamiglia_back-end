@@ -89,6 +89,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/users/**").authenticated()
                 .requestMatchers("/api/students/**").authenticated()
 
+
                 // User management
                 .requestMatchers(HttpMethod.GET, "/api/users/profile-user-connecte").authenticated()
                 .requestMatchers(HttpMethod.PATCH, "/api/users/update-profile-user-connecte").authenticated()

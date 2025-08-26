@@ -51,6 +51,7 @@ public interface StudentProfileMapper {
                 entity.getBirthCountry(),
                 entity.getVisaSubmissionCountry(),
                 entity.isMinor()
+
         );
     }
 }
