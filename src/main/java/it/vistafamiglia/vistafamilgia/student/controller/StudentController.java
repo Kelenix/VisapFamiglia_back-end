@@ -2,9 +2,11 @@ package it.vistafamiglia.vistafamilgia.student.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import it.vistafamiglia.vistafamilgia.student.dto.StudentDashboardDto;
 import it.vistafamiglia.vistafamilgia.student.dto.StudentProfileDto;
 import it.vistafamiglia.vistafamilgia.student.dto.WelcomeMessageDto;
 import it.vistafamiglia.vistafamilgia.student.mapper.StudentProfileMapper;
+import it.vistafamiglia.vistafamilgia.student.service.DashboardService;
 import it.vistafamiglia.vistafamilgia.student.service.StudentService;
 import it.vistafamiglia.vistafamilgia.student.service.WelcomeService;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
@@ -45,6 +47,9 @@ public class StudentController {
 
     /** Service de génération des messages d'accueil */
     private final WelcomeService welcomeService;
+
+    /** Service de gestion du tableau de bord étudiant */
+    private final DashboardService dashboardService;
 
     /**
      * Récupère le profil étudiant de l'utilisateur connecté.
@@ -123,7 +128,12 @@ public class StudentController {
      * @param user L'utilisateur authentifié
      * @return ResponseEntity contenant le tableau de bord complet
      */
-
+    @GetMapping("/dashboard")
+    @Operation(summary = "Tableau de bord étudiant", description = "Récupère le tableau de bord complet avec toutes les informations")
+    public ResponseEntity<StudentDashboardDto> getDashboard (@AuthenticationPrincipal User user) {
+        var dashboard = dashboardService.getDashboard(user);
+        return ResponseEntity.ok(dashboard);
+    }
 
 }
 
