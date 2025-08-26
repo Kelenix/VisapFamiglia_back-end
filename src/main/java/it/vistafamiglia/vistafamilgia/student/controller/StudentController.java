@@ -3,11 +3,13 @@ package it.vistafamiglia.vistafamilgia.student.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.vistafamilgia.student.dto.StudentProfileDto;
+import it.vistafamiglia.vistafamilgia.student.dto.WelcomeMessageDto;
 import it.vistafamiglia.vistafamilgia.student.mapper.StudentProfileMapper;
 import it.vistafamiglia.vistafamilgia.student.service.StudentService;
 import it.vistafamiglia.vistafamilgia.student.service.WelcomeService;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.mapstruct.control.MappingControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,9 +58,9 @@ public class StudentController {
     @GetMapping("/profile")
     @Operation(summary = "Profil étudiant", description = "Récupère le profil étudiant de l'utilisateur connecté")
     public ResponseEntity<StudentProfileDto> getProfile(@AuthenticationPrincipal User user) {
-        var p = studentService.getByUser(user);
-        if (p == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(mapper.toDto(p));
+        var profile = studentService.getByUser(user);
+        if (profile == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(mapper.toDto(profile));
     }
 
     /**
@@ -77,6 +79,51 @@ public class StudentController {
         var response = studentService.checkMinorStatus(user);
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Génère un message d'accueil personnalisé et animé pour l'étudiant.
+     *
+     * <p>Cet endpoint génère un message d'accueil personnalisé basé sur la langue
+     * préférée de l'utilisateur, avec une animation aléatoire et une invitation
+     * pour les parents.</p>
+     *
+     * @param user L'utilisateur authentifié
+     * @return ResponseEntity contenant le message d'accueil personnalisé
+     */
+    @GetMapping("/welcome")
+    @Operation(summary = "Message d'accueil personnalisé", description = "Génère un message d'accueil animé personnalisé pour l'étudiant")
+    public ResponseEntity<WelcomeMessageDto> getWelcomeMessage (@AuthenticationPrincipal User user) {
+        var message = welcomeService.generateWelcomeMessage(user);
+        return ResponseEntity.ok(message);
+    }
+
+    /**
+     * Génère un message d'accueil spécial pour les étudiants mineurs.
+     *
+     * <p>Cet endpoint génère un message d'accueil adapté aux étudiants mineurs,
+     * avec des informations spécifiques sur l'accompagnement requis.</p>
+     *
+     * @param /user L'utilisateur authentifié
+     * @return ResponseEntity contenant le message d'accueil pour mineur
+     */
+    @GetMapping("/welcome/minor")
+    @Operation(summary = "Message d'accueil pour mineur", description = "Génère un message d'accueil spécial pour les étudiants mineurs")
+    public ResponseEntity<WelcomeMessageDto> getMinorWelcomeMessage(@AuthenticationPrincipal User user) {
+        var message = welcomeService.generateMinorWelcomeMessage(user);
+        return ResponseEntity.ok(message);
+    }
+
+    /**
+     * Récupère le tableau de bord complet de l'étudiant.
+     *
+     * <p>Cet endpoint retourne toutes les informations nécessaires pour le tableau
+     * de bord étudiant : profil, statut mineur, dossier de visa, admission,
+     * certificats, documents, liens parents, garants et posts récents du forum.</p>
+     *
+     * @param user L'utilisateur authentifié
+     * @return ResponseEntity contenant le tableau de bord complet
+     */
+
 
 }
 
