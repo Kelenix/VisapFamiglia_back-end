@@ -1,0 +1,323 @@
+package it.vistafamiglia.vistafamilgia.guarent.controller;
+
+import it.vistafamiglia.vistafamilgia.guarent.dto.AssigmentGuarantRequest;
+import it.vistafamiglia.vistafamilgia.guarent.dto.GuarantAssigmentDto;
+import it.vistafamiglia.vistafamilgia.guarent.entity.AssignmentStatus;
+import it.vistafamiglia.vistafamilgia.guarent.entity.GuarantAssignment;
+import it.vistafamiglia.vistafamilgia.guarent.service.GuarantAssignmentService;
+import it.vistafamiglia.vistafamilgia.user.entity.User;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Contrôleur REST pour la gestion des assignations de garant dans le système VisApp Famiglia.
+ *
+ * <p>Ce contrôleur expose les endpoints permettant aux agents, administrateurs et garants
+ * de gérer les assignations de garant : création d'assignations, mise à jour des statuts
+ * et consultation des engagements. Il implémente des contrôles de sécurité appropriés
+ * et respecte le workflow métier des engagements de garant.</p>
+ *
+ * <p>Les fonctionnalités principales incluent :
+ * <ul>
+ *   <li><strong>Assignation de garants :</strong> Création d'assignations par les agents</li>
+ *   <li><strong>Gestion des statuts :</strong> Mise à jour des engagements par les garants</li>
+ *   <li><strong>Consultation :</strong> Récupération des assignations existantes</li>
+ *   <li><strong>Sécurité :</strong> Contrôles d'authentification et d'autorisation par rôle</li>
+ * </ul></p>
+ *
+ * <p>Le contrôleur utilise des annotations de sécurité Spring Security pour
+ * garantir que seuls les utilisateurs avec les rôles appropriés peuvent
+ * accéder aux fonctionnalités correspondantes. Il respecte également les
+ * bonnes pratiques REST et gère les assignations de garant de manière sécurisée.</p>
+ *
+ * @author VisApp Team
+ * @version 1.0
+ * @since 2025
+ * @see it.vistafamiglia.vistafamilgia.guarent.service.GuarantAssignmentService
+ * @see AssigmentGuarantRequest
+ * @see GuarantAssigmentDto
+ */
+@RestController
+@RequiredArgsConstructor
+@Tag(name = "Gestion des Garants", description = "Endpoints pour la gestion des assignations de garant dans le système VisApp Famiglia")
+public class GuarantAssignmentController {
+
+    /** Service de gestion des assignations de garant */
+    private final GuarantAssignmentService service;
+
+    /**
+     * Assigne un garant à un dossier de visa spécifique.
+     *
+     * <p>Cet endpoint permet aux agents et administrateurs de créer une nouvelle
+     * assignation de garant en spécifiant le dossier de visa et l'utilisateur
+     * garant. L'assignation est créée en statut ASSIGNED, nécessitant une
+     * réponse du garant.</p>
+     *
+     * <p>Le processus d'assignation inclut :
+     * <ul>
+     *   <li><strong>Validation :</strong> Vérification des données de la requête</li>
+     *   <li><strong>Authentification :</strong> Vérification du rôle AGENT ou ADMIN</li>
+     *   <li><strong>Création :</strong> Initialisation de l'assignation avec statut ASSIGNED</li>
+     *   <li><strong>Association :</strong> Liaison entre le garant et le dossier</li>
+     *   <li><strong>Réponse :</strong> Retour des informations de l'assignation créée</li>
+     * </ul></p>
+     *
+     * <p><strong>Règles métier :</strong>
+     * <ul>
+     *   <li>L'utilisateur doit être authentifié et avoir le rôle AGENT ou ADMIN</li>
+     *   <li>L'identifiant du garant est obligatoire et doit être valide</li>
+     *   <li>Le dossier de visa doit exister dans le système</li>
+     *   <li>Le statut initial est toujours ASSIGNED</li>
+     * </ul></p>
+     *
+     * <p><strong>Contrôles de sécurité :</strong>
+     * <ul>
+     *   <li>Rôle AGENT ou ADMIN requis ({@code hasAnyRole('AGENT','ADMIN')})</li>
+     *   <li>Authentification obligatoire</li>
+     *   <li>Validation des données d'entrée</li>
+     * </ul></p>
+     *
+     * @param dossierId L'identifiant du dossier de visa auquel assigner le garant
+     * @param request Les données d'assignation (identifiant du garant)
+     * @return ResponseEntity contenant les informations de l'assignation créée
+     */
+    @PostMapping("/api/dossiers/{dossierId}/assign-guarant")
+    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    @Operation(
+        summary = "Assigner un garant à un dossier de visa",
+        description = "Crée une nouvelle assignation de garant pour un dossier de visa spécifique. " +
+                     "Seuls les agents et administrateurs peuvent créer des assignations. " +
+                     "L'assignation est créée avec le statut ASSIGNED.",
+        tags = {"Assignation de Garant"}
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Garant assigné avec succès",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = GuarantAssigmentDto.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Données de requête invalides"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Accès refusé - Rôle insuffisant"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Dossier de visa ou garant non trouvé"
+        )
+    })
+    public ResponseEntity<GuarantAssigmentDto> assign(
+            @Parameter(description = "Identifiant du dossier de visa", required = true, example = "123e4567-e89b-12d3-a456-426614174000")
+            @PathVariable UUID dossierId,
+            @Parameter(description = "Données d'assignation du garant", required = true)
+            @RequestBody @Valid AssigmentGuarantRequest request) {
+        GuarantAssignment guarantAssignment = service.assign(dossierId, request.getGuarantId());
+        return ResponseEntity.ok(toDto(guarantAssignment));
+    }
+
+    /**
+     * Met à jour le statut d'une assignation de garant.
+     *
+     * <p>Cet endpoint permet aux garants et administrateurs de mettre à jour
+     * le statut d'une assignation de garant selon les décisions prises.
+     * Les transitions de statut suivent le workflow métier défini.</p>
+     *
+     * <p>Le processus de mise à jour inclut :
+     * <ul>
+     *   <li><strong>Authentification :</strong> Vérification du rôle GARANT ou ADMIN</li>
+     *   <li><strong>Validation :</strong> Vérification des paramètres de la requête</li>
+     *   <li><strong>Mise à jour :</strong> Changement de statut de l'assignation</li>
+     *   <li><strong>Persistance :</strong> Sauvegarde des modifications</li>
+     *   <li><strong>Réponse :</strong> Retour des informations mises à jour</li>
+     * </ul></p>
+     *
+     * <p><strong>Règles métier :</strong>
+     * <ul>
+     *   <li>Seules les assignations existantes peuvent être mises à jour</li>
+     *   <li>Les transitions de statut respectent le workflow métier</li>
+     *   <li>Le statut final détermine les permissions d'accès</li>
+     *   <li>Les mises à jour sont tracées pour audit</li>
+     * </ul></p>
+     *
+     * <p><strong>Contrôles de sécurité :</strong>
+     * <ul>
+     *   <li>Rôle GARANT ou ADMIN requis ({@code hasAnyRole('GARANT','ADMIN')})</li>
+     *   <li>Authentification obligatoire</li>
+     *   <li>Accès limité aux assignations appropriées</li>
+     * </ul></p>
+     *
+     * <p><strong>Note :</strong> Cette implémentation actuelle ne vérifie
+     * pas que l'assignation appartient au garant connecté. Pour une
+     * sécurité renforcée, il serait recommandé d'ajouter une vérification
+     * de propriété ou d'utiliser des contrôles d'accès plus granulaires.</p>
+     *
+     * @param id L'identifiant de l'assignation de garant à mettre à jour
+     * @param status Le nouveau statut à assigner
+     * @param guarant L'utilisateur garant authentifié (pour validation future)
+     * @return ResponseEntity contenant les informations de l'assignation mise à jour
+     */
+    @PostMapping("/api/guarant-assignments/{id}/status")
+    @PreAuthorize("hasAnyRole('GARANT','ADMIN')")
+    @Operation(
+        summary = "Mettre à jour le statut d'une assignation de garant",
+        description = "Met à jour le statut d'une assignation de garant existante. " +
+                     "Seuls les garants et administrateurs peuvent modifier les statuts. " +
+                     "Les transitions de statut respectent le workflow métier défini.",
+        tags = {"Gestion des Statuts"}
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Statut mis à jour avec succès",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = GuarantAssigmentDto.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Statut invalide ou transition non autorisée"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Accès refusé - Rôle insuffisant"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Assignation de garant non trouvée"
+        )
+    })
+    public ResponseEntity<GuarantAssigmentDto> update(
+            @Parameter(description = "Identifiant de l'assignation de garant", required = true, example = "123e4567-e89b-12d3-a456-426614174000")
+            @PathVariable UUID id,
+            @Parameter(description = "Nouveau statut de l'assignation", required = true, schema = @Schema(allowableValues = {"ASSIGNED", "ACCEPTED", "REJECTED", "COMPLETED"}))
+            @RequestParam AssignmentStatus status,
+            @Parameter(description = "Utilisateur garant authentifié", hidden = true)
+            @AuthenticationPrincipal User guarant) {
+        // Appliquer éventuellement la cession appartient à ce garant
+        GuarantAssignment assignment = service.updateStatus(id, status);
+        return  ResponseEntity.ok(toDto(assignment));
+    }
+
+    /**
+     * Récupère toutes les assignations de garant pour l'utilisateur connecté.
+     *
+     * <p>Cet endpoint permet aux utilisateurs avec le rôle GARANT de consulter
+     * toutes leurs assignations de garant existantes, quel que soit leur statut.
+     * Il fournit une vue complète des engagements et responsabilités du garant.</p>
+     *
+     * <p>Le processus de récupération inclut :
+     * <ul>
+     *   <li><strong>Authentification :</strong> Vérification du rôle GARANT</li>
+     *   <li><strong>Recherche :</strong> Récupération de toutes les assignations du garant</li>
+     *   <li><strong>Transformation :</strong> Conversion en DTOs pour la réponse</li>
+     *   <li><strong>Filtrage :</strong> Sécurisation des informations sensibles</li>
+     * </ul></p>
+     *
+     * <p><strong>Contrôles de sécurité :</strong>
+     * <ul>
+     *   <li>Rôle GARANT requis ({@code hasRole('GARANT')})</li>
+     *   <li>Authentification obligatoire</li>
+     *   <li>Accès limité aux assignations du garant connecté</li>
+     * </ul></p>
+     *
+     * <p><strong>Cas d'usage :</strong>
+     * <ul>
+     *   <li>Tableau de bord garant affichant tous ses engagements</li>
+     *   <li>Gestion de la charge de travail et des responsabilités</li>
+     *   <li>Suivi de l'état des assignations actives</li>
+     *   <li>Support des fonctionnalités de reporting personnel</li>
+     * </ul></p>
+     *
+     * @param guarant L'utilisateur garant authentifié
+     * @return Liste de toutes les assignations de garant pour ce garant
+     */
+    @GetMapping("/api/guarant-assignments/users-connecte")
+    @PreAuthorize("hasRole('GARANT')")
+    @Operation(
+        summary = "Récupérer mes assignations de garant",
+        description = "Récupère toutes les assignations de garant pour l'utilisateur connecté. " +
+                     "Seuls les utilisateurs avec le rôle GARANT peuvent accéder à leurs assignations. " +
+                     "Retourne une liste complète des engagements et responsabilités.",
+        tags = {"Consultation des Assignations"}
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Liste des assignations récupérée avec succès",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(
+                    type = "array",
+                    implementation = GuarantAssigmentDto.class
+                )
+            )
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Accès refusé - Rôle GARANT requis"
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Non authentifié"
+        )
+    })
+    public List<GuarantAssigmentDto> myAssignments(
+            @Parameter(description = "Utilisateur garant authentifié", hidden = true)
+            @AuthenticationPrincipal User guarant) {
+        return service.listForGuarant(guarant).stream().map(this::toDto).toList();
+    }
+
+    /**
+     * Convertit une entité GuarantorAssignment en DTO GuarantorAssignmentDto pour l'exposition via l'API.
+     *
+     * <p>Cette méthode privée effectue la transformation des entités GuarantorAssignment
+     * vers les DTOs GuarantorAssignmentDto, garantissant que seules les informations
+     * appropriées sont exposées aux clients de l'API.</p>
+     *
+     * <p>Le mapping inclut :
+     * <ul>
+     *   <li><strong>Identifiants :</strong> ID de l'assignation, ID du dossier, ID du garant</li>
+     *   <li><strong>Statut :</strong> État actuel de l'assignation</li>
+     *   <li><strong>Timestamp :</strong> Date et heure d'assignation</li>
+     * </ul></p>
+     *
+     * <p><strong>Informations exclues pour la sécurité :</strong>
+     * <ul>
+     *   <li>Détails complets des entités User (garant)</li>
+     *   <li>Détails complets des entités VisaDossier</li>
+     *   <li>Informations personnelles sensibles</li>
+     *   <li>Métadonnées internes du système</li>
+     * </ul></p>
+     *
+     * <p>Cette approche garantit que les informations sensibles ne sont pas
+     * exposées via l'API, tout en fournissant les informations essentielles
+     * nécessaires au client pour la gestion des assignations de garant.</p>
+     *
+     * @param guarent L'entité GuarantorAssignment à convertir
+     * @return Le DTO GuarantorAssignmentDto correspondant avec les informations publiques
+     */
+    private GuarantAssigmentDto toDto(GuarantAssignment guarent) {
+        return new GuarantAssigmentDto(guarent.getId(), guarent.getDossier().getId(), guarent.getGuarant().getId(), guarent.getStatus(), guarent.getAssignedAt());
+    }
+}
