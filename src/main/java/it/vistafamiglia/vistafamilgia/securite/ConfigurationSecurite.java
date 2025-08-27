@@ -90,6 +90,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/students/**").authenticated()
                 .requestMatchers("/api/dossiers/**").authenticated()
                 .requestMatchers("/api/documents/**").authenticated()
+                .requestMatchers("/api/parent-links/**").authenticated()
 
 
                 // User management

@@ -1,6 +1,8 @@
 package it.vistafamiglia.vistafamilgia.securite.policy;
 
 import it.vistafamiglia.vistafamilgia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.vistafamilgia.parent.entity.VerificationStatus;
+import it.vistafamiglia.vistafamilgia.parent.repository.ParentLinkRepository;
 import it.vistafamiglia.vistafamilgia.user.entity.RoleName;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,8 @@ import java.util.UUID;
 public class PolicyService {
 
 	private final VisaDossierRepository dossierRepository;
+	private final ParentLinkRepository parentLinkRepository;
+
 
 	/**
 	 * Vérifie si l'utilisateur courant est propriétaire du dossier donné OU possède un rôle privilégié.
@@ -84,13 +88,23 @@ public class PolicyService {
 			return true;
 		}
 
-		// Check if user is owner of the dossier
+		// Vérifier si l’utilisateur est le propriétaire du dossier
 		if (dossierRepository.findById(dossierId)
 				.map(dossier -> dossier.getOwner().getId().equals(user.getId()))
 				.orElse(false)) {
 			return true;
 		}
 
+		// Vérifier si l’utilisateur est le parent du propriétaire du dossier
+		if (user.getRoles().contains(RoleName.ROLE_PARENT)) {
+			return dossierRepository.findById(dossierId)
+					.map(dossier -> {
+						User child = dossier.getOwner();
+						return parentLinkRepository.existsByParentAndChildAndStatus(user, child,
+								VerificationStatus.VERIFIED);
+					})
+					.orElse(false);
+		}
 		return false;
 	}
 
@@ -127,7 +141,6 @@ public class PolicyService {
 		if (user.getRoles().contains(RoleName.ROLE_ADMIN)) {
 			return true;
 		}
-
 		return false;
 	}
 
@@ -152,6 +165,32 @@ public class PolicyService {
 		// Seuls les agents et les administrateurs peuvent vérifier les documents
 		return user.getRoles().contains(RoleName.ROLE_AGENT) ||
 				user.getRoles().contains(RoleName.ROLE_ADMIN);
+	}
+
+	/**
+	 * Vérifier si l’utilisateur peut gérer les liens parents
+	 */
+	public boolean canManageParentLinks(Authentication authentication, UUID parentLinkId) {
+		if (authentication == null || !authentication.isAuthenticated()) {
+			return false;
+		}
+
+		User user = (User) authentication.getPrincipal();
+
+		// L’administrateur et l’agent peuvent gérer tous les liens parentaux
+		if (user.getRoles().contains(RoleName.ROLE_ADMIN) ||
+				user.getRoles().contains(RoleName.ROLE_AGENT)) {
+			return true;
+		}
+
+		// Les parents peuvent gérer leurs propres liens
+		if (user.getRoles().contains(RoleName.ROLE_PARENT)) {
+			return parentLinkRepository.findById(parentLinkId)
+					.map(link -> link.getParent().getId().equals(user.getId()))
+					.orElse(false);
+		}
+
+		return false;
 	}
 
 	/**

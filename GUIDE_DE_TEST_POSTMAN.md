@@ -2,7 +2,7 @@
 
 ## **Informations de Base**
 
-- **Base URL**: `http://localhost:8080`(en fonction de ta configuration)
+- **Base URL**: `http://localhost:8080` (en fonction de ta configuration)
 - **Port**: 8080
 - **Base de données**: MySQL (port 3306)
 
@@ -17,7 +17,7 @@ Content-Type: application/json
   "email": "etudiant@test.com",
   "password": "password123"
 }
---->Tu obtien un jeton (token) que tu doi inserer ensuite dans la requete get pour avoir les information du profile
+---> Tu obtiens un jeton (token) que tu dois insérer ensuite dans les requêtes protégées pour récupérer les informations de profil
 
 GET {{baseUrl}}/api/users/profile-user-connecte
 ```
@@ -42,7 +42,7 @@ GET {{baseUrl}}/api/users/profile-user-connecte
 POST {{baseUrl}}/api/auth/register/student
 Content-Type: application/json
 
---->Entree les donnée de l'utilisateur dans le body de la requete de type post et executer la requete
+---> Entre les données de l'utilisateur dans le body de la requête POST puis exécute la requête
 {
   "email": "nouveau.etudiant@test.com",
   "password": "password123",
@@ -65,17 +65,17 @@ Content-Type: application/json
 ```
 **Réponse attendue:**
 ```json
----> La réponse attendue est un clé (token) qui sera  utilisée pour obtenir les information de l'utilisateur comme celui du login.
+---> La réponse attendue est une clé (token) qui sera utilisée pour obtenir les informations de l'utilisateur comme pour le login.
 {
     "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI........."
 }
-
+```
 **Voici tous les détails pour tester les endpoints de dossier dans Postman :**
 -------------------------------------------------------------------------------
 Ordre de test recommandé :
-1- Register → Créer le compte (ou login si le compte existe deja)
+1- Register → Créer le compte (ou login si le compte existe déjà)
 2- Login → Obtenir le token JWT
-3- Create Dossier → Créer un dossier (notez l'ID retourné)
+3- Create Dossier → Créer un dossier (note l'ID retourné)
 4- Get Dossier → Récupérer le dossier créé
 5- Submit Dossier → Soumettre le dossier
 -------------------------------------------------------------------
@@ -130,7 +130,7 @@ Body:
 { 
     "visaCountry": "France" 
 }
-Notez l’id retourné, ex: dossierId = "df3bf0ed-77f8-451c-8057-9b4ac179a7fb"
+Note l’id retourné, ex: dossierId = "df3bf0ed-77f8-451c-8057-9b4ac179a7fb"
 3) Upload d’un document
 POST http://localhost:8087/7api/documents/{dossierId}
 Headers: Authorization: Bearer <TOKEN(token obtenu après login)>
@@ -182,3 +182,85 @@ CREER UN AGENT
   "roles": ["ROLE_AGENT"]
 }
 TOKEN : AGENT
+
+=========================================================================
+Endpoints pour les relations entres parent-étudiant
+
+1) Créer un étudiant ou se connecter si l'etudiant existe déjà (pour avoir l’enfant)
+{
+  "email": "etudiant1@test.com",
+  "password": "Passw0rd!",
+  "confirmPassword": "Passw0rd!",
+  "firstName": "Jean",
+  "lastName": "Dupont",
+  "birthDate": "2004-05-15",
+  "birthCountry": "Cameroun",
+  "visaDepositCountry": "Italie",
+  "currentStudyLevel": "BAC+2",
+  "preferredLanguage": "fr",
+  "languageCertificate": {
+    "filename": "toefl.pdf",
+    "certificateType": "TOEFL",
+    "level": "B2",
+    "score": "85/120"
+  }
+}
+--> Récupère le token étudiant via la réponse ou en te connectant.
+
+2) Créer un parent
+{
+  "email": "parent1@test.com",
+  "password": "Parent@123",
+  "roles": ["ROLE_PARENT"]
+}
+--> Login parent pour obtenir le token:
+{ 
+   "email": "parent1@test.com", 
+   "password": "Parent@123"
+}
+
+3) Créer un lien parent-enfant (Parent) : POST /api/parent-links
+    Headers: Authorization: Bearer <TOKEN_PARENT>
+    Body: { "childUserId": "IDENTIFIANT-DE-L-ETUDIANT" }
+
+Réponse attendue (exemple):
+{
+  "id": "7f2c...a3",
+  "parentUserId": "9c1b...2e",
+  "childUserId": "1a0d...88",
+  "status": "PENDING",
+  "verifiedAt": null
+}
+
+4) Lister mes liens (Parent) : GET /api/parent-links/parent/parent
+    Headers: Authorization: Bearer <TOKEN_PARENT>
+
+5) Lister mes liens (Étudiant) : GET /api/parent-links/parent/child
+    Headers: Authorization: Bearer <TOKEN_ETUDIANT>
+
+6) Vérifier un lien (Agent/Admin) : 
+Créer un agent/admin si besoin: POST /api/auth/register
+ { 
+    "email": "agent1@test.com", 
+    "password": "Agent@123", 
+    "roles": ["ROLE_AGENT"] 
+ }
+ { 
+    "email": "admin1@test.com", 
+    "password": "Admin@123", 
+    "roles": ["ROLE_ADMIN"] 
+ }
+
+Login pour obtenir le token.
+POST /api/parent-links/{id}/verify?approve=true
+Headers: Authorization: Bearer <TOKEN_AGENT_OU_ADMIN>
+---> approve=true pour approuver, approve=false pour rejeter
+
+Réponse attendue après approbation:
+{
+  "id": "7f2c...a3",
+  "parentUserId": "9c1b...2e",
+  "childUserId": "1a0d...88",
+  "status": "VERIFIED",
+  "verifiedAt": "2025-08-27T12:40:10Z"
+}
