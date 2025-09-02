@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -215,6 +216,16 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public Document getById(UUID id) {
         return documentRepository.findById(id).orElseThrow();
+    }
+
+    /**
+     * Récupère tous les documents.
+     *
+     * @return liste de documents
+     */
+    @Transactional(readOnly = true)
+    public List<Document> getAll() {
+        return documentRepository.findAll();
     }
 
     /**

@@ -91,6 +91,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/dossiers/**").authenticated()
                 .requestMatchers("/api/documents/**").authenticated()
                 .requestMatchers("/api/parent-links/**").authenticated()
+                .requestMatchers("/api/guarant-assignments/**").authenticated()
 
 
                 // User management

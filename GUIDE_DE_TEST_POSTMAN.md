@@ -264,18 +264,19 @@ Réponse attendue après approbation:
   "status": "VERIFIED",
   "verifiedAt": "2025-08-27T12:40:10Z"
 }
-
+7) récupérer tous les parent
+   -->Endpoint: GET api/parent-links
 
 =========================================================================
 Endpoints pour tester la gestion des guarents
 
--->Avoir un dossier de visa créé (ID du dossier)
+-->Avoir un dossier de visa créé (ID du dossier) : 68040ffd-d2f3-445d-ba97-818f83679960
 -->Avoir un utilisateur garant (ROLE_GARANT)
 -->Avoir un agent (ROLE_AGENT) ou admin (ROLE_ADMIN) pour l’assignation
 -->
 
 
-1) Créer un garan
+1) Créer un garant
     -->Endpoint: POST /api/auth/register
     -->Headers: Content-Type: application/json
     -->Body: {
@@ -288,6 +289,7 @@ Endpoints pour tester la gestion des guarents
           { "email": "garant1@test.com", "password": "Garant@123" }
 
     -->Token: Bearer <TOKEN_GARANT>
+   eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0dBUkFOVCJdLCJzdWIiOiJnYXJhbnQxQHRlc3QuY29tIiwiaWF0IjoxNzU2ODE0ODUyLCJleHAiOjE3NTY4MTg0NTJ9.lHmiMwCbd7b-tFxp9yXHSbTJ6LFHlVak6kGfuKXAQ30
 
 
 2) Créer un agent (si besoin)
@@ -300,6 +302,7 @@ Endpoints pour tester la gestion des guarents
             }
     
     -->Login pour récupérer Bearer <TOKEN_AGENT>
+   eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0FHRU5UIl0sInN1YiI6ImFnZW50MUB0ZXN0LmNvbSIsImlhdCI6MTc1NjgxNTA1MiwiZXhwIjoxNzU2ODE4NjUyfQ.Zx5MbbKZfh3atLNkkYer3Jjvx6e8_WCrFFleokGT0BI
 
 3) Créer un dossier de visa (si besoin)
    -->Endpoint: POST /api/dossiers
@@ -307,7 +310,7 @@ Endpoints pour tester la gestion des guarents
    -->Body: 
           { "visaCountry": "Italie" }
   
-   -->ID du dossier (dossierId)
+   -->ID du dossier (68040ffd-d2f3-445d-ba97-818f83679960)
 
 
 4) Assigner un garant à un dossier (AGENT/ADMIN)
@@ -341,3 +344,5 @@ Endpoints pour tester la gestion des guarents
   -->Mettre à jour le statut: ROLE_GARANT ou ROLE_ADMIN
   -->Lister mes assignations: ROLE_GARANT
   -->Conseils rapides
+7) récupérer tous les guarent
+    -->Endpoint: GET /api/guarant-assignments/guarent

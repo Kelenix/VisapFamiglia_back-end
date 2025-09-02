@@ -179,6 +179,18 @@ public class ParentLinkController {
     }
 
     /**
+     * Liste tous les liens de parenté (ADMIN/AGENT).
+     */
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
+    @Operation(summary = "Lister tous les liens parent-enfant", description = "Retourne tous les liens de parenté")
+    public ResponseEntity<List<ParentLinkDto>> listAll() {
+        var links = parentLinkService.getAll();
+        var dtos = links.stream().map(this::toDto).toList();
+        return ResponseEntity.ok(dtos);
+    }
+
+    /**
      * Vérifie et approuve ou rejette un lien de parenté.
      *
      * <p>Cet endpoint permet aux agents et administrateurs de vérifier

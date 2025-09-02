@@ -135,6 +135,19 @@ public class StudentController {
         return ResponseEntity.ok(dashboard);
     }
 
+    /**
+     * Récupère la liste de tous les étudiants.
+     *
+     * <p>Retourne tous les profils étudiants existants sous forme de DTO.</p>
+     */
+    @GetMapping("/all")
+    @Operation(summary = "Lister tous les étudiants", description = "Retourne tous les profils étudiants")
+    public ResponseEntity<java.util.List<StudentProfileDto>> getAllStudents() {
+        var profiles = studentService.getAllProfiles();
+        var dtos = profiles.stream().map(mapper::toDto).toList();
+        return ResponseEntity.ok(dtos);
+    }
+
 }
 
 

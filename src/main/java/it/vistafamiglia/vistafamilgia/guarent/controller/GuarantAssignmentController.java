@@ -6,6 +6,9 @@ import it.vistafamiglia.vistafamilgia.guarent.entity.AssignmentStatus;
 import it.vistafamiglia.vistafamilgia.guarent.entity.GuarantAssignment;
 import it.vistafamiglia.vistafamilgia.guarent.service.GuarantAssignmentService;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
+import it.vistafamiglia.vistafamilgia.user.mapper.UserMapper;
+import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
+import it.vistafamiglia.vistafamilgia.user.dto.UserDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -58,6 +61,8 @@ public class GuarantAssignmentController {
 
     /** Service de gestion des assignations de garant */
     private final GuarantAssignmentService service;
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     /**
      * Assigne un garant à un dossier de visa spécifique.
@@ -319,5 +324,25 @@ public class GuarantAssignmentController {
      */
     private GuarantAssigmentDto toDto(GuarantAssignment guarent) {
         return new GuarantAssigmentDto(guarent.getId(), guarent.getDossier().getId(), guarent.getGuarant().getId(), guarent.getStatus(), guarent.getAssignedAt());
+    }
+
+    /**
+     * Liste tous les utilisateurs ayant le rôle GARANT.
+     *
+     * <p>Accessible aux rôles ADMIN et AGENT.</p>
+     */
+    @GetMapping("/api/guarant-assignments/guarants")
+    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
+    @Operation(
+        summary = "Lister tous les garants",
+        description = "Retourne la liste de tous les utilisateurs ayant le rôle GARANT.",
+        tags = {"Consultation des Assignations"}
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Liste des garants",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserDto.class)))
+    })
+    public List<UserDto> listAllGuarants() {
+        return userRepository.findAllGuarantors().stream().map(userMapper::toDto).toList();
     }
 }

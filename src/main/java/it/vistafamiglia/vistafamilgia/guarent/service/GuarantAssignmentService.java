@@ -10,6 +10,8 @@ import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -91,7 +93,8 @@ public class GuarantAssignmentService {
     @Transactional
     public GuarantAssignment assign(UUID dossierId, UUID guarantId) {
         VisaDossier dossier = dossierService.get(dossierId);
-        User guarant = userRepository.findById(guarantId).orElseThrow();
+        User guarant = userRepository.findById(guarantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guarant non trouvé"));
         GuarantAssignment assignment = GuarantAssignment.builder()
                 .dossier(dossier)
                 .guarant(guarant)
@@ -137,7 +140,8 @@ public class GuarantAssignmentService {
      */
     @Transactional
     public GuarantAssignment updateStatus(UUID id, AssignmentStatus status) {
-        GuarantAssignment assignment = guarantAssignmentRepository.findById(id).orElseThrow();
+        GuarantAssignment assignment = guarantAssignmentRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignation de garant non trouvée"));
         assignment.setStatus(status);
         return guarantAssignmentRepository.save(assignment);
     }

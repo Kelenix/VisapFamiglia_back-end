@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Service de gestion des profils étudiants.
@@ -70,6 +71,16 @@ public class StudentService {
         profile.setBirthCountry(birthCountry);
         profile.setVisaSubmissionCountry(visaSubmissionCountry);
         return repository.save(profile);
+    }
+
+    /**
+     * Récupère tous les profils étudiants.
+     *
+     * @return liste de tous les StudentProfile
+     */
+    @Transactional(readOnly = true)
+    public List<StudentProfile> getAllProfiles() {
+        return repository.findAll();
     }
 
     /**

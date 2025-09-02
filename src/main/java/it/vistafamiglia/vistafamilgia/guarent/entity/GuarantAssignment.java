@@ -37,7 +37,7 @@ import java.util.UUID;
  * @see AssignmentStatus
  */
 @Entity
-@Table(name = "guarantor_assignment")
+@Table(name = "guarantor_assignments")
 @Getter
 @Setter
 @Builder
@@ -79,6 +79,7 @@ public class GuarantAssignment {
      * les exigences du pays de destination et le type de visa demandé.</p>
      */
     @ManyToOne(optional = false)
+    @JoinColumn(name = "dossier_id", nullable = false)
     private VisaDossier dossier;
 
     /**
@@ -101,6 +102,7 @@ public class GuarantAssignment {
      * financière appropriées pour assumer cette responsabilité.</p>
      */
     @ManyToOne(optional = false)
+    @JoinColumn(name = "guarantor_id", nullable = false)
     private User guarant;
 
     /**
@@ -144,6 +146,7 @@ public class GuarantAssignment {
      * les fuseaux horaires, ce qui est important pour un système international
      * comme VisApp Famiglia où les garants peuvent être dans différents pays.</p>
      */
+    @Column(name = "assigned_at")
     private OffsetDateTime assignedAt = OffsetDateTime.now();
 
 }

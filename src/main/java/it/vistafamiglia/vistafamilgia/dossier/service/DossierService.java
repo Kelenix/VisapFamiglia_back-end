@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -109,6 +110,16 @@ public class DossierService {
      */
     public VisaDossier get(UUID id) {
         return repo.findById(id).orElseThrow();
+    }
+
+    /**
+     * Récupère tous les dossiers de visa.
+     *
+     * @return liste de tous les VisaDossier
+     */
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getAll() {
+        return repo.findAll();
     }
 
     /**

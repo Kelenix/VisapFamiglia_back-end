@@ -31,7 +31,7 @@ import java.util.UUID;
  * </ul></p>
  *
  * <p>Le service utilise des transactions pour garantir la cohérence
- * des données et optimise les lectures avec l'annotation {@code @Transactional(readOnly = true)}.
+ * des données et optimise les lectures avec l'annotation {@code @Transactional(readOnly = true)}.</p>
  * Il respecte les règles métier strictes du workflow de vérification des liens de parenté.</p>
  *
  * @author VisApp Team
@@ -115,14 +115,6 @@ public class ParentLinkService {
      *   <li>Le statut final détermine l'accès parental aux informations</li>
      * </ul></p>
      *
-     * <p><strong>Implications après vérification :</strong>
-     * <ul>
-     *   <li><strong>VERIFIED :</strong> Le parent peut accéder aux informations de l'enfant</li>
-     *   <li><strong>REJECTED :</strong> La relation n'est pas établie</li>
-     *   <li>Des notifications sont envoyées aux parties concernées</li>
-     *   <li>Le workflow de vérification est terminé</li>
-     * </ul></p>
-     *
      * @param linkId L'identifiant du lien de parenté à vérifier
      * @param approve {@code true} pour approuver, {@code false} pour rejeter
      * @return Le lien de parenté mis à jour avec le nouveau statut
@@ -188,5 +180,15 @@ public class ParentLinkService {
     @Transactional(readOnly = true)
     public List<ParentLink> listForChild(User child) {
         return parentLinkRepository.findByChild(child);
+    }
+
+    /**
+     * Récupère tous les liens de parenté.
+     *
+     * @return liste de tous les ParentLink
+     */
+    @Transactional(readOnly = true)
+    public List<ParentLink> getAll() {
+        return parentLinkRepository.findAll();
     }
 }

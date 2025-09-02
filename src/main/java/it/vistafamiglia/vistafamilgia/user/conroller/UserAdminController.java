@@ -1,5 +1,19 @@
 package it.vistafamiglia.vistafamilgia.user.conroller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import it.vistafamiglia.vistafamilgia.user.dto.UserDto;
+import it.vistafamiglia.vistafamilgia.user.mapper.UserMapper;
+import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
 /**
  * Contrôleur REST pour la gestion administrative des utilisateurs.
  *
@@ -23,5 +37,25 @@ package it.vistafamiglia.vistafamilgia.user.conroller;
  * @see /RoleName
  * @see /UserMapper
  */
+
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+@Tag(name = "User Admin", description = "Endpoints d'administration des utilisateurs")
 public class UserAdminController {
+
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
+
+    /**
+     * Liste tous les utilisateurs quel que soit le rôle (ADMIN uniquement).
+     */
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Lister tous les utilisateurs", description = "Retourne tous les utilisateurs sous forme de UserDto")
+    public ResponseEntity<List<UserDto>> listAllUsers() {
+        var users = userRepository.findAll();
+        var dtos = users.stream().map(userMapper::toDto).toList();
+        return ResponseEntity.ok(dtos);
+    }
 }

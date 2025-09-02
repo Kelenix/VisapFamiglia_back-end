@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -180,6 +181,18 @@ public class DossierController {
         response.put("status", "SUBMITTED");
         response.put("dossierId", id.toString());
         
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Liste tous les dossiers de visa.
+     */
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lister tous les dossiers", description = "Retourne tous les dossiers de visa")
+    public ResponseEntity<List<DossierResponse>> listAll() {
+        List<VisaDossier> dossiers = dossierService.getAll();
+        List<DossierResponse> response = dossiers.stream().map(dossierMapper::toResponse).toList();
         return ResponseEntity.ok(response);
     }
 

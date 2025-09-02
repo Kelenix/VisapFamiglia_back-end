@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -74,4 +75,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return true si un utilisateur existe avec cet email, false sinon
      */
     boolean existsByEmail(String email);
+
+    /**
+     * Récupère tous les utilisateurs ayant le rôle ROLE_GARANT
+     *
+     * @return Liste des utilisateurs garants
+     */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = it.vistafamiglia.vistafamilgia.user.entity.RoleName.ROLE_GARANT")
+    List<User> findAllGuarantors();
 }
