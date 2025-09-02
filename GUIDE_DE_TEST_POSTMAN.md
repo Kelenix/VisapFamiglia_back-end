@@ -264,3 +264,80 @@ Réponse attendue après approbation:
   "status": "VERIFIED",
   "verifiedAt": "2025-08-27T12:40:10Z"
 }
+
+
+=========================================================================
+Endpoints pour tester la gestion des guarents
+
+-->Avoir un dossier de visa créé (ID du dossier)
+-->Avoir un utilisateur garant (ROLE_GARANT)
+-->Avoir un agent (ROLE_AGENT) ou admin (ROLE_ADMIN) pour l’assignation
+-->
+
+
+1) Créer un garan
+    -->Endpoint: POST /api/auth/register
+    -->Headers: Content-Type: application/json
+    -->Body: {
+                "email": "garant1@test.com",
+                "password": "Garant@123",
+                "roles": ["ROLE_GARANT"]
+             }
+    
+    -->Login: POST /api/auth/login
+          { "email": "garant1@test.com", "password": "Garant@123" }
+
+    -->Token: Bearer <TOKEN_GARANT>
+
+
+2) Créer un agent (si besoin)
+    -->Endpoint: POST /api/auth/registe
+    -->Body : 
+            {
+              "email": "agent1@test.com",
+              "password": "Agent@123",
+              "roles": ["ROLE_AGENT"]
+            }
+    
+    -->Login pour récupérer Bearer <TOKEN_AGENT>
+
+3) Créer un dossier de visa (si besoin)
+   -->Endpoint: POST /api/dossiers
+   -->Headers: Authorization: Bearer <TOKEN_ETUDIANT>, Content-Type: application/json
+   -->Body: 
+          { "visaCountry": "Italie" }
+  
+   -->ID du dossier (dossierId)
+
+
+4) Assigner un garant à un dossier (AGENT/ADMIN)
+   -->ndpoint: POST /api/dossiers/{dossierId}/assign-guarant
+   -->Headers: Authorization: Bearer <TOKEN_AGENT_OU_ADMIN>, Content-Type: application/json
+   -->Body (AssigmentGuarantRequest): 
+          { "guarantId": "UUID_DU_GARANT" }
+
+  -->Réponse attendue (GuarantAssigmentDto): 
+          {
+            "id": "UUID_ASSIGNATION",
+            "dossierId": "UUID_DOSSIER",
+            "guarantId": "UUID_GARANT",
+            "status": "ASSIGNED",
+            "assignedAt": "2025-08-27T12:40:10Z"
+          }
+
+
+5) Mettre à jour le statut d’une assignation (GARANT/ADMIN)
+-->Endpoint: POST /api/guarant-assignments/{id}/status?status=ACCEPTED
+-->Headers: Authorization: Bearer <TOKEN_GARANT_OU_ADMIN>
+-->Param status (valeurs typiques): ASSIGNED, ACCEPTED, REJECTED, COMPLETED
+-->Réponse: GuarantAssigmentDto mis à jour
+
+6) Lister les assignations du garant connecté (GARANT)
+-->Endpoint: GET /api/guarant-assignments/users-connecte
+-->Headers: Authorization: Bearer <TOKEN_GARANT>
+-->Réponse: tableau de GuarantAssigmentDto
+-->Rôles nécessaires
+  -->Assigner un garant: ROLE_AGENT ou ROLE_ADMIN
+  -->Mettre à jour le statut: ROLE_GARANT ou ROLE_ADMIN
+  -->Lister mes assignations: ROLE_GARANT
+  -->Conseils rapides
