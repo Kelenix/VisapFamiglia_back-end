@@ -196,4 +196,27 @@ public class DossierController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Met à jour un dossier (visaCountry).
+     */
+    @PatchMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Mettre à jour un dossier", description = "Met à jour les informations d'un dossier (visaCountry)")
+    public ResponseEntity<DossierResponse> update(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+        String visaCountry = body != null ? body.get("visaCountry") : null;
+        VisaDossier updated = dossierService.update(id, visaCountry);
+        return ResponseEntity.ok(dossierMapper.toResponse(updated));
+    }
+
+    /**
+     * Supprime un dossier.
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier de visa par ID")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        dossierService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
 }

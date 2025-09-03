@@ -120,7 +120,7 @@ public class DocumentService {
                 .contentType(contentType)
                 .sizeBytes(file.getSize())
                 .sha256(sha256)
-                .filename(storageKey) // stored path key as filename reference
+                .filename(storageKey)
                 .originalFilename(originalFilename)
                 .build();
         return documentRepository.save(document);
@@ -226,6 +226,33 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public List<Document> getAll() {
         return documentRepository.findAll();
+    }
+
+    /**
+     * Met à jour les méta-données d'un document (originalFilename, contentType).
+     */
+    @Transactional
+    public Document update(UUID id, String originalFilename, String contentType) {
+        Document doc = getById(id);
+        if (originalFilename != null) doc.setOriginalFilename(originalFilename);
+        if (contentType != null) doc.setContentType(contentType);
+        doc.setUpdatedAt(Instant.now());
+        return documentRepository.save(doc);
+    }
+
+    /**
+     * Supprime un document et enlève le fichier du stockage.
+     */
+    @Transactional
+    public void delete(UUID id) throws java.io.IOException {
+        Document doc = getById(id);
+        if (doc.getFilename() != null) {
+            Path path = Path.of("uploads").resolve(doc.getFilename());
+            try {
+                java.nio.file.Files.deleteIfExists(path);
+            } catch (Exception ignored) { }
+        }
+        documentRepository.deleteById(id);
     }
 
     /**

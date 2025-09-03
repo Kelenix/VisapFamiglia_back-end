@@ -5,6 +5,8 @@ import it.vistafamiglia.vistafamilgia.parent.dto.ParentLinkDto;
 import it.vistafamiglia.vistafamilgia.parent.entity.ParentLink;
 import it.vistafamiglia.vistafamilgia.parent.service.ParentLinkService;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
+import it.vistafamiglia.vistafamilgia.user.entity.RoleName;
+import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -53,6 +55,7 @@ public class ParentLinkController {
 
     /** Service de gestion des liens de parenté */
     private final ParentLinkService parentLinkService;
+    private final UserRepository userRepository;
 
     /**
      * Crée un nouveau lien de parenté pour l'utilisateur parent connecté.
@@ -189,6 +192,43 @@ public class ParentLinkController {
         var dtos = links.stream().map(this::toDto).toList();
         return ResponseEntity.ok(dtos);
     }
+
+    /**
+     * Met à jour le profil basique du parent connecté (prénom, nom, langue).
+     */
+    @PatchMapping("/profile")
+    @PreAuthorize("hasRole('PARENT')")
+    @Operation(summary = "Mettre à jour mon profil parent", description = "Met à jour firstName, lastName, preferredLocale du parent connecté")
+    public ResponseEntity<it.vistafamiglia.vistafamilgia.user.dto.UserDto> updateParentProfile(
+            @AuthenticationPrincipal User user,
+            @RequestBody UpdateParentProfileRequest req) {
+        if (req.firstName() != null) user.setFirstName(req.firstName());
+        if (req.lastName() != null) user.setLastName(req.lastName());
+        if (req.preferredLocale() != null) user.setPreferredLocale(req.preferredLocale());
+        var saved = userRepository.save(user);
+        // légère conversion manuelle pour éviter dépendance supplémentaire
+        var dto = new it.vistafamiglia.vistafamilgia.user.dto.UserDto(
+                saved.getId(), saved.getEmail(), saved.getRoles(), saved.getPreferredLocale(), saved.getPremiumActive(), saved.getEmailVerified()
+        );
+        return ResponseEntity.ok(dto);
+    }
+
+    /**
+     * Supprime le profil parent en retirant le rôle ROLE_PARENT de l'utilisateur.
+     */
+    @DeleteMapping("/profile")
+    @PreAuthorize("hasRole('PARENT')")
+    @Operation(summary = "Supprimer mon profil parent", description = "Retire le rôle PARENT de l'utilisateur connecté")
+    public ResponseEntity<Void> deleteParentProfile(@AuthenticationPrincipal User user) {
+        if (user.getRoles() != null) {
+            user.getRoles().remove(RoleName.ROLE_PARENT);
+            userRepository.save(user);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Request body pour mise à jour partielle du profil parent. */
+    public record UpdateParentProfileRequest(String firstName, String lastName, String preferredLocale) {}
 
     /**
      * Vérifie et approuve ou rejette un lien de parenté.

@@ -123,6 +123,27 @@ public class DossierService {
     }
 
     /**
+     * Met à jour les informations d'un dossier (actuellement: visaCountry).
+     */
+    @Transactional
+    public VisaDossier update(UUID id, String visaCountry) {
+        VisaDossier dossier = get(id);
+        if (visaCountry != null && !visaCountry.isBlank()) {
+            dossier.setVisaCountry(visaCountry);
+        }
+        dossier.setUpdatedAt(Instant.now());
+        return repo.save(dossier);
+    }
+
+    /**
+     * Supprime un dossier de visa.
+     */
+    @Transactional
+    public void delete(UUID id) {
+        repo.deleteById(id);
+    }
+
+    /**
      * Soumet un dossier de visa pour traitement.
      *
      * <p>Cette méthode change le statut d'un dossier de DRAFT à SUBMITTED,

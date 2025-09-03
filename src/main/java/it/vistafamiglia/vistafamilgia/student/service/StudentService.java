@@ -84,6 +84,42 @@ public class StudentService {
     }
 
     /**
+     * Met à jour le profil étudiant de l'utilisateur connecté.
+     * Retourne le profil mis à jour ou lève une exception si absent.
+     */
+    @Transactional
+    public StudentProfile updateProfile(User user,
+                                        String firstName,
+                                        String lastName,
+                                        LocalDate birthDate,
+                                        String birthCountry,
+                                        String visaSubmissionCountry,
+                                        String currentStudyLevel,
+                                        String languageLevel) {
+        StudentProfile profile = repository.findByUser(user).orElse(null);
+        if (profile == null) {
+            // créer minimalement si non présent, pour éviter 404 récurrent
+            profile = StudentProfile.builder().user(user).build();
+        }
+        if (firstName != null) profile.setFirstName(firstName);
+        if (lastName != null) profile.setLastName(lastName);
+        if (birthDate != null) profile.setBirthDate(birthDate);
+        if (birthCountry != null) profile.setBirthCountry(birthCountry);
+        if (visaSubmissionCountry != null) profile.setVisaSubmissionCountry(visaSubmissionCountry);
+        //                                           if (currentStudyLevel != null) profile.setCurrentStudyLevel(currentStudyLevel);
+        if (languageLevel != null) profile.setLanguageLevel(languageLevel);
+        return repository.save(profile);
+    }
+
+    /**
+     * Supprime le profil étudiant de l'utilisateur connecté (idempotent).
+     */
+    @Transactional
+    public void deleteProfile(User user) {
+        repository.findByUser(user).ifPresent(repository::delete);
+    }
+
+    /**
      * Vérifie si l'étudiant est mineur et retourne les recommandations appropriées.
      *
      * <p>Cette méthode analyse la date de naissance de l'étudiant pour déterminer

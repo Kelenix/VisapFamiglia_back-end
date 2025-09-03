@@ -14,7 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.mapstruct.control.MappingControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -147,6 +150,50 @@ public class StudentController {
         var dtos = profiles.stream().map(mapper::toDto).toList();
         return ResponseEntity.ok(dtos);
     }
+
+    /**
+     * Met à jour le profil de l'étudiant connecté.
+     */
+    @PatchMapping("/profile")
+    @Operation(summary = "Mettre à jour mon profil étudiant", description = "Met à jour les champs fournis du profil étudiant de l'utilisateur connecté")
+    public ResponseEntity<StudentProfileDto> updateProfile(
+            @AuthenticationPrincipal User user,
+            @RequestBody UpdateStudentProfileRequest req) {
+        var updated = studentService.updateProfile(
+                user,
+                req.firstName(),
+                req.lastName(),
+                req.birthDate(),
+                req.birthCountry(),
+                req.visaSubmissionCountry(),
+                req.currentStudyLevel(),
+                req.languageLevel()
+        );
+        return ResponseEntity.ok(mapper.toDto(updated));
+    }
+
+    /**
+     * Supprime le profil étudiant de l'utilisateur connecté.
+     */
+    @DeleteMapping("/profile")
+    @Operation(summary = "Supprimer mon profil étudiant", description = "Supprime le profil étudiant de l'utilisateur connecté (idempotent)")
+    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal User user) {
+        studentService.deleteProfile(user);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Requête partielle pour mise à jour du profil étudiant.
+     */
+    public record UpdateStudentProfileRequest(
+            String firstName,
+            String lastName,
+            java.time.LocalDate birthDate,
+            String birthCountry,
+            String visaSubmissionCountry,
+            String currentStudyLevel,
+            String languageLevel
+    ) {}
 
 }
 

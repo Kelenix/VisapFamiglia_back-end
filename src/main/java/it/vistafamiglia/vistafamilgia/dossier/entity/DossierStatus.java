@@ -26,7 +26,7 @@ package it.vistafamiglia.vistafamilgia.dossier.entity;
  *
  * @author VisApp Team
  * @version 1.0
- * @since 2024
+ * @since 2025
  * @see VisaDossier
  */
 public enum DossierStatus {

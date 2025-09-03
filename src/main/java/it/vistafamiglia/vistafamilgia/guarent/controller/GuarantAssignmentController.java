@@ -9,6 +9,7 @@ import it.vistafamiglia.vistafamilgia.user.entity.User;
 import it.vistafamiglia.vistafamilgia.user.mapper.UserMapper;
 import it.vistafamiglia.vistafamilgia.user.repository.UserRepository;
 import it.vistafamiglia.vistafamilgia.user.dto.UserDto;
+import it.vistafamiglia.vistafamilgia.user.entity.RoleName;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -345,4 +346,38 @@ public class GuarantAssignmentController {
     public List<UserDto> listAllGuarants() {
         return userRepository.findAllGuarantors().stream().map(userMapper::toDto).toList();
     }
+
+    /**
+     * Met à jour le profil basique du garant connecté (prénom, nom, langue).
+     */
+    @PatchMapping("/api/guarant-assignments/profile")
+    @PreAuthorize("hasRole('GARANT')")
+    @Operation(summary = "Mettre à jour mon profil garant", description = "Met à jour firstName, lastName, preferredLocale du garant connecté")
+    public ResponseEntity<UserDto> updateGuarantProfile(@AuthenticationPrincipal User user,
+                                                        @RequestBody UpdateGuarantProfileRequest req) {
+        if (req.firstName() != null) user.setFirstName(req.firstName());
+        if (req.lastName() != null) user.setLastName(req.lastName());
+        if (req.preferredLocale() != null) user.setPreferredLocale(req.preferredLocale());
+        var saved = userRepository.save(user);
+        return ResponseEntity.ok(userMapper.toDto(saved));
+    }
+
+    /**
+     * Supprime le profil garant en retirant le rôle ROLE_GARANT de l'utilisateur.
+     */
+    @DeleteMapping("/api/guarant-assignments/profile")
+    @PreAuthorize("hasRole('GARANT')")
+    @Operation(summary = "Supprimer mon profil garant", description = "Retire le rôle GARANT de l'utilisateur connecté")
+    public ResponseEntity<Void> deleteGuarantProfile(@AuthenticationPrincipal User user) {
+        if (user.getRoles() != null) {
+            user.getRoles().remove(RoleName.ROLE_GARANT);
+            userRepository.save(user);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Requête partielle pour mise à jour du profil garant.
+     */
+    public record UpdateGuarantProfileRequest(String firstName, String lastName, String preferredLocale) {}
 }

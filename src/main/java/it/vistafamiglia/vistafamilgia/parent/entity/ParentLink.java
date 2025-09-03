@@ -77,6 +77,7 @@ public class ParentLink {
      * <p>L'utilisateur parent doit avoir le rôle PARENT dans le système
      * pour pouvoir établir des liens de parenté.</p>
      */
+
     @ManyToOne(optional = false)
     private User parent;
 

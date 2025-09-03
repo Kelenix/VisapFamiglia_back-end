@@ -346,3 +346,50 @@ Endpoints pour tester la gestion des guarents
   -->Conseils rapides
 7) récupérer tous les guarent
     -->Endpoint: GET /api/guarant-assignments/guarent
+
+
+
+---------------------------------------------------
+ATCH /api/students/profile: met à jour les champs fournis du profil de l’étudiant connecté.
+{
+"firstName": "Jean",
+"lastName": "Dupont",
+"birthDate": "2000-05-15",
+"birthCountry": "Cameroun",
+"visaSubmissionCountry": "Italie",
+"currentStudyLevel": "BAC+2",
+"languageLevel": "B2"
+}
+
+DELETE /api/students/profile: supprime le profil de l’étudiant connecté.
+
+-------------------------------------------------------
+PATCH /api/guarant-assignments/profile (GARANT): met à jour firstName, lastName, preferredLocal
+    {   "firstName": "Leo",
+        "lastName": "Idiot",
+        "preferredLocale": ""
+
+DELETE /api/guarant-assignments/profile (GARANT): retire le rôle ROLE_GARANT de l’utilisateur.
+
+PATCH /api/parent-links/profile (PARENT): met à jour firstName, lastName, preferredLocale.
+    { 
+        "firstName": "Jean", 
+        "lastName": "Dupont", 
+        "preferredLocale": "fr" 
+    }
+
+DELETE /api/parent-links/profile (PARENT): retire le rôle ROLE_PARENT de l’utilisateur.
+
+----------------------------------
+PATCH /api/dossiers/{id}: met à jour visaCountry.
+    { 
+        "visaCountry": "Italie" 
+    }
+DELETE /api/dossiers/{id}: supprime le dossier.
+
+PATCH /api/documents/{documentId} : met à jour originalFilename et/ou le contentType.
+    { 
+        "originalFilename": "passport.pdf", 
+        "contentType": "application/pdf" 
+    }
+DELETE /api/documents/{documentId}: supprime le document et le fichier dans uploads.

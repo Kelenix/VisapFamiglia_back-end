@@ -218,4 +218,28 @@ public class DocumentController {
         List<DocumentResponse> response = documents.stream().map(documentMapper::toResponse).toList();
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Met à jour les méta-données d'un document (originalFilename, contentType).
+     */
+    @PatchMapping("/{documentId}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Mettre à jour un document", description = "Met à jour originalFilename/contentType du document")
+    public ResponseEntity<DocumentResponse> update(@PathVariable UUID documentId, @RequestBody java.util.Map<String, String> body) {
+        String originalFilename = body != null ? body.get("originalFilename") : null;
+        String contentType = body != null ? body.get("contentType") : null;
+        Document updated = documentService.update(documentId, originalFilename, contentType);
+        return ResponseEntity.ok(documentMapper.toResponse(updated));
+    }
+
+    /**
+     * Supprime un document et le fichier associé.
+     */
+    @DeleteMapping("/{documentId}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Supprimer un document", description = "Supprime un document et son fichier du stockage")
+    public ResponseEntity<Void> delete(@PathVariable UUID documentId) throws IOException {
+        documentService.delete(documentId);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -122,7 +122,7 @@ public interface ParentLinkRepository extends JpaRepository<ParentLink, UUID>{
      */
     long countByChild(User child);
 
-/**
+    /**
  * Vérifie l'existence d'un lien de parenté entre un parent et un enfant
  * avec un statut de vérification spécifique.
  *
@@ -155,5 +155,5 @@ public interface ParentLinkRepository extends JpaRepository<ParentLink, UUID>{
  * @param status Le statut de vérification à vérifier
  * @return {@code true} si un lien existe avec les critères spécifiés, {@code false} sinon
  */
-boolean existsByParentAndChildAndStatus(User parent, User child, VerificationStatus status);
+    boolean existsByParentAndChildAndStatus(User parent, User child, VerificationStatus status);
 }
