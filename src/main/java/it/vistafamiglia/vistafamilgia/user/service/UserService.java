@@ -195,8 +195,11 @@ public class UserService implements UserDetailsService {
                         .birthDate(birthDate)
                         .birthCountry(birthCountry)
                         .visaSubmissionCountry(visaDepositCountry)
+                        .languageLevel(languageCert.getLevel())
                         .build();
         studentProfileRepository.save(profile);
+
+
 
         // TODO: création du dossier de visa et gestion du certificat de langue ultérieurement
         return user;

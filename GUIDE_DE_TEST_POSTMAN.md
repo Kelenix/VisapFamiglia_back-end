@@ -93,7 +93,8 @@ Ordre de test recommandé :
 
 3. Créer un dossier de visa : 
 
- POST : /api/dossiers
+       POST : /api/dossiers
+
 ```json
 {
   "visaCountry": "Italie"
@@ -110,7 +111,7 @@ Réponse attendue :
 ```
 4. Récupérer un dossier par ID : 
 
-  GET : /api/dossiers/{ID_DU_DOSSIER}
+       GET : /api/dossiers/{ID_DU_DOSSIER}
     
 Authorization: Bearer <TOKEN_JWT>
     
@@ -126,9 +127,10 @@ Réponse attendue :
 5. Soumettre un dossier pour traitement :
 
 
-   POST /api/dossiers/{ID_DU_DOSSIER}/submit
+      POST /api/dossiers/{ID_DU_DOSSIER}/submit
 
   Authorization: Bearer <TOKEN_JWT>
+
 ```json
 {
   "id": "123e4567-e89b-12d3-a456-426614174000",
@@ -139,7 +141,8 @@ Réponse attendue :
 -------------------------------------------------
 Endpoints documents — données de test rapides
 -------------------------------------------------
-Base URL: http://localhost:8087
+
+     Base URL: http://localhost:8087
 
 Auth: JWT Bearer (obligatoire)
 
@@ -153,17 +156,15 @@ Prefix actuel contrôleur: api/documents (c’est bien “7api”, pas “api”
 ---------------------------------------------------------------------
 1) Obtenir un token (se connecter) :
 
-POST : http://localhost:8087/api/auth/login
+       POST : http://localhost:8087/api/auth/login
 
 Récupérer token pour l’Authorization.
 
 2) Créer un dossier pour avoir un dossierId
 
-POST : http://localhost:8087/api/dossiers
+       POST : http://localhost:8087/api/dossiers
 
-Headers: 
-
-Authorization: Bearer <TOKEN(token obtenu après login)>
+Headers: Authorization: Bearer <TOKEN(token obtenu après login)>
 
 Content-Type: application/json
 
@@ -181,14 +182,12 @@ ex: dossierId = "df3bf0ed-77f8-451c-8057-9b4ac179a7fb"
 
 POST : http://localhost:8087/7api/documents/{dossierId}
 
-Headers: 
-
-Authorization: Bearer <TOKEN(token obtenu après login)>
+Headers: Authorization: Bearer <TOKEN(token obtenu après login)>
 
 Content-Type: multipart/form-data
 
-
-**Champs form-data:**
+--
+**Champs form-data :**
 
 type = LANGUAGE_CERT (ou un autre parmi l’énum)
 
@@ -199,9 +198,10 @@ Réponse : DocumentResponse contenant id du document.
 Ex: documentId = "2a4d...c71"
 
 Exemple curl:
+
 4) Vérifier (ADMIN/AGENT uniquement)
 
-POST http://localhost:8087/7api/documents/{documentId}/verify
+       POST http://localhost:8087/7api/documents/{documentId}/verify
 
 Headers: Authorization: Bearer <TOKEN_ADMIN>, Content-Type: application/json
 
@@ -212,6 +212,7 @@ Body (au choix) :
 }
 ```
 ou
+
 ```json
 { 
     "status": "REJECTED", 
@@ -420,7 +421,7 @@ _______________________________
 
 2) Créer un agent (si besoin)
 
-    -->Endpoint: POST /api/auth/registe
+    -->Endpoint: POST /api/auth/register
 
     -->Body : 
 ```json

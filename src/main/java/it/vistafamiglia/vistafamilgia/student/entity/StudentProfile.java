@@ -73,6 +73,7 @@ public class StudentProfile {
     @Column(name = "language_level")
     private String languageLevel;
 
+
     public boolean isMinor() {
         if (birthDate == null) return false;
         return java.time.Period.between(birthDate, java.time.LocalDate.now()).getYears() < 18;
