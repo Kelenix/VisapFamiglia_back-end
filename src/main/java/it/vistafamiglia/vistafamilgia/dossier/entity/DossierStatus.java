@@ -119,5 +119,7 @@ public enum DossierStatus {
      *
      * <p>Ce statut peut être temporaire si l'utilisateur corrige les problèmes.</p>
      */
-    REJECTED
+    REJECTED,
+
+    PENDING
 }

@@ -92,6 +92,7 @@ public class DossierController {
     @PostMapping
     @Operation(summary = "Créer un dossier de visa", description = "Crée un nouveau dossier de visa pour l'utilisateur connecté")
     public ResponseEntity<DossierResponse> create(@AuthenticationPrincipal User user, @RequestBody CreateDossierRequest request) {
+        //String dossiernumber = UUID.randomUUID().toString();
         VisaDossier dossier = dossierService.create(user, request.getVisaCountry());
         return ResponseEntity.ok(dossierMapper.toResponse(dossier));
     }

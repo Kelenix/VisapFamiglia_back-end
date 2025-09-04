@@ -5,6 +5,7 @@ import it.vistafamiglia.vistafamilgia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -64,4 +65,6 @@ public interface VisaDossierRepository extends JpaRepository<VisaDossier, UUID>{
      * @return Liste de tous les dossiers de visa appartenant à l'utilisateur spécifié
      */
     List<VisaDossier> findByOwner(User owner);
+
+    Optional<VisaDossier> findTopByOrderByDossierNumberDesc();
 }

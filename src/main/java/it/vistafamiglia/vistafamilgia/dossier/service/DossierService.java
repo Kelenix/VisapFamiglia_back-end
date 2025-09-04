@@ -5,10 +5,12 @@ import it.vistafamiglia.vistafamilgia.dossier.entity.VisaDossier;
 import it.vistafamiglia.vistafamilgia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.vistafamilgia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.aspectj.apache.bcel.ExceptionConstants;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -77,10 +79,34 @@ public class DossierService {
 
     @Transactional
     public VisaDossier create(User owner, String visaCountry) {
+
+        // 1. Récupérer le dernier dossierNumber existant
+        String lastDossierNumber = repo.findTopByOrderByDossierNumberDesc()
+                .map(VisaDossier::getDossierNumber)
+                .orElse(null);
+
+        // 2. Calculer le nouveau numéro
+        int nextNumber = 1;
+        if (lastDossierNumber != null) {
+            // Extraire le nombre après "DOS-YYYY-" si le format est "DOS-2024-001"
+            String[] parts = lastDossierNumber.split("-");
+            try {
+                nextNumber = Integer.parseInt(parts[2]) + 1;
+            } catch (Exception e) {
+                System.out.println("problème de parsing et de assignation de numero");// fallback si parsing échoue
+                nextNumber = 1;
+            }
+        }
+
+        // 3. Générer le nouveau dossierNumber
+        String year = String.valueOf(LocalDate.now().getYear());
+        String newDossierNumber = String.format("DOS-%s-%03d", year, nextNumber);
+
         VisaDossier dossier = VisaDossier.builder()
                 .owner(owner)
                 .dossierStatus(DossierStatus.DRAFT)
                 .visaCountry(visaCountry)
+                .dossierNumber(newDossierNumber)
                 .build();
         return repo.save(dossier);
     }
