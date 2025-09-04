@@ -114,10 +114,7 @@ public class StudentService {
     /**
      * Supprime le profil étudiant de l'utilisateur connecté (idempotent).
      */
-    @Transactional
-    public void deleteProfile(User user) {
-        repository.findByUser(user).ifPresent(repository::delete);
-    }
+
 
     /**
      * Vérifie si l'étudiant est mineur et retourne les recommandations appropriées.

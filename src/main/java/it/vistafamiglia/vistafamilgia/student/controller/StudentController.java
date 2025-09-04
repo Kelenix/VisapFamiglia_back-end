@@ -175,12 +175,7 @@ public class StudentController {
     /**
      * Supprime le profil étudiant de l'utilisateur connecté.
      */
-    @DeleteMapping("/profile")
-    @Operation(summary = "Supprimer mon profil étudiant", description = "Supprime le profil étudiant de l'utilisateur connecté (idempotent)")
-    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal User user) {
-        studentService.deleteProfile(user);
-        return ResponseEntity.noContent().build();
-    }
+
 
     /**
      * Requête partielle pour mise à jour du profil étudiant.
