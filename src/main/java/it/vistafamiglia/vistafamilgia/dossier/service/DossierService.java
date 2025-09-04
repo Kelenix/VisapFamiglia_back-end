@@ -79,11 +79,12 @@ public class DossierService {
     public VisaDossier create(User owner, String visaCountry) {
         VisaDossier dossier = VisaDossier.builder()
                 .owner(owner)
-                .visaCountry(visaCountry)
                 .dossierStatus(DossierStatus.DRAFT)
+                .visaCountry(visaCountry)
                 .build();
         return repo.save(dossier);
     }
+    //
 
     /**
      * Récupère un dossier de visa par son identifiant.

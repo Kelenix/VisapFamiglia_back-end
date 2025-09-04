@@ -60,6 +60,8 @@ public class ParentLink {
 
     /**
      * Relation avec l'utilisateur parent dans la liaison familiale.
+     * <p>
+     * le parent one peut avoir plusieurs etudiants
      *
      * <p>Cette relation {@code @ManyToOne} identifie l'utilisateur qui
      * joue le rôle de parent dans la relation familiale. La relation est
@@ -100,7 +102,7 @@ public class ParentLink {
      * <p>L'utilisateur enfant doit avoir le rôle ETUDIANT dans le système
      * pour pouvoir être lié à un parent.</p>
      */
-    @ManyToOne(optional = false)
+    @ManyToOne
     private User child;
 
     /**
