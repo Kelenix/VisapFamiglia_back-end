@@ -152,7 +152,7 @@ Types MIME acceptés: application/pdf, image/jpeg, image/png
 
 DocumentType possibles: LANGUAGE_CERT, ADMISSION_RIEPILOGO, LANGUAGE_CERTIFICATE, VISA_SUPPORTING_DOC
 
-Prefix actuel contrôleur: api/documents (c’est bien “7api”, pas “api”)
+Prefix actuel contrôleur: api/documents
 ---------------------------------------------------------------------
 1) Obtenir un token (se connecter) :
 
@@ -180,7 +180,7 @@ ex: dossierId = "df3bf0ed-77f8-451c-8057-9b4ac179a7fb"
 
 3) Upload d’un document
 
-POST : http://localhost:8087/7api/documents/{dossierId}
+POST : http://localhost:8087/api/documents/{dossierId}
 
 Headers: Authorization: Bearer <TOKEN(token obtenu après login)>
 
@@ -191,21 +191,29 @@ Content-Type: multipart/form-data
 
 type = LANGUAGE_CERT (ou un autre parmi l’énum)
 
-File = votre fichier (ex : toefl_cert.pdf)
+file = votre fichier (ex : toefl_cert.pdf)
 
-Réponse : DocumentResponse contenant id du document.
+Réponse : **DocumentResponse contenant ID du document.**
 
-Ex: documentId = "2a4d...c71"
+l'ID est obtenu uniquement lors de l'upload donc il faut bien l'avoir en trace
 
-Exemple curl:
+```json
 
-4) Vérifier (ADMIN/AGENT uniquement)
+{
+"id": "10df0bed-6542-49d3-a6e6-5268adc14fad",
+"type": "LANGUAGE_CERT",
+"contentType": "application/pdf",
+"sizeBytes": 192338
+}
+```
 
-       POST http://localhost:8087/7api/documents/{documentId}/verify
+4) Vérifier un document, faisable unique par : **(ADMIN/AGENT uniquement)**
+
+       POST http://localhost:8087/api/documents/{documentId}/verify
 
 Headers: Authorization: Bearer <TOKEN_ADMIN>, Content-Type: application/json
 
-Body (au choix) : 
+Body (au choix) :
 ```json
 { 
     "status": "VERIFIED" 
@@ -222,6 +230,8 @@ ou
 
 5) Télécharger un document :
 
+**Ici, c'est avec l'id du document pas Id du dossier**
+
        GET : http://localhost:8087/7api/documents/{documentId}/download
 
 Headers: Authorization: Bearer <TOKEN>
@@ -231,18 +241,11 @@ Accès autorisé si :
 **Uploader du document**, ou
 **Propriétaire du dossier lié**
 
-2) Verifier un document :  
-
-POST : /api/documents/{documentId}/verify avec un token Agent/Admin et un body:
-```json
-{ "status": "VERIFIED" }
-```
-ou 
-```json
-{ "status": "REJECTED", "reason": "...(reason du rejet)" }
-```
-
+________________________________
 CREER UN ADMIN
+
+     POST : http://localhost:8087/api/auth/register
+
 ```json
 {
   "email": "admin@test.com",
@@ -251,11 +254,42 @@ CREER UN ADMIN
 }
 ```
 
+→ Puis Login 
+
+```json
+{
+  "email": "admin@test.com",
+  "password": "Admin@12345",
+}
+```
+
+→Vérifier un document, faisable unique par : **(ADMIN/AGENT uniquement)**
+
+       POST http://localhost:8087/api/documents/{documentId}/verify
+
+Headers: Authorization: Bearer <TOKEN_ADMIN>, Content-Type: application/json
+
+Body (au choix) :
+```json
+{ 
+    "status": "VERIFIED" 
+}
+```
+ou
+
+```json
+{ 
+    "status": "REJECTED", 
+    "reason": "Document flou ou incomplet" 
+}
+```
+
 TOKEN : ADMIN
 
 --------------------------
 
 CREER UN AGENT
+
 ```json
 {
   "email": "agent@test.com",
@@ -295,7 +329,7 @@ Endpoints pour les relations entre parent-étudiant
 2) Créer un parent
 ```json
 {
-  "email": "parent1@test.com",
+  "email": "parent3@test.com",
   "password": "Parent@123",
   "roles": ["ROLE_PARENT"]
 }
@@ -303,21 +337,22 @@ Endpoints pour les relations entre parent-étudiant
 --> Login parent pour obtenir le token:
 ```json
 { 
-   "email": "parent1@test.com", 
+   "email": "parent3@test.com", 
    "password": "Parent@123"
 }
 ```
 3) Créer un lien parent-enfant (Parent) :
 
-POST /api/parent-links :
+       POST : /api/parent-links 
 
     Headers: Authorization: Bearer <TOKEN_PARENT>
-
+___________
     Body: 
 ```json
     { "childUserId": "IDENTIFIANT-DE-L-ETUDIANT" }
 ```
 Réponse attendue (exemple) :
+
 ```json
 {
   "id": "7f2c...a3",
@@ -330,15 +365,17 @@ Réponse attendue (exemple) :
 
 4) Lister mes liens (Parent) : 
 
-GET /api/parent-links/parent/parent : 
+       GET : /api/parent-links/parent/parent 
 
     Headers: Authorization: Bearer <TOKEN_PARENT>
 
+
 5) Lister mes liens (Étudiant) : 
 
-GET /api/parent-links/parent/child
+       GET /api/parent-links/parent/child
 
     Headers: Authorization: Bearer <TOKEN_ETUDIANT>
+
 
 6) Vérifier un lien (Agent/Admin) : 
 
@@ -360,11 +397,13 @@ POST /api/auth/register
  }
 ```
 
-**Login pour obtenir le token.**
+Login pour obtenir le token.
 
-POST /api/parent-links/{id}/verify?approve=true
+ Verifier le link : 
+ 
+     POST /api/parent-links/{id}/verify?approve=true
 
-    Headers: Authorization: Bearer <TOKEN_AGENT_OU_ADMIN>
+Headers: Authorization: Bearer <TOKEN_AGENT_OU_ADMIN>
 
 → approve=true pour approuver, 
 
@@ -380,9 +419,9 @@ Réponse attendue après approbation :
   "verifiedAt": "2025-08-27T12:40:10Z"
 }
 ```
-7) récupérer tous les parents
+7) récupérer tous les parents-link
 
-   -->Endpoint: GET api/parent-links
+       -->Endpoint: GET api/parent-links
 
 ____________________________________
 **Endpoints pour tester la gestion des guarents**
@@ -402,9 +441,10 @@ _______________________________
    →Headers: Content-Type: application/json
 
    →Body: 
+
 ```json
              {
-                "email": "garant1@test.com",
+                "email": "garant3@test.com",
                 "password": "Garant@123",
                 "roles": ["ROLE_GARANT"]
              }
@@ -436,23 +476,31 @@ _______________________________
 
    eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0FHRU5UIl0sInN1YiI6ImFnZW50MUB0ZXN0LmNvbSIsImlhdCI6MTc1NjgxNTA1MiwiZXhwIjoxNzU2ODE4NjUyfQ.Zx5MbbKZfh3atLNkkYer3Jjvx6e8_WCrFFleokGT0BI
 
+
 3) Créer un dossier de visa (si besoin) :
 
 
-   →Endpoint : POST /api/dossiers
+   →Endpoint :
+             
+     POST /api/dossiers
 
-   -->Headers: Authorization: Bearer <TOKEN_ETUDIANT>, Content-Type: application/json
+   -->Headers: Authorization: Bearer <TOKEN_ETUDIANT>
    
    -->Body: 
 ```json
           { "visaCountry": "Italie" }
 ```
+
+
    →ID du dossier (68040ffd-d2f3-445d-ba97-818f83679960)
+
 
 4) Assigner un garant à un dossier (AGENT/ADMIN) :
 
 
-   -->Endpoint: POST /api/dossiers/{dossierId}/assign-guarant
+   →Endpoint : 
+   
+    POST /api/dossiers/{dossierId}/assign-guarant
 
    -->Headers: Authorization: Bearer <TOKEN_AGENT_OU_ADMIN>, 
 
@@ -473,9 +521,11 @@ Content-Type: application/json
           }
 ```
 
-5) Mettre à jour le statut d’une assignation (GARANT/ADMIN)
+5) Apres avoir assigné au garant, le garant ou ADMIN mettent à jour le statut d’une assignation (GARANT/ADMIN) :
 
--->Endpoint: POST /api/guarant-assignments/{id}/status?status=ACCEPTED
+→Endpoint ; id, c'est l'ID de l'assignation : 
+
+    POST /api/guarant-assignments/{id_assignation}/status?status=ACCEPTED
 
 -->Headers: Authorization: Bearer <TOKEN_GARANT_OU_ADMIN>
 
@@ -504,10 +554,10 @@ Content-Type: application/json
 
   →Conseils rapides
 
-7) récupérer tous les guarent :
+7) récupérer tous les guarants (ADMIN/AGENT) :
 
 
-    -->Endpoint: GET /api/guarant-assignments/guarent
+    -->Endpoint: GET /api/guarant-assignments/guarants
 
 
 
@@ -527,6 +577,8 @@ Met à jour les champs fournis du profil de l’étudiant connecté.
 "languageLevel": "B2"
 }
 ```
+
+_____________________
 
     DELETE /api/students/profile
 
