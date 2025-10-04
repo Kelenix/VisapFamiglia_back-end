@@ -9,7 +9,7 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>it.vistafamiglia</groupId>
-	<artifactId>vistafamilgia</artifactId>
+	<artifactId>vistafamiglia</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>vistafamilgia</name>
 	<description>VisApp Famiglia Plateforme Accompagnement</description>
