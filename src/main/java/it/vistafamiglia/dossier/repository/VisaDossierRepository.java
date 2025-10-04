@@ -1,0 +1,70 @@
+package it.vistafamiglia.dossier.repository;
+
+import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.user.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Repository pour l'accès aux données des dossiers de visa dans le système VisApp Famiglia.
+ *
+ * <p>Cette interface étend {@link JpaRepository} pour fournir des opérations CRUD
+ * standard sur l'entité {@link VisaDossier}. Elle inclut également des méthodes
+ * de recherche personnalisées spécifiques aux besoins métier de gestion des dossiers.</p>
+ *
+ * <p>Le repository utilise Spring Data JPA pour automatiser la génération des
+ * requêtes SQL basées sur les noms de méthodes et les conventions de nommage.
+ * Il fournit des méthodes optimisées pour la recherche et la gestion des dossiers
+ * par propriétaire.</p>
+ *
+ * <p>Cette interface est utilisée principalement par le {@link DossierService}
+ * pour accéder aux données des dossiers et effectuer des opérations de persistance.
+ * Elle peut être étendue à l'avenir pour inclure des requêtes plus complexes
+ * selon les besoins métier évolutifs.</p>
+ *
+ * @author VisApp Team
+ * @version 1.0
+ * @since 2025
+ * @see VisaDossier
+ * @see User
+ * @see DossierService
+ */
+public interface VisaDossierRepository extends JpaRepository<VisaDossier, Long>{
+    /**
+     * Recherche tous les dossiers de visa appartenant à un utilisateur spécifique.
+     *
+     * <p>Cette méthode génère automatiquement une requête JPQL équivalente à :
+     * {@code SELECT vd FROM VisaDossier vd WHERE vd.owner = ?1}</p>
+     *
+     * <p>La méthode est utilisée pour :
+     * <ul>
+     *   <li>Afficher l'historique des dossiers d'un utilisateur</li>
+     *   <li>Gérer les tableaux de bord utilisateur</li>
+     *   <li>Vérifier les dossiers actifs et leur statut</li>
+     *   <li>Supporter les fonctionnalités de suivi et de gestion</li>
+     *   <li>Faciliter la recherche de dossiers spécifiques</li>
+     * </ul></p>
+     *
+     * <p><strong>Note de performance :</strong> Pour les utilisateurs avec un grand
+     * nombre de dossiers, cette méthode pourrait bénéficier d'une pagination
+     * ou d'un filtrage par statut. Des requêtes personnalisées pourraient
+     * également être ajoutées pour optimiser les cas d'usage spécifiques.</p>
+     *
+     * <p><strong>Cas d'usage typiques :</strong>
+     * <ul>
+     *   <li>Tableau de bord utilisateur affichant tous ses dossiers</li>
+     *   <li>Vérification de l'existence de dossiers actifs</li>
+     *   <li>Gestion des priorités et des workflows</li>
+     *   <li>Support des fonctionnalités de reporting et d'audit</li>
+     * </ul></p>
+     *
+     * @param owner L'utilisateur propriétaire des dossiers à rechercher
+     * @return Liste de tous les dossiers de visa appartenant à l'utilisateur spécifié
+     */
+    List<VisaDossier> findByOwner(User owner);
+
+    Optional<VisaDossier> findTopByOrderByDossierNumberDesc();
+}

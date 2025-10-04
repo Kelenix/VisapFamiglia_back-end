@@ -27,7 +27,7 @@ spring:
   # Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: "none"  # Changé de "create" à "validate" pour éviter les conflits avec Flyway
+      ddl-auto: "update"  # Changé de "create" à "validate" pour éviter les conflits avec Flyway
     open-in-view: false
     # Supprimé defer-datasource-initialization pour éviter la dépendance circulaire
     properties:
@@ -101,4 +101,4 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
     doc-expansion: none
-  packages-to-scan: it.vistafamiglia.vistafamilgia
+  packages-to-scan: it.vistafamiglia

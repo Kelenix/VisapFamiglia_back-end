@@ -1,9 +1,9 @@
 -- V1__Clean_schema.sql
--- Schéma propre avec BINARY(16) pour tous les UUIDs
+-- Schéma propre avec BIGINT AUTO_INCREMENT pour tous les IDs
 
 -- Users table
 CREATE TABLE users (
-    id BINARY(16) PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL DEFAULT 'John',
     last_name VARCHAR(100) NOT NULL DEFAULT 'Doe',
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -17,7 +17,7 @@ CREATE TABLE users (
 
 -- User roles junction table
 CREATE TABLE user_roles (
-    user_id BINARY(16) NOT NULL,
+    user_id BIGINT NOT NULL,
     role_name VARCHAR(50) NOT NULL,
     PRIMARY KEY (user_id, role_name),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -25,8 +25,8 @@ CREATE TABLE user_roles (
 
 -- Student profiles
 CREATE TABLE student_profiles (
-    id BINARY(16) PRIMARY KEY,
-    user_id BINARY(16) NOT NULL UNIQUE,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     birth_date DATE NOT NULL,
@@ -40,8 +40,8 @@ CREATE TABLE student_profiles (
 
 -- Visa dossiers
 CREATE TABLE visa_dossiers (
-    id BINARY(16) PRIMARY KEY,
-    user_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
     dossier_number VARCHAR(50) UNIQUE,
     status VARCHAR(50) DEFAULT 'DRAFT',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -52,7 +52,7 @@ CREATE TABLE visa_dossiers (
 
 -- Documents
 CREATE TABLE documents (
-    id BINARY(16) PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     filename VARCHAR(255) NOT NULL,
     original_filename VARCHAR(255) NOT NULL,
     content_type VARCHAR(100) NOT NULL,
@@ -60,8 +60,8 @@ CREATE TABLE documents (
     file_hash VARCHAR(64) NOT NULL,
     document_type VARCHAR(50) NOT NULL,
     status VARCHAR(50) DEFAULT 'PENDING',
-    uploaded_by BINARY(16) NOT NULL,
-    verified_by BINARY(16),
+    uploaded_by BIGINT NOT NULL,
+    verified_by BIGINT,
     verified_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -71,9 +71,9 @@ CREATE TABLE documents (
 
 -- Document assignments
 CREATE TABLE document_assignments (
-    id BINARY(16) PRIMARY KEY,
-    document_id BINARY(16) NOT NULL,
-    dossier_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    document_id BIGINT NOT NULL,
+    dossier_id BIGINT NOT NULL,
     assignment_type VARCHAR(50) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
@@ -82,9 +82,9 @@ CREATE TABLE document_assignments (
 
 -- Parent links
 CREATE TABLE parent_links (
-    id BINARY(16) PRIMARY KEY,
-    parent_id BINARY(16) NOT NULL,
-    child_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    parent_id BIGINT NOT NULL,
+    child_id BIGINT NOT NULL,
     status VARCHAR(50) DEFAULT 'PENDING',
     verified_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -95,9 +95,9 @@ CREATE TABLE parent_links (
 
 -- Guarantor assignments
 CREATE TABLE guarantor_assignments (
-    id BINARY(16) PRIMARY KEY,
-    dossier_id BINARY(16) NOT NULL,
-    guarantor_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id BIGINT NOT NULL,
+    guarantor_id BIGINT NOT NULL,
     status VARCHAR(50) DEFAULT 'ASSIGNED',
     assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (dossier_id) REFERENCES visa_dossiers(id) ON DELETE CASCADE,
@@ -106,8 +106,8 @@ CREATE TABLE guarantor_assignments (
 
 -- Notifications
 CREATE TABLE notifications (
-    id BINARY(16) PRIMARY KEY,
-    recipient_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    recipient_id BIGINT NOT NULL,
     title VARCHAR(255) NOT NULL,
     message TEXT NOT NULL,
     type VARCHAR(50) NOT NULL,
@@ -129,10 +129,10 @@ CREATE TABLE notifications (
 
 -- Forum posts
 CREATE TABLE forum_posts (
-    id BINARY(16) PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     content TEXT NOT NULL,
-    author_id BINARY(16) NOT NULL,
+    author_id BIGINT NOT NULL,
     status VARCHAR(20) DEFAULT 'PUBLISHED',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -141,11 +141,11 @@ CREATE TABLE forum_posts (
 
 -- Forum comments
 CREATE TABLE forum_comments (
-    id BINARY(16) PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     content TEXT NOT NULL,
-    author_id BINARY(16) NOT NULL,
-    post_id BINARY(16) NOT NULL,
-    parent_comment_id BINARY(16),
+    author_id BIGINT NOT NULL,
+    post_id BIGINT NOT NULL,
+    parent_comment_id BIGINT,
     status VARCHAR(20) DEFAULT 'PUBLISHED',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -156,8 +156,8 @@ CREATE TABLE forum_comments (
 
 -- Language certificates
 CREATE TABLE language_certificates (
-    id BINARY(16) PRIMARY KEY,
-    student_profile_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id BIGINT NOT NULL,
     certificate_type VARCHAR(50) NOT NULL,
     level VARCHAR(20) NOT NULL,
     score VARCHAR(20),
@@ -172,8 +172,8 @@ CREATE TABLE language_certificates (
 
 -- Admission requests
 CREATE TABLE admission_requests (
-    id BINARY(16) PRIMARY KEY,
-    student_profile_id BINARY(16) NOT NULL,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_profile_id BIGINT NOT NULL,
     university_name VARCHAR(255) NOT NULL,
     course_name VARCHAR(255) NOT NULL,
     academic_year VARCHAR(20) NOT NULL,
