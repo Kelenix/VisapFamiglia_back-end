@@ -152,5 +152,78 @@ public enum DocumentType {
      * <p>Ces documents sont soumis aux règles générales de validation
      * et de vérification du système.</p>
      */
-    VISA_SUPPORTING_DOC
+    VISA_SUPPORTING_DOC,
+
+    /**
+     * Passeport valide.
+     *
+     * <p>Ce type de document représente les passeports en cours de validité
+     * avec une durée de validité d'au moins 15 mois. Ces documents sont
+     * obligatoires pour toutes les demandes de visa étudiant.</p>
+     *
+     * <p>Le passeport doit être valide et inclure au moins 2 pages vides
+     * pour les visas et tampons d'entrée/sortie.</p>
+     */
+    PASSPORT,
+
+    /**
+     * Diplôme ou certificat de fin d'études.
+     *
+     * <p>Ce type de document représente les diplômes officiels obtenus
+     * dans les établissements d'enseignement précédents. Ces documents
+     * doivent être traduits en italien et légalisés par l'ambassade.</p>
+     *
+     * <p>Les diplômes doivent être émis par des institutions reconnues
+     * et couvrir le niveau d'études requis pour la formation en Italie.</p>
+     */
+    DIPLOMA,
+
+    /**
+     * Justificatifs financiers et preuves de ressources.
+     *
+     * <p>Ce type de document englobe tous les justificatifs financiers
+     * démontrant la capacité économique de l'étudiant et de sa famille
+     * à couvrir les frais d'études et de séjour en Italie.</p>
+     *
+     * <p>Cela inclut les relevés bancaires, les attestations de revenus,
+     * les lettres de prise en charge et les attestations de bourse.</p>
+     */
+    FINANCIAL_PROOF,
+
+    /**
+     * Certificat médical et attestations de santé.
+     *
+     * <p>Ce type de document représente les certificats médicaux attestant
+     * de l'état de santé de l'étudiant. Ces documents sont requis
+     * pour certaines formations et peuvent inclure des examens spécifiques.</p>
+     *
+     * <p>Les certificats doivent être émis par des médecins agréés
+     * et traduits en italien si nécessaire.</p>
+     */
+    MEDICAL_CERTIFICATE,
+
+    /**
+     * Casier judiciaire et attestations de bonne conduite.
+     *
+     * <p>Ce type de document représente les attestations de casier judiciaire
+     * vierge ou les certificats de bonne conduite. Ces documents sont
+     * requis pour certaines demandes de visa et formations.</p>
+     *
+     * <p>Les attestations doivent être récentes (moins de 6 mois)
+     * et émaner des autorités compétentes du pays d'origine.</p>
+     */
+    CRIMINAL_RECORD,
+
+    /**
+     * Autres documents non catégorisés.
+     *
+     * <p>Ce type de document englobe tous les autres documents nécessaires
+     * qui ne correspondent pas aux catégories spécifiques définies.
+     * Cela peut inclure des lettres de recommandation, des attestations
+     * particulières, ou tout autre document requis par les autorités.</p>
+     *
+     * <p>Ces documents sont soumis aux règles générales de validation
+     * et de vérification du système.</p>
+     */
+    OTHER
 }

@@ -68,5 +68,8 @@ public interface DossierMapper {
      */
     @Mapping(target = "status", expression = "java(dossier.getDossierStatus() != null ? dossier.getDossierStatus().name() : null)")
     @Mapping(target = "visaCountry", source = "visaCountry")
+    @Mapping(target = "createdAt", source = "createdAt")
+    @Mapping(target = "submittedAt", source = "submittedAt")
+    @Mapping(target = "owner", source = "owner")
     DossierResponse toResponse(VisaDossier dossier);
 }

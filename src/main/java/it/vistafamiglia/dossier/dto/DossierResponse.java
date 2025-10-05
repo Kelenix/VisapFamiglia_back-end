@@ -42,6 +42,31 @@ public record DossierResponse(
         String visaCountry,
 
         /** Statut actuel du dossier (DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED) */
-        String status
+        String status,
+
+        /** Date de création du dossier */
+        java.time.Instant createdAt,
+
+        /** Date de soumission du dossier (null si pas encore soumis) */
+        java.time.Instant submittedAt,
+
+        /** Informations du propriétaire du dossier */
+        OwnerInfo owner
 ) {
+    /**
+     * Informations du propriétaire du dossier
+     */
+    public record OwnerInfo(
+            /** Identifiant de l'utilisateur */
+            Long id,
+            
+            /** Email de l'utilisateur */
+            String email,
+            
+            /** Prénom de l'utilisateur */
+            String firstName,
+            
+            /** Nom de famille de l'utilisateur */
+            String lastName
+    ) {}
 }

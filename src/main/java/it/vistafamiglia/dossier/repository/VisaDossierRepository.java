@@ -2,6 +2,7 @@ package it.vistafamiglia.dossier.repository;
 
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -67,4 +68,24 @@ public interface VisaDossierRepository extends JpaRepository<VisaDossier, Long>{
     List<VisaDossier> findByOwner(User owner);
 
     Optional<VisaDossier> findTopByOrderByDossierNumberDesc();
+
+    /**
+     * Recherche tous les dossiers de visa avec un statut spécifique.
+     *
+     * <p>Cette méthode génère automatiquement une requête JPQL équivalente à :
+     * {@code SELECT vd FROM VisaDossier vd WHERE vd.dossierStatus = ?1}</p>
+     *
+     * <p>La méthode est utilisée pour :
+     * <ul>
+     *   <li>Filtrer les dossiers par statut pour les administrateurs</li>
+     *   <li>Afficher les dossiers en attente de traitement</li>
+     *   <li>Gérer les workflows de traitement des dossiers</li>
+     *   <li>Fournir des statistiques par statut</li>
+     *   <li>Supporter les fonctionnalités de reporting</li>
+     * </ul></p>
+     *
+     * @param dossierStatus Le statut des dossiers à rechercher
+     * @return Liste de tous les dossiers avec le statut spécifié
+     */
+    List<VisaDossier> findByDossierStatus(DossierStatus dossierStatus);
 }

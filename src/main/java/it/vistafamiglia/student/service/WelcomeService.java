@@ -83,7 +83,12 @@ public class WelcomeService {
      */
     public WelcomeMessageDto generateWelcomeMessage(User user) {
         StudentProfile profile = studentService.getByUser(user);
-        String firstName = extractFirstName(user.getEmail());
+        if (profile == null) {
+            // Si le profil n'existe pas, le créer automatiquement
+            profile = studentService.createMinimalProfile(user);
+        }
+        
+        String firstName = user.getFirstName() != null ? user.getFirstName() : extractFirstName(user.getEmail());
         String preferredLocale = user.getPreferredLocale() != null ? user.getPreferredLocale() : "fr";
 
         String welcomeText = getWelcomeText(preferredLocale);
@@ -111,7 +116,12 @@ public class WelcomeService {
      */
     public WelcomeMessageDto generateMinorWelcomeMessage(User user) {
         StudentProfile profile = studentService.getByUser(user);
-        String firstName = extractFirstName(user.getEmail());
+        if (profile == null) {
+            // Si le profil n'existe pas, le créer automatiquement
+            profile = studentService.createMinimalProfile(user);
+        }
+        
+        String firstName = user.getFirstName() != null ? user.getFirstName() : extractFirstName(user.getEmail());
         String preferredLocale = user.getPreferredLocale() != null ? user.getPreferredLocale() : "fr";
 
         String welcomeText = getWelcomeText(preferredLocale);

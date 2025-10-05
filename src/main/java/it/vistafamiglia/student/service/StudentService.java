@@ -50,6 +50,27 @@ public class StudentService {
     }
 
     /**
+     * Crée un profil étudiant minimal pour un utilisateur existant
+     * 
+     * Cette méthode crée un profil avec seulement les informations de base
+     * (nom, prénom). Les autres champs restent null et peuvent être
+     * complétés plus tard par l'étudiant via la page de modification.
+     *
+     * @param user L'utilisateur pour lequel créer le profil
+     * @return Le profil étudiant créé
+     */
+    @Transactional
+    public StudentProfile createMinimalProfile(User user) {
+        StudentProfile profile = StudentProfile.builder()
+                .user(user)
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                // Les autres champs restent null et seront complétés par l'étudiant
+                .build();
+        return repository.save(profile);
+    }
+
+    /**
      * Crée ou met à jour le profil étudiant.
      *
      * <p>Cette méthode utilise une stratégie "esistProfile" : si un profil existe déjà

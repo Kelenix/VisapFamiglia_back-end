@@ -63,5 +63,7 @@ public interface DocumentMapper {
      * @return Le DTO DocumentResponse correspondant avec les informations publiques
      */
     @Mapping(target = "type", expression = "java(document.getType() != null ? document.getType().name() : null)")
+    @Mapping(target = "originalFilename", source = "originalFilename")
+    @Mapping(target = "createdAt", source = "createdAt")
     DocumentResponse toResponse(Document document);
 }

@@ -3,6 +3,9 @@ package it.vistafamiglia.dossier.service;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.document.entity.Document;
+import it.vistafamiglia.document.repository.DocumentRepository;
+import it.vistafamiglia.document.service.DocumentService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,6 +49,12 @@ public class DossierService {
 
     /** Repository pour l'accès aux données des dossiers de visa */
     private final VisaDossierRepository repo;
+
+    /** Repository pour l'accès aux données des documents */
+    private final DocumentRepository documentRepository;
+
+    /** Service de gestion des documents */
+    private final DocumentService documentService;
 
     /**
      * Crée un nouveau dossier de visa pour un utilisateur.
@@ -162,11 +171,41 @@ public class DossierService {
     }
 
     /**
-     * Supprime un dossier de visa.
+     * Supprime un dossier de visa et tous ses documents associés.
+     *
+     * <p>Cette méthode supprime d'abord tous les documents associés au dossier,
+     * puis supprime le dossier lui-même. Cette approche garantit l'intégrité
+     * référentielle et évite les orphelins en base de données.</p>
+     *
+     * <p>Le processus de suppression inclut :
+     * <ul>
+     *   <li><strong>Récupération des documents :</strong> Obtention de tous les documents associés</li>
+     *   <li><strong>Suppression des fichiers :</strong> Suppression physique des fichiers du stockage</li>
+     *   <li><strong>Suppression des métadonnées :</strong> Suppression des enregistrements de documents</li>
+     *   <li><strong>Suppression du dossier :</strong> Suppression finale du dossier</li>
+     * </ul></p>
+     *
+     * <p><strong>Règles métier :</strong>
+     * <ul>
+     *   <li>Seuls les dossiers en statut DRAFT peuvent être supprimés</li>
+     *   <li>La suppression est irréversible</li>
+     *   <li>Tous les documents associés sont supprimés automatiquement</li>
+     *   <li>Les fichiers physiques sont supprimés du stockage</li>
+     * </ul></p>
+     *
+     * @param id L'identifiant du dossier à supprimer
+     * @throws RuntimeException si le dossier ne peut pas être supprimé
      */
     @Transactional
     public void delete(Long id) {
-        repo.deleteById(id);
+        // Récupérer le dossier pour vérifier qu'il existe
+        VisaDossier dossier = get(id);
+        
+        // Supprimer tous les documents associés
+        documentService.deleteByDossier(dossier);
+        
+        // Supprimer le dossier
+        repo.delete(dossier);
     }
 
     /**
@@ -206,7 +245,71 @@ public class DossierService {
     @Transactional
     public void submit(VisaDossier dossier) {
         dossier.setDossierStatus(DossierStatus.SUBMITTED);
+        dossier.setSubmittedAt(Instant.now());
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
     }
+
+    /**
+     * Récupère tous les dossiers par statut.
+     *
+     * @param status Le statut des dossiers à récupérer
+     * @return Liste des dossiers avec le statut spécifié
+     */
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getByStatus(String status) {
+        DossierStatus dossierStatus = DossierStatus.valueOf(status);
+        return repo.findByDossierStatus(dossierStatus);
+    }
+
+    /**
+     * Approuve un dossier de visa.
+     *
+     * <p>Cette méthode change le statut d'un dossier de SUBMITTED à APPROVED,
+     * marquant l'approbation officielle du dossier par un administrateur.</p>
+     *
+     * @param id L'identifiant du dossier à approuver
+     */
+    @Transactional
+    public void approve(Long id) {
+        VisaDossier dossier = get(id);
+        dossier.setDossierStatus(DossierStatus.APPROVED);
+        dossier.setUpdatedAt(Instant.now());
+        repo.save(dossier);
+    }
+
+    /**
+     * Rejette un dossier de visa.
+     *
+     * <p>Cette méthode change le statut d'un dossier de SUBMITTED à REJECTED,
+     * marquant le rejet du dossier par un administrateur avec une raison.</p>
+     *
+     * @param id L'identifiant du dossier à rejeter
+     * @param reason La raison du rejet
+     */
+    @Transactional
+    public void reject(Long id, String reason) {
+        VisaDossier dossier = get(id);
+        dossier.setDossierStatus(DossierStatus.REJECTED);
+        dossier.setUpdatedAt(Instant.now());
+        // Note: Pour une implémentation complète, on pourrait ajouter un champ rejectionReason
+        repo.save(dossier);
+    }
+
+    /**
+     * Met un dossier en révision.
+     *
+     * <p>Cette méthode change le statut d'un dossier de SUBMITTED à IN_REVIEW,
+     * indiquant qu'un administrateur examine le dossier en détail.</p>
+     *
+     * @param id L'identifiant du dossier à mettre en révision
+     */
+    @Transactional
+    public void review(Long id) {
+        VisaDossier dossier = get(id);
+        dossier.setDossierStatus(DossierStatus.IN_REVIEW);
+        dossier.setUpdatedAt(Instant.now());
+        repo.save(dossier);
+    }
+
 }

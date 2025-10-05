@@ -120,6 +120,11 @@ public class UserService implements UserDetailsService {
      */
     @Transactional
     public User register(String email, String rawPassword, String firstName, String lastName, Set<RoleName> roles) {
+        return register(email, rawPassword, firstName, lastName, null, roles);
+    }
+
+    @Transactional
+    public User register(String email, String rawPassword, String firstName, String lastName, String phone, Set<RoleName> roles) {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("E-mail déjà enregistré");
         }
@@ -132,13 +137,19 @@ public class UserService implements UserDetailsService {
                 .build();
         user = userRepository.save(user);
 
-        // Si l'utilisateur a le rôle étudiant, créer automatiquement le profil étudiant
+        // Si l'utilisateur a le rôle étudiant, créer automatiquement le profil étudiant minimal
         if (user.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
-            StudentProfile profile = StudentProfile.builder()
+            StudentProfile.StudentProfileBuilder profileBuilder = StudentProfile.builder()
                     .user(user)
                     .firstName(firstName)
-                    .lastName(lastName)
-                    .build();
+                    .lastName(lastName);
+            
+            // Ajouter le téléphone seulement s'il est fourni
+            if (phone != null && !phone.trim().isEmpty()) {
+                profileBuilder.phone(phone);
+            }
+            
+            StudentProfile profile = profileBuilder.build();
             studentProfileRepository.save(profile);
         }
 
@@ -199,19 +210,21 @@ public class UserService implements UserDetailsService {
                 .build();
         user = userRepository.save(user);
 
-        // Créer automatiquement le profil étudiant minimal pour éviter 404 sur /api/students/profile
-        StudentProfile profile =
-                StudentProfile.builder()
-                        .user(user)
-                        .firstName(firstName)
-                        .lastName(lastName)
-                        .birthDate(birthDate)
-                        .birthCountry(birthCountry)
-                        .visaSubmissionCountry(visaDepositCountry)
-                        .currentStudyLevel(currentStudyLevel)
-                        .preferredLanguage(preferredLanguage)
-                        .languageLevel(languageCert != null ? languageCert.getLevel() : null)
-                        .build();
+        // Créer automatiquement le profil étudiant avec seulement les informations fournies
+        StudentProfile.StudentProfileBuilder profileBuilder = StudentProfile.builder()
+                .user(user)
+                .firstName(firstName)
+                .lastName(lastName);
+        
+        // Ajouter seulement les informations qui ne sont pas null
+        if (birthDate != null) profileBuilder.birthDate(birthDate);
+        if (birthCountry != null) profileBuilder.birthCountry(birthCountry);
+        if (visaDepositCountry != null) profileBuilder.visaSubmissionCountry(visaDepositCountry);
+        if (currentStudyLevel != null) profileBuilder.currentStudyLevel(currentStudyLevel);
+        if (preferredLanguage != null) profileBuilder.preferredLanguage(preferredLanguage);
+        if (languageCert != null && languageCert.getLevel() != null) profileBuilder.languageLevel(languageCert.getLevel());
+        
+        StudentProfile profile = profileBuilder.build();
         studentProfileRepository.save(profile);
 
         // TODO: création du dossier de visa et gestion du certificat de langue ultérieurement

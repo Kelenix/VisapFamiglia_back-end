@@ -85,6 +85,24 @@ public class StudentOnboarding {
     private LocalDateTime b2CertificateValidatedAt;
 
     /**
+     * Type de certificat de langue B2 soumis
+     */
+    @Column(name = "b2_certificate_type")
+    private String b2CertificateType;
+
+    /**
+     * Score obtenu au certificat de langue B2
+     */
+    @Column(name = "b2_certificate_score")
+    private String b2CertificateScore;
+
+    /**
+     * Nom du fichier du diplôme B2 soumis
+     */
+    @Column(name = "b2_certificate_filename")
+    private String b2CertificateFilename;
+
+    /**
      * Commentaires ou remarques sur la validation du diplôme
      */
     @Column(name = "validation_notes", columnDefinition = "TEXT")
@@ -138,6 +156,19 @@ public class StudentOnboarding {
      */
     public void markB2CertificateProvided() {
         this.b2CertificateProvided = true;
+        this.b2CertificateSubmittedAt = LocalDateTime.now();
+        this.currentStep = OnboardingStep.LANGUAGE_CERTIFICATE_PENDING;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Marque le diplôme B2 comme fourni avec les détails
+     */
+    public void markB2CertificateProvided(String certificateType, String score, String filename) {
+        this.b2CertificateProvided = true;
+        this.b2CertificateType = certificateType;
+        this.b2CertificateScore = score;
+        this.b2CertificateFilename = filename;
         this.b2CertificateSubmittedAt = LocalDateTime.now();
         this.currentStep = OnboardingStep.LANGUAGE_CERTIFICATE_PENDING;
         this.updatedAt = LocalDateTime.now();

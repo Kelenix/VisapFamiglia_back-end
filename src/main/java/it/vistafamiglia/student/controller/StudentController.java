@@ -12,6 +12,7 @@ import it.vistafamiglia.student.service.WelcomeService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,10 +64,25 @@ public class StudentController {
      * @return ResponseEntity contenant le profil étudiant ou 404 si non trouvé
      */
     @GetMapping("/profile")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Profil étudiant", description = "Récupère le profil étudiant de l'utilisateur connecté")
     public ResponseEntity<StudentProfileDto> getProfile(@AuthenticationPrincipal User user) {
+        System.out.println("=== DEBUG STUDENT PROFILE ===");
+        System.out.println("User ID: " + user.getId());
+        System.out.println("User Email: " + user.getEmail());
+        System.out.println("User Roles: " + user.getRoles());
+        System.out.println("User FirstName: " + user.getFirstName());
+        System.out.println("User LastName: " + user.getLastName());
+        System.out.println("==============================");
+        
         var profile = studentService.getByUser(user);
-        if (profile == null) return ResponseEntity.notFound().build();
+        if (profile == null) {
+            // Si le profil n'existe pas, le créer automatiquement
+            System.out.println("Profil étudiant non trouvé, création automatique...");
+            profile = studentService.createMinimalProfile(user);
+        } else {
+            System.out.println("Profil étudiant trouvé: " + profile.getFirstName() + " " + profile.getLastName());
+        }
         return ResponseEntity.ok(mapper.toDto(profile));
     }
 
@@ -81,8 +97,15 @@ public class StudentController {
      * @return ResponseEntity contenant le statut mineur et les recommandations
      */
     @GetMapping("/minor-status")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Vérification du statut mineur", description = "Vérifie si l'étudiant est mineur et retourne les recommandations")
     public ResponseEntity<StudentService.MinorStatusResponse> checkMinorStatus(@AuthenticationPrincipal User user) {
+        System.out.println("=== DEBUG MINOR STATUS ===");
+        System.out.println("User ID: " + user.getId());
+        System.out.println("User Email: " + user.getEmail());
+        System.out.println("User Roles: " + user.getRoles());
+        System.out.println("==========================");
+        
         var response = studentService.checkMinorStatus(user);
         return ResponseEntity.ok(response);
     }
@@ -98,8 +121,15 @@ public class StudentController {
      * @return ResponseEntity contenant le message d'accueil personnalisé
      */
     @GetMapping("/welcome")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Message d'accueil personnalisé", description = "Génère un message d'accueil animé personnalisé pour l'étudiant")
     public ResponseEntity<WelcomeMessageDto> getWelcomeMessage (@AuthenticationPrincipal User user) {
+        System.out.println("=== DEBUG WELCOME MESSAGE ===");
+        System.out.println("User ID: " + user.getId());
+        System.out.println("User Email: " + user.getEmail());
+        System.out.println("User Roles: " + user.getRoles());
+        System.out.println("=============================");
+        
         var message = welcomeService.generateWelcomeMessage(user);
         return ResponseEntity.ok(message);
     }
@@ -114,6 +144,7 @@ public class StudentController {
      * @return ResponseEntity contenant le message d'accueil pour mineur
      */
     @GetMapping("/welcome/minor")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Message d'accueil pour mineur", description = "Génère un message d'accueil spécial pour les étudiants mineurs")
     public ResponseEntity<WelcomeMessageDto> getMinorWelcomeMessage(@AuthenticationPrincipal User user) {
         var message = welcomeService.generateMinorWelcomeMessage(user);
@@ -131,6 +162,7 @@ public class StudentController {
      * @return ResponseEntity contenant le tableau de bord complet
      */
     @GetMapping("/dashboard")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Tableau de bord étudiant", description = "Récupère le tableau de bord complet avec toutes les informations")
     public ResponseEntity<StudentDashboardDto> getDashboard (@AuthenticationPrincipal User user) {
         var dashboard = dashboardService.getDashboard(user);
@@ -143,6 +175,7 @@ public class StudentController {
      * <p>Retourne tous les profils étudiants existants sous forme de DTO.</p>
      */
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Lister tous les étudiants", description = "Retourne tous les profils étudiants")
     public ResponseEntity<java.util.List<StudentProfileDto>> getAllStudents() {
         var profiles = studentService.getAllProfiles();
@@ -154,6 +187,7 @@ public class StudentController {
      * Met à jour le profil de l'étudiant connecté.
      */
     @PatchMapping("/profile")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Mettre à jour mon profil étudiant", description = "Met à jour les champs fournis du profil étudiant de l'utilisateur connecté")
     public ResponseEntity<StudentProfileDto> updateProfile(
             @AuthenticationPrincipal User user,
@@ -166,6 +200,7 @@ public class StudentController {
      * Supprime le profil étudiant de l'utilisateur connecté.
      */
     @DeleteMapping("/profile")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Supprimer mon profil étudiant", description = "Supprime le profil étudiant de l'utilisateur connecté (idempotent)")
     public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal User user) {
         studentService.deleteProfile(user);

@@ -141,6 +141,24 @@ public class VisaDossier {
     private Instant updatedAt = Instant.now();
 
     /**
+     * Date et heure de soumission du dossier.
+     *
+     * <p>Ce champ enregistre le moment exact où le dossier a été soumis
+     * pour traitement. Il est défini lors de la transition du statut
+     * de DRAFT à SUBMITTED et reste inchangé par la suite.</p>
+     *
+     * <p>Cette information est utilisée pour :
+     * <ul>
+     *   <li>Calculer les délais de traitement</li>
+     *   <li>Gérer les priorités selon l'ordre de soumission</li>
+     *   <li>Fournir des métriques de performance</li>
+     *   <li>Respecter les engagements de délai de traitement</li>
+     * </ul></p>
+     */
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
+    /**
      * Pays de destination pour le visa demandé.
      *
      * <p>Ce champ spécifie le pays où l'utilisateur souhaite obtenir un visa.

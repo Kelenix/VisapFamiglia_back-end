@@ -32,10 +32,7 @@ spring:
     # Supprimé defer-datasource-initialization pour éviter la dépendance circulaire
     properties:
       hibernate:
-        format_sql: true
         time_zone: "UTC"
-        show_sql: true
-        use_sql_comments: true
         # Configuration pour éviter les fuites mémoire
         connection:
           provider_disables_autocommit: false
@@ -84,11 +81,9 @@ jwt:
 # Configuration des logs
 logging:
   level:
-    com.zaxxer.hikari: DEBUG
-    com.zaxxer.hikari.HikariConfig: DEBUG
-    org.springframework.boot.autoconfigure.jdbc: DEBUG
-    org.flywaydb: DEBUG  # Ajout du logging Flyway
-    org.springframework.boot.autoconfigure.flyway: DEBUG  # Logging de l'auto-configuration Flyway
+    root: INFO
+    org.springframework.boot: INFO
+    org.flywaydb: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 

@@ -256,6 +256,31 @@ public class DocumentService {
     }
 
     /**
+     * Supprime tous les documents associés à un dossier.
+     *
+     * <p>Cette méthode supprime tous les documents liés à un dossier spécifique,
+     * y compris les fichiers physiques sur le disque. Elle est utilisée lors
+     * de la suppression d'un dossier pour maintenir la cohérence des données.</p>
+     *
+     * @param dossier Le dossier dont les documents doivent être supprimés
+     */
+    @Transactional
+    public void deleteByDossier(VisaDossier dossier) {
+        List<Document> documents = documentRepository.findByDossierId(dossier.getId());
+        
+        for (Document doc : documents) {
+            // Supprimer le fichier physique
+            Path path = Path.of("uploads").resolve(doc.getFilename());
+            try {
+                Files.deleteIfExists(path);
+            } catch (Exception ignored) { }
+        }
+        
+        // Supprimer les enregistrements de la base de données
+        documentRepository.deleteByDossierId(dossier.getId());
+    }
+
+    /**
      * Expose le repository pour un usage interne si vraiment nécessaire.
      *
      * <p><strong>Attention :</strong> Cette méthode est exposée uniquement

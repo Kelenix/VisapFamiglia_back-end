@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.auth.dto.*;
 import it.vistafamiglia.securite.JwtService;
+import it.vistafamiglia.student.service.StudentOnboardingService;
 import it.vistafamiglia.user.dto.UserDto;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.mapper.UserMapper;
@@ -35,6 +36,7 @@ public class AuthController {
     private final JwtService jwtService;
     private final UserService userService;
     private final UserMapper userMapper;
+    private final StudentOnboardingService onboardingService;
 
     /**
      * INSCRIPTION GÉNÉRIQUE - Crée un compte utilisateur basique avec des rôles spécifiés
@@ -48,7 +50,7 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur et retourne un token JWT d'authentification")
     public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req) {
-        User user = userService.register(req.getEmail(), req.getPassword(), req.getRoles());
+        User user = userService.register(req.getEmail(), req.getPassword(), req.getFirstName(), req.getLastName(), req.getPhone(), req.getRoles());
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
         return ResponseEntity.ok(new JwtResponse(token));
     }
@@ -85,6 +87,9 @@ public class AuthController {
                 req.getPreferredLanguage(),
                 req.getLanguageCertificate()
         );
+
+        // Initialiser le processus d'onboarding pour l'étudiant
+        onboardingService.initializeOnboarding(user);
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
         return ResponseEntity.ok(new JwtResponse(token));

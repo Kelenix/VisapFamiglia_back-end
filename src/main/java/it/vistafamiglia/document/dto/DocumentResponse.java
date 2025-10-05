@@ -38,6 +38,12 @@ public record DocumentResponse(
         String contentType,
 
         /** Taille du fichier en octets */
-        long sizeBytes
+        long sizeBytes,
+
+        /** Nom original du fichier uploadé */
+        String originalFilename,
+
+        /** Date et heure de l'upload du document */
+        java.time.Instant createdAt
 ) {
 }

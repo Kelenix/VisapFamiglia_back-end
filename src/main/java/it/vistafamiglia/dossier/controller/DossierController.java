@@ -210,15 +210,87 @@ public class DossierController {
         return ResponseEntity.ok(dossierMapper.toResponse(updated));
     }
 
+
     /**
-     * Supprime un dossier.
+     * Récupère tous les dossiers par statut (pour les administrateurs).
+     */
+    @GetMapping("/status/{status}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lister les dossiers par statut", description = "Retourne tous les dossiers avec un statut spécifique")
+    public ResponseEntity<List<DossierResponse>> getByStatus(@PathVariable String status) {
+        List<VisaDossier> dossiers = dossierService.getByStatus(status);
+        List<DossierResponse> response = dossiers.stream().map(dossierMapper::toResponse).toList();
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Approuve un dossier de visa (pour les administrateurs).
+     */
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Approuver un dossier", description = "Approuve un dossier de visa soumis")
+    public ResponseEntity<Map<String, String>> approve(@PathVariable Long id) {
+        dossierService.approve(id);
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Dossier approuvé avec succès");
+        response.put("status", "APPROVED");
+        response.put("dossierId", id.toString());
+        
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Rejette un dossier de visa (pour les administrateurs).
+     */
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier de visa avec une raison")
+    public ResponseEntity<Map<String, String>> reject(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        String reason = body != null ? body.get("reason") : "Raison non spécifiée";
+        dossierService.reject(id, reason);
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Dossier rejeté avec succès");
+        response.put("status", "REJECTED");
+        response.put("dossierId", id.toString());
+        response.put("reason", reason);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Met un dossier en révision (pour les administrateurs).
+     */
+    @PostMapping("/{id}/review")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Mettre en révision un dossier", description = "Met un dossier en révision pour examen détaillé")
+    public ResponseEntity<Map<String, String>> review(@PathVariable Long id) {
+        dossierService.review(id);
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Dossier mis en révision avec succès");
+        response.put("status", "IN_REVIEW");
+        response.put("dossierId", id.toString());
+        
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Supprime un dossier (pour les administrateurs).
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier de visa par ID")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier et tous ses documents associés")
+    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id) {
         dossierService.delete(id);
-        return ResponseEntity.noContent().build();
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Dossier supprimé avec succès");
+        response.put("status", "DELETED");
+        response.put("dossierId", id.toString());
+        
+        return ResponseEntity.ok(response);
     }
 
 }

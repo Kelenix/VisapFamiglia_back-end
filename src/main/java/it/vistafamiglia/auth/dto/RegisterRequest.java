@@ -42,6 +42,26 @@ public class RegisterRequest {
     private String password;
 
     /**
+     * Prénom de l'utilisateur - obligatoire
+     * Utilisé pour l'identification et la communication personnalisée
+     */
+    @NotBlank
+    private String firstName;
+
+    /**
+     * Nom de famille de l'utilisateur - obligatoire
+     * Utilisé pour l'identification et la vérification de l'identité
+     */
+    @NotBlank
+    private String lastName;
+
+    /**
+     * Numéro de téléphone de l'utilisateur - optionnel
+     * Permet la communication et la vérification d'identité
+     */
+    private String phone;
+
+    /**
      * Ensemble des rôles à attribuer à l'utilisateur - optionnel
      * Si non spécifié, l'utilisateur aura le rôle par défaut (USER)
      *

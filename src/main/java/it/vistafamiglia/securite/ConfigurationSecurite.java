@@ -80,6 +80,8 @@ public class ConfigurationSecurite {
                         .requestMatchers("/h2/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/reference/**").permitAll()
+                        .requestMatchers("/api/student/**").permitAll()
+                        .requestMatchers("/api/students/**").authenticated()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()
 
@@ -88,7 +90,6 @@ public class ConfigurationSecurite {
                 
                 // Endpoints protégés par JWT
                 .requestMatchers("/api/users/**").authenticated()
-                .requestMatchers("/api/students/**").authenticated()
                 .requestMatchers("/api/dossiers/**").authenticated()
                 .requestMatchers("/api/documents/**").authenticated()
                 .requestMatchers("/api/parent-links/**").authenticated()
