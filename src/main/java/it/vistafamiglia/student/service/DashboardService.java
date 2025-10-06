@@ -53,7 +53,7 @@ public class DashboardService {
         if (studentProfile == null) {
             throw new IllegalStateException("Profile étudiant non trouvé");
         }
-        // Vérifier le statut mineur
+        // Vérifie le statut mineur
         StudentService.MinorStatusResponse minorStatus = studentService.checkMinorStatus(user);
         return StudentDashboardDto.builder()
                 .profile(studentProfile)

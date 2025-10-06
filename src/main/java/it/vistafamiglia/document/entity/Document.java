@@ -55,7 +55,7 @@ public class Document {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Not persisted: association is via document_assignments table in schema
+    // Pas de persistance: association via la table document_assignments
     @Transient
     private VisaDossier dossier;
 
@@ -113,7 +113,7 @@ public class Document {
     @Column(name = "file_hash", nullable = false)
     private String sha256;
 
-    // Not in schema, used only for filesystem storage key
+    // Pas dans le schéma, utilisé uniquement pour la clé de stockage du système de fichiers
     @Transient
     private String storageKey;
 

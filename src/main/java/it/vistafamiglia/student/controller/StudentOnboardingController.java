@@ -51,7 +51,7 @@ public class StudentOnboardingController {
             return ResponseEntity.status(401).body(Map.of("error", "Non authentifié"));
         }
         
-        // Vérifier que l'utilisateur est un étudiant
+        // Vérifie que l'utilisateur est un étudiant
         boolean isStudent = user.getRoles() != null && 
             user.getRoles().stream().anyMatch(role -> role.name().equals("ROLE_ETUDIANT"));
         
@@ -74,7 +74,7 @@ public class StudentOnboardingController {
         response.put("submittedAt", onboarding.getB2CertificateSubmittedAt());
         response.put("validatedAt", onboarding.getB2CertificateValidatedAt());
         
-        // Ajouter les détails du diplôme B2 si fourni
+        // Ajoute les détails du diplôme B2 si fourni
         if (Boolean.TRUE.equals(onboarding.getB2CertificateProvided())) {
             response.put("b2CertificateType", onboarding.getB2CertificateType());
             response.put("b2CertificateScore", onboarding.getB2CertificateScore());
@@ -108,13 +108,13 @@ public class StudentOnboardingController {
             return ResponseEntity.status(401).body(Map.of("error", "Token invalide"));
         }
         
-        // Charger l'utilisateur depuis la base de données
+        // Charge l'utilisateur depuis la base de données
         UserDetails userDetails = userService.loadUserByUsername(email);
         if (userDetails == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Utilisateur non trouvé"));
         }
         
-        // Convertir UserDetails en User
+        // Converti UserDetails en User
         User user = (User) userDetails;
         
         // Vérifier que l'utilisateur est un étudiant
@@ -132,7 +132,7 @@ public class StudentOnboardingController {
         System.out.println("User Roles: " + user.getRoles());
         System.out.println("===============================");
         
-        // Créer l'onboarding s'il n'existe pas
+        // Crée l'onboarding s'il n'existe pas
         StudentOnboarding onboarding;
         try {
             onboarding = onboardingService.getOnboardingStatus(user.getId());
@@ -172,7 +172,7 @@ public class StudentOnboardingController {
         response.put("submittedAt", onboarding.getB2CertificateSubmittedAt());
         response.put("validatedAt", onboarding.getB2CertificateValidatedAt());
         
-        // Ajouter les détails du diplôme B2 si fourni
+        // Ajoute les détails du diplôme B2 si fourni
         if (Boolean.TRUE.equals(onboarding.getB2CertificateProvided())) {
             response.put("b2CertificateType", onboarding.getB2CertificateType());
             response.put("b2CertificateScore", onboarding.getB2CertificateScore());
@@ -193,7 +193,7 @@ public class StudentOnboardingController {
     @Operation(summary = "Soumettre un diplôme B2", description = "Soumet un diplôme de langue B2 pour validation")
     public ResponseEntity<Map<String, Object>> submitB2Certificate(
             @AuthenticationPrincipal User user,
-            @RequestBody B2CertificateRequest request) {
+            @RequestBody B2CertificateRequestDto request) {
 
         StudentOnboarding onboarding = onboardingService.submitB2Certificate(
                 user.getId(),
@@ -341,6 +341,10 @@ public class StudentOnboardingController {
     /**
      * DTO pour la soumission d'un diplôme B2
      */
+
+    /**
+     *
+
     public static class B2CertificateRequest {
         private String filename;
         private String certificateType;
@@ -354,6 +358,8 @@ public class StudentOnboardingController {
         public String getScore() { return score; }
         public void setScore(String score) { this.score = score; }
     }
+*/
+
 
     /**
      * Endpoint de debug pour vérifier l'utilisateur actuel

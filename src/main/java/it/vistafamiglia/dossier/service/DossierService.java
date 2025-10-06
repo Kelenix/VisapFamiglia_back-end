@@ -461,7 +461,7 @@ public class DossierService {
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
         
-        // Mettre à jour le statut de tous les documents du dossier
+        // Met à jour le statut de tous les documents du dossier
         List<Document> documents = documentService.findByDossierId(id);
         for (Document document : documents) {
             // Pour la révision, on garde le statut UPLOADED (pas de changement)

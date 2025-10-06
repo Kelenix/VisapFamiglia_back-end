@@ -145,14 +145,14 @@ public class UserService implements UserDetailsService {
                 .build();
         user = userRepository.save(user);
 
-        // Si l'utilisateur a le rôle étudiant, créer automatiquement le profil étudiant minimal
+        // Si l'utilisateu a le rôle étudiant, créer automatiquement le profil étudiant minimal
         if (user.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
             StudentProfile.StudentProfileBuilder profileBuilder = StudentProfile.builder()
                     .user(user)
                     .firstName(firstName)
                     .lastName(lastName);
             
-            // Ajouter le téléphone seulement s'il est fourni
+            // Ajoute le téléphone seulement s'il est fourni
             if (phone != null && !phone.trim().isEmpty()) {
                 profileBuilder.phone(phone);
             }
@@ -224,7 +224,7 @@ public class UserService implements UserDetailsService {
                 .firstName(firstName)
                 .lastName(lastName);
         
-        // Ajouter seulement les informations qui ne sont pas null
+        // Ajoute seulement les informations qui ne sont pas null
         if (birthDate != null) profileBuilder.birthDate(birthDate);
         if (birthCountry != null) profileBuilder.birthCountry(birthCountry);
         if (visaDepositCountry != null) profileBuilder.visaSubmissionCountry(visaDepositCountry);
@@ -273,7 +273,7 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("E-mail déjà enregistré");
         }
 
-        // Créer l'utilisateur parent
+        // Crée l'utilisateur parent
         User user = User.builder()
                 .email(email)
                 .passwordHash(passwordEncoder.encode(rawPassword))
@@ -315,7 +315,7 @@ public class UserService implements UserDetailsService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already registered");
         }
-        // Créer l'utilisateur garant
+        // Crée l'utilisateur garant
         User user = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -351,7 +351,7 @@ public class UserService implements UserDetailsService {
      */
     @Transactional
     public User updateProfile(User user, it.vistafamiglia.user.dto.MiseAJourUserRequest request) {
-        // Mettre à jour seulement les champs fournis (non null)
+        // Met à jour seulement les champs fournis (non null)
         if (request.getPreferredLocale() != null) {
             user.setPreferredLocale(request.getPreferredLocale());
         }
@@ -368,24 +368,4 @@ public class UserService implements UserDetailsService {
      * @param userId L'ID de l'utilisateur à supprimer
      * @throws IllegalArgumentException Si l'utilisateur n'existe pas
      */
-    @Transactional
-    public void deleteUser(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
-        
-        // 1. Supprimer tous les documents des dossiers de l'utilisateur
-        List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
-        for (VisaDossier dossier : dossiers) {
-            documentService.deleteByDossier(dossier);
-            // Marquer le dossier comme orphelin pour les statistiques
-            dossier.setOwner(null);
-            dossierService.save(dossier);
-        }
-        
-        // 2. Supprimer le profil étudiant s'il existe
-        studentProfileRepository.findByUser(user).ifPresent(studentProfileRepository::delete);
-        
-        // 3. Supprimer l'utilisateur
-        userRepository.delete(user);
-    }
 }

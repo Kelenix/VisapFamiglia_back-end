@@ -67,7 +67,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
 
         log.debug("Processing request: {} with auth header: {}", requestURI, authHeader != null ? "present" : "absent");
 
-        //Ignorer le traitement JWT s’il n’y a pas d’en-tête Authorization ou s’il ne commence pas par « Bearer »
+        //Ignore le traitement JWT s’il n’y a pas d’en-tête Authorization ou s’il ne commence pas par « Bearer »
         if(authHeader == null || !authHeader.startsWith("Bearer ")) {
             log.debug("No valid Authorization header found, skipping JWT processing for: {}", requestURI);
             filterChain.doFilter(request, response);
@@ -76,7 +76,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
 
         final String jwt = authHeader.substring(7);
 
-        // Ignorer le traitement JWT si le jeton est vide, nul ou uniquement des espaces
+        // Ignore le traitement JWT si le jeton est vide, nul ou uniquement des espaces
         if(jwt == null || jwt.trim().isEmpty()){
             log.debug("Saut du traitement JWT - jeton vide ou nul pour la demande : {}", requestURI);
             filterChain.doFilter(request, response);

@@ -140,10 +140,8 @@ public class StudentService {
      * 
      * <p>Cette méthode délègue la suppression complète à UserService.</p>
      */
-    @Transactional
-    public void deleteProfile(User user) {
-        userService.deleteUser(user.getId());
-    }
+
+
 
     /**
      * Met à jour le profil d'un étudiant existant

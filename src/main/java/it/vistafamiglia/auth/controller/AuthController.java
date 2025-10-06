@@ -88,7 +88,7 @@ public class AuthController {
                 req.getLanguageCertificate()
         );
 
-        // Initialiser le processus d'onboarding pour l'étudiant
+        // Initialise le processus d'onboarding pour l'étudiant
         onboardingService.initializeOnboarding(user);
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));

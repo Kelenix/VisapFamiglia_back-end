@@ -131,10 +131,10 @@ public class DocumentService {
                 .originalFilename(originalFilename)
                 .build();
         
-        // Sauvegarder le document
+        // Sauvegarde le document
         Document savedDocument = documentRepository.save(document);
         
-        // Créer l'assignation au dossier si un dossier est fourni
+        // Crée l'assignation au dossier si un dossier est fourni
         if (dossier != null) {
             DocumentAssignment assignment = DocumentAssignment.create(savedDocument, dossier, "REQUIRED");
             documentAssignmentRepository.save(assignment);
@@ -286,15 +286,15 @@ public class DocumentService {
     public void deleteByDossier(VisaDossier dossier) {
         System.out.println("=== DEBUG: Suppression des documents du dossier " + dossier.getId() + " ===");
         
-        // Récupérer les documents via l'ancienne méthode qui fonctionne
+        // Récupére les documents via l'ancienne méthode qui fonctionne
         List<Document> documents = documentRepository.findByDossierId(dossier.getId());
         System.out.println("Nombre de documents trouvés pour suppression: " + documents.size());
         
-        // Supprimer les fichiers physiques
+        // Supprime les fichiers physiques
         for (Document doc : documents) {
             System.out.println("Suppression du document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
 
-            // Supprimer le fichier physique
+            // Supprime le fichier physique
             Path path = Path.of("uploads").resolve(doc.getFilename());
             try {
                 Files.deleteIfExists(path);
@@ -304,11 +304,11 @@ public class DocumentService {
             }
         }
         
-        // Supprimer les assignations
+        // Supprime les assignations
         System.out.println("Suppression des assignations pour le dossier " + dossier.getId());
         documentAssignmentRepository.deleteByDossier_Id(dossier.getId());
         
-        // Supprimer les documents
+        // Supprime les documents
         System.out.println("Suppression des documents du dossier " + dossier.getId());
         for (Document doc : documents) {
             documentRepository.delete(doc);

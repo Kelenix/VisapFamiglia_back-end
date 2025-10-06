@@ -59,7 +59,7 @@ public class PolicyService {
 			return true;
 		}
 
-		// Vérifier si l’utilisateur est le propriétaire du dossier
+		// Vérifie si l’utilisateur est le propriétaire du dossier
 		return dossierRepository.findById(dossierId)
 				.map(dossier -> dossier.getOwner().getId().equals(user.getId()))
 				.orElse(false);
@@ -68,7 +68,7 @@ public class PolicyService {
 	/**
 	 * Vérifie si l'utilisateur peut accéder à un dossier (propriétaire, parent/agent ou rôle privilégié).
 	 *
-	 * <p>Actuellement, la règle est équivalente à {@link #isOwnerOrAgent(Authentication, UUID)}
+	 * <p>Actuellement, la règle est équivalente à {@link #isOwnerOrAgent(Authentication, ID)}
 	 * sans la logique parent, conservée ici pour extension future.</p>
 	 *
 	 * @param authentication authentification courante
@@ -88,14 +88,14 @@ public class PolicyService {
 			return true;
 		}
 
-		// Vérifier si l’utilisateur est le propriétaire du dossier
+		// Vérifie si l’utilisateur est le propriétaire du dossier
 		if (dossierRepository.findById(dossierId)
 				.map(dossier -> dossier.getOwner().getId().equals(user.getId()))
 				.orElse(false)) {
 			return true;
 		}
 
-		// Vérifier si l’utilisateur est le parent du propriétaire du dossier
+		// Vérifie si l’utilisateur est le parent du propriétaire du dossier
 		if (user.getRoles().contains(RoleName.ROLE_PARENT)) {
 			return dossierRepository.findById(dossierId)
 					.map(dossier -> {

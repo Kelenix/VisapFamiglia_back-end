@@ -25,7 +25,7 @@ import lombok.Data;
  * @author VisApp Team
  * @version 1.0
  * @since 2025
- * @see it.vistafamiglia.vistafamilgia.parent.entity
+ * @see it.vistafamiglia.parent.entity
  * @see ParentLinkService#create
  */
 @Data

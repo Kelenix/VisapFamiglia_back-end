@@ -101,12 +101,12 @@ public class ConfigurationDarret {
                 HikariDataSource hikariDataSource = (HikariDataSource) dataSource;
                 log.info("🔌 Fermeture du pool de connexions HikariCP...");
 
-                // Attendre que les connexions actives se terminent
+                // Attend que les connexions actives se terminent
                 if (!hikariDataSource.isClosed()) {
-                    // Forcer l'arrêt des connexions actives
+                    // Force l'arrêt des connexions actives
                     hikariDataSource.getHikariPoolMXBean().softEvictConnections();
                     
-                    // Attendre que les connexions se ferment
+                    // Attend que les connexions se ferment
                     TimeUnit.MILLISECONDS.sleep(500);
                     
                     hikariDataSource.close();
@@ -114,7 +114,7 @@ public class ConfigurationDarret {
                 }
             }
 
-            // Attendre que tous les threads se terminent proprement
+            // Attend que tous les threads se terminent proprement
             TimeUnit.SECONDS.sleep(3);
             log.info("✅ Application arrêtée proprement");
 
