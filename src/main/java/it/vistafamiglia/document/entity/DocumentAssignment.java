@@ -23,6 +23,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "document_assignments")
+
 @Data
 @Builder
 @NoArgsConstructor
