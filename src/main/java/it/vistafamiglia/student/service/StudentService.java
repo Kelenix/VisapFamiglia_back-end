@@ -141,7 +141,10 @@ public class StudentService {
      * <p>Cette méthode délègue la suppression complète à UserService.</p>
      */
 
-
+    @Transactional
+    public void deleteProfile(User user) {
+        userService.deleteUser(user.getId());
+    }
 
     /**
      * Met à jour le profil d'un étudiant existant
@@ -172,7 +175,7 @@ public class StudentService {
         StudentProfile profile = repository.findByUser(user)
                 .orElseThrow(() -> new IllegalStateException("Profil étudiant non trouvé"));
 
-        // Mettre à jour seulement les champs fournis (non null)
+        // Met à jour seulement les champs fournis (non null)
         if (request.getFirstName() != null) {
             profile.setFirstName(request.getFirstName());
         }

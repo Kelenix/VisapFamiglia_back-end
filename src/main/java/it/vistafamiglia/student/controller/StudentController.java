@@ -199,12 +199,18 @@ public class StudentController {
     /**
      * Supprime le profil étudiant de l'utilisateur connecté.
      */
-    @DeleteMapping("/profile")
+    /**
+     *
+     * @param user
+     * @return
+    */
+
+    @DeleteMapping("profile")
     @PreAuthorize("hasRole('ROLE_ETUDIANT')")
-    @Operation(summary = "Supprimer mon profil étudiant", description = "Supprime le profil étudiant de l'utilisateur connecté (idempotent)")
+    @Operation(summary = "Supprimer le profil étudiant", description = "Supprime le profil etudiant de l'utilisateur connecté (idempotant)")
     public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal User user) {
         studentService.deleteProfile(user);
-        return ResponseEntity.noContent().build();
+        return  ResponseEntity.noContent().build();
     }
 
     /**

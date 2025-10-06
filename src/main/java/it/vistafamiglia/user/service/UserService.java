@@ -368,4 +368,25 @@ public class UserService implements UserDetailsService {
      * @param userId L'ID de l'utilisateur à supprimer
      * @throws IllegalArgumentException Si l'utilisateur n'existe pas
      */
+
+        @Transactional
+        public void deleteUser(Long userId) {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
+
+            // 1. Supprime tous les documents des dossiers de l'utilisateur
+            List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
+            for (VisaDossier dossier : dossiers) {
+                documentService.deleteByDossier(dossier);
+                // Marquer le dossier comme orphelin pour les statistiques
+                dossier.setOwner(null);
+                dossierService.save(dossier);
+            }
+
+            // 2. Supprime le profil étudiant s'il existe
+            studentProfileRepository.findByUser(user).ifPresent(studentProfileRepository::delete);
+
+            // 3. Supprimer l'utilisateur
+            userRepository.delete(user);
+        }
 }
