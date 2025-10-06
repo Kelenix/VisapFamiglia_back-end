@@ -22,8 +22,8 @@ INSERT INTO users (
     NOW()
 );
 
--- Récupérer l'ID de l'utilisateur créé
+-- Récupére l'ID de l'utilisateur créé
 SET @admin_user_id = LAST_INSERT_ID();
 
--- Ajouter le rôle ADMIN
+-- Ajoute le rôle ADMIN
 INSERT INTO user_roles (user_id, role_name) VALUES (@admin_user_id, 'ROLE_ADMIN');

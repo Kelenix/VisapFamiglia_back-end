@@ -2,7 +2,7 @@
 -- Cette migration ajoute les tables et colonnes nécessaires pour gérer
 -- le processus d'onboarding des étudiants avec validation du diplôme B2
 
--- 1. Ajouter les colonnes pour le diplôme B2 dans la table student_profiles
+-- 1. Ajoute les colonnes pour le diplôme B2 dans la table student_profiles
 ALTER TABLE student_profiles
 ADD COLUMN b2_certificate_provided BOOLEAN DEFAULT FALSE,
 ADD COLUMN b2_certificate_validated BOOLEAN DEFAULT FALSE,
@@ -10,7 +10,7 @@ ADD COLUMN b2_certificate_filename VARCHAR(255),
 ADD COLUMN b2_certificate_type VARCHAR(100),
 ADD COLUMN b2_certificate_score VARCHAR(50);
 
--- 2. Créer la table student_onboarding pour gérer les étapes d'onboarding
+-- 2. Crée la table student_onboarding pour gérer les étapes d'onboarding
 CREATE TABLE student_onboarding (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -30,13 +30,13 @@ CREATE TABLE student_onboarding (
         UNIQUE (user_id)
 );
 
--- 3. Créer un index sur current_step pour les requêtes de filtrage
+-- 3. Crée un index sur current_step pour les requêtes de filtrage
 CREATE INDEX idx_student_onboarding_step ON student_onboarding(current_step);
 
--- 4. Créer un index sur b2_certificate_validated pour les requêtes de validation
+-- 4. Crée un index sur b2_certificate_validated pour les requêtes de validation
 CREATE INDEX idx_student_onboarding_b2_validated ON student_onboarding(b2_certificate_validated);
 
--- 5. Insérer les données d'onboarding pour les étudiants existants
+-- 5. Insére les données d'onboarding pour les étudiants existants
 -- (Ceci initialise le processus d'onboarding pour les étudiants déjà présents)
 INSERT INTO student_onboarding (user_id, current_step, b2_certificate_provided, b2_certificate_validated, created_at, updated_at)
 SELECT
@@ -60,7 +60,7 @@ WHERE u.id IN (
     WHERE ur.role_name = 'ROLE_ETUDIANT'
 );
 
--- 6. Mettre à jour les colonnes b2_certificate_* dans student_profiles pour les étudiants existants
+-- 6. Met à jour les colonnes b2_certificate_* dans student_profiles pour les étudiants existants
 -- (Si des étudiants ont déjà un niveau de langue B2, on considère qu'ils ont le diplôme)
 UPDATE student_profiles
 SET
@@ -74,14 +74,14 @@ SET
     END
 WHERE language_level = 'B2';
 
--- 7. Ajouter des commentaires pour la documentation
+-- 7. Ajoute des commentaires pour la documentation
 ALTER TABLE student_profiles
 COMMENT = 'Table des profils étudiants avec gestion du diplôme B2';
 
 ALTER TABLE student_onboarding
 COMMENT = 'Table de gestion du processus d''onboarding des étudiants';
 
--- 8. Créer une vue pour faciliter les requêtes d'onboarding
+-- 8. Crée une vue pour faciliter les requêtes d'onboarding
 CREATE VIEW v_student_onboarding_status AS
 SELECT
     u.id as user_id,
