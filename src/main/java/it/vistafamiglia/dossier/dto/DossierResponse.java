@@ -50,6 +50,9 @@ public record DossierResponse(
         /** Date de soumission du dossier (null si pas encore soumis) */
         java.time.Instant submittedAt,
 
+        /** Raison du rejet du dossier (null si pas rejeté) */
+        String rejectionReason,
+
         /** Informations du propriétaire du dossier */
         OwnerInfo owner
 ) {

@@ -224,6 +224,17 @@ public class DossierController {
     }
 
     /**
+     * Récupère les informations de progression d'un dossier.
+     */
+    @GetMapping("/{id}/progress")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Récupérer la progression d'un dossier", description = "Retourne les informations de progression des documents d'un dossier")
+    public ResponseEntity<Map<String, Object>> getProgress(@PathVariable Long id) {
+        Map<String, Object> progress = dossierService.getDossierProgress(id);
+        return ResponseEntity.ok(progress);
+    }
+
+    /**
      * Approuve un dossier de visa (pour les administrateurs).
      */
     @PostMapping("/{id}/approve")

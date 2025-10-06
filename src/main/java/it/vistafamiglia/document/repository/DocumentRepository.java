@@ -6,6 +6,7 @@ import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -91,8 +92,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
      */
     @Query(value = "SELECT d.* FROM documents d " +
                    "INNER JOIN document_assignments da ON d.id = da.document_id " +
-                   "WHERE da.dossier_id = ?1", nativeQuery = true)
-    List<Document> findByDossierId(Long dossierId);
+                   "WHERE da.dossier_id = :dossierId", nativeQuery = true)
+    List<Document> findByDossierId(@Param("dossierId") Long dossierId);
 
     /**
      * Recherche tous les documents associés à un dossier de visa.
@@ -102,8 +103,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
      */
     @Query(value = "SELECT d.* FROM documents d " +
                    "INNER JOIN document_assignments da ON d.id = da.document_id " +
-                   "WHERE da.dossier_id = ?1", nativeQuery = true)
-    List<Document> findByDossier(it.vistafamiglia.dossier.entity.VisaDossier dossier);
+                   "WHERE da.dossier_id = :dossierId", nativeQuery = true)
+    List<Document> findByDossier(@Param("dossierId") it.vistafamiglia.dossier.entity.VisaDossier dossier);
 
     /**
      * Supprime tous les documents associés à un dossier de visa.
@@ -113,8 +114,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
     @Modifying
     @Query(value = "DELETE FROM documents WHERE id IN (" +
                    "SELECT da.document_id FROM document_assignments da " +
-                   "WHERE da.dossier_id = ?1)", nativeQuery = true)
-    void deleteByDossier(it.vistafamiglia.dossier.entity.VisaDossier dossier);
+                   "WHERE da.dossier_id = :dossierId)", nativeQuery = true)
+    void deleteByDossier(@Param("dossierId") it.vistafamiglia.dossier.entity.VisaDossier dossier);
 
     /**
      * Supprime tous les documents associés à un dossier de visa par ID.
@@ -124,6 +125,6 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
     @Modifying
     @Query(value = "DELETE FROM documents WHERE id IN (" +
                    "SELECT da.document_id FROM document_assignments da " +
-                   "WHERE da.dossier_id = ?1)", nativeQuery = true)
-    void deleteByDossierId(Long dossierId);
+                   "WHERE da.dossier_id = :dossierId)", nativeQuery = true)
+    void deleteByDossierId(@Param("dossierId") Long dossierId);
 }

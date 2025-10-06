@@ -70,6 +70,7 @@ public interface DossierMapper {
     @Mapping(target = "visaCountry", source = "visaCountry")
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "submittedAt", source = "submittedAt")
+    @Mapping(target = "rejectionReason", source = "rejectionReason")
     @Mapping(target = "owner", source = "owner")
     DossierResponse toResponse(VisaDossier dossier);
 }

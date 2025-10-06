@@ -2,7 +2,9 @@ package it.vistafamiglia.document.service;
 
 import it.vistafamiglia.document.entity.DocVerificationStatus;
 import it.vistafamiglia.document.entity.Document;
+import it.vistafamiglia.document.entity.DocumentAssignment;
 import it.vistafamiglia.document.entity.DocumentType;
+import it.vistafamiglia.document.repository.DocumentAssignmentRepository;
 import it.vistafamiglia.document.repository.DocumentRepository;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.user.entity.User;
@@ -18,7 +20,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 
 /**
@@ -54,6 +58,9 @@ public class DocumentService {
 
     /** Repository pour l'accès aux données des documents */
     private final DocumentRepository documentRepository;
+    
+    /** Repository pour l'accès aux assignations de documents */
+    private final DocumentAssignmentRepository documentAssignmentRepository;
 
     /** Taille maximale des fichiers acceptés (1 MB) */
     private static final long MAX_SIZE = 1_000_000; // 1 MB
@@ -123,7 +130,18 @@ public class DocumentService {
                 .filename(storageKey)
                 .originalFilename(originalFilename)
                 .build();
-        return documentRepository.save(document);
+        
+        // Sauvegarder le document
+        Document savedDocument = documentRepository.save(document);
+        
+        // Créer l'assignation au dossier si un dossier est fourni
+        if (dossier != null) {
+            DocumentAssignment assignment = DocumentAssignment.create(savedDocument, dossier, "REQUIRED");
+            documentAssignmentRepository.save(assignment);
+            System.out.println("=== DEBUG: Assignation créée pour le document " + savedDocument.getId() + " au dossier " + dossier.getId() + " ===");
+        }
+        
+        return savedDocument;
     }
 
     /**
@@ -266,19 +284,59 @@ public class DocumentService {
      */
     @Transactional
     public void deleteByDossier(VisaDossier dossier) {
-        List<Document> documents = documentRepository.findByDossierId(dossier.getId());
+        System.out.println("=== DEBUG: Suppression des documents du dossier " + dossier.getId() + " ===");
         
+        // Récupérer les documents via l'ancienne méthode qui fonctionne
+        List<Document> documents = documentRepository.findByDossierId(dossier.getId());
+        System.out.println("Nombre de documents trouvés pour suppression: " + documents.size());
+        
+        // Supprimer les fichiers physiques
         for (Document doc : documents) {
+            System.out.println("Suppression du document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
+
             // Supprimer le fichier physique
             Path path = Path.of("uploads").resolve(doc.getFilename());
             try {
                 Files.deleteIfExists(path);
-            } catch (Exception ignored) { }
+                System.out.println("Fichier physique supprimé: " + path);
+            } catch (Exception e) {
+                System.out.println("Erreur lors de la suppression du fichier physique: " + e.getMessage());
+            }
         }
         
-        // Supprimer les enregistrements de la base de données
-        documentRepository.deleteByDossierId(dossier.getId());
+        // Supprimer les assignations
+        System.out.println("Suppression des assignations pour le dossier " + dossier.getId());
+        documentAssignmentRepository.deleteByDossier_Id(dossier.getId());
+        
+        // Supprimer les documents
+        System.out.println("Suppression des documents du dossier " + dossier.getId());
+        for (Document doc : documents) {
+            documentRepository.delete(doc);
+            System.out.println("Document supprimé ID: " + doc.getId());
+        }
+
+        System.out.println("Suppression terminée pour le dossier " + dossier.getId());
     }
+
+    /**
+     * Récupère tous les documents associés à un dossier de visa.
+     *
+     * @param dossierId L'ID du dossier de visa
+     * @return Liste des documents associés au dossier
+     */
+    @Transactional(readOnly = true)
+    public List<Document> findByDossierId(Long dossierId) {
+        // Utiliser l'ancienne méthode qui fonctionne pour récupérer les documents
+        List<Document> documents = documentRepository.findByDossierId(dossierId);
+        System.out.println("=== DEBUG: Documents trouvés via l'ancienne méthode pour le dossier " + dossierId + ": " + documents.size() + " ===");
+        
+        for (Document doc : documents) {
+            System.out.println("Document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
+        }
+        
+        return documents;
+    }
+
 
     /**
      * Expose le repository pour un usage interne si vraiment nécessaire.
@@ -288,11 +346,7 @@ public class DocumentService {
      * est nécessaire. Elle doit être utilisée avec précaution et uniquement
      * dans des contextes où les méthodes publiques du service ne sont pas suffisantes.</p>
      *
-     * <p>En général, il est préférable d'utiliser les méthodes publiques
-     * du service qui incluent la logique métier et les validations appropriées.</p>
-     *
      * @return Le repository des documents pour un usage interne
      */
-    // expose only for internal use if really needed
     public DocumentRepository repository() { return documentRepository; }
 }

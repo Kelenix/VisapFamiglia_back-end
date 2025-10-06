@@ -63,7 +63,26 @@ public interface DocumentMapper {
      * @return Le DTO DocumentResponse correspondant avec les informations publiques
      */
     @Mapping(target = "type", expression = "java(document.getType() != null ? document.getType().name() : null)")
+    @Mapping(target = "verificationStatus", expression = "java(getVerificationStatusName(document))")
     @Mapping(target = "originalFilename", source = "originalFilename")
     @Mapping(target = "createdAt", source = "createdAt")
     DocumentResponse toResponse(Document document);
+    
+    /**
+     * Méthode utilitaire pour mapper le statut de vérification avec des logs de débogage
+     */
+    default String getVerificationStatusName(Document document) {
+        System.out.println("=== DEBUG: Mapping verificationStatus pour document ID: " + document.getId() + " ===");
+        System.out.println("VerificationStatus object: " + document.getVerificationStatus());
+        System.out.println("VerificationStatus class: " + (document.getVerificationStatus() != null ? document.getVerificationStatus().getClass() : "null"));
+        
+        if (document.getVerificationStatus() != null) {
+            String result = document.getVerificationStatus().name();
+            System.out.println("VerificationStatus name: " + result);
+            return result;
+        } else {
+            System.out.println("VerificationStatus est null, utilise la valeur par défaut UPLOADED");
+            return "UPLOADED"; // Valeur par défaut au lieu de null
+        }
+    }
 }

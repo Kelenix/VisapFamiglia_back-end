@@ -7,6 +7,10 @@ import it.vistafamiglia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
+import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.document.service.DocumentService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
+import java.util.List;
 
 /**
  * Service de gestion des utilisateurs
@@ -50,6 +55,9 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final StudentProfileRepository studentProfileRepository;
+    private final VisaDossierRepository visaDossierRepository;
+    private final DossierService dossierService;
+    private final DocumentService documentService;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -352,5 +360,32 @@ public class UserService implements UserDetailsService {
         user.setUpdatedAt(java.time.Instant.now());
 
         return userRepository.save(user);
+    }
+
+    /**
+     * Supprime un utilisateur et toutes ses données associées
+     *
+     * @param userId L'ID de l'utilisateur à supprimer
+     * @throws IllegalArgumentException Si l'utilisateur n'existe pas
+     */
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
+        
+        // 1. Supprimer tous les documents des dossiers de l'utilisateur
+        List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
+        for (VisaDossier dossier : dossiers) {
+            documentService.deleteByDossier(dossier);
+            // Marquer le dossier comme orphelin pour les statistiques
+            dossier.setOwner(null);
+            dossierService.save(dossier);
+        }
+        
+        // 2. Supprimer le profil étudiant s'il existe
+        studentProfileRepository.findByUser(user).ifPresent(studentProfileRepository::delete);
+        
+        // 3. Supprimer l'utilisateur
+        userRepository.delete(user);
     }
 }

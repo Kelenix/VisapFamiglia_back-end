@@ -3,6 +3,7 @@ package it.vistafamiglia.student.service;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.user.entity.User;
+import it.vistafamiglia.user.service.UserService;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,9 @@ public class StudentService {
 
     /** Repository pour l'accès aux données des profils étudiants */
     private final StudentProfileRepository repository;
+    
+    /** Service pour la gestion des utilisateurs */
+    private final UserService userService;
 
 
     /**
@@ -132,11 +136,13 @@ public class StudentService {
     }
 
     /**
-     * Supprime le profil étudiant de l'utilisateur connecté (idempotent).
+     * Supprime le profil étudiant de l'utilisateur connecté.
+     * 
+     * <p>Cette méthode délègue la suppression complète à UserService.</p>
      */
     @Transactional
     public void deleteProfile(User user) {
-        repository.findByUser(user).ifPresent(repository::delete);
+        userService.deleteUser(user.getId());
     }
 
     /**

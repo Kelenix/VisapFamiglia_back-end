@@ -213,9 +213,27 @@ public class DocumentController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lister tous les documents", description = "Retourne tous les documents")
-    public ResponseEntity<List<DocumentResponse>> listAll() {
-        List<Document> documents = documentService.getAll();
+    public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) Long dossierId) {
+        System.out.println("=== DEBUG: listAll appelé avec dossierId: " + dossierId + " ===");
+        
+        List<Document> documents;
+        if (dossierId != null) {
+            // Récupérer les documents d'un dossier spécifique
+            documents = documentService.findByDossierId(dossierId);
+            System.out.println("Documents trouvés pour le dossier " + dossierId + ": " + documents.size());
+        } else {
+            // Récupérer tous les documents
+            documents = documentService.getAll();
+            System.out.println("Tous les documents récupérés: " + documents.size());
+        }
+        
         List<DocumentResponse> response = documents.stream().map(documentMapper::toResponse).toList();
+        
+        // Debug: Vérifier le statut de chaque document dans la réponse
+        for (DocumentResponse doc : response) {
+            System.out.println("Document ID: " + doc.id() + ", Status: " + doc.verificationStatus() + ", Type: " + doc.type());
+        }
+        
         return ResponseEntity.ok(response);
     }
 

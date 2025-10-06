@@ -43,6 +43,9 @@ public record DocumentResponse(
         /** Nom original du fichier uploadé */
         String originalFilename,
 
+        /** Statut de vérification du document */
+        String verificationStatus,
+
         /** Date et heure de l'upload du document */
         java.time.Instant createdAt
 ) {

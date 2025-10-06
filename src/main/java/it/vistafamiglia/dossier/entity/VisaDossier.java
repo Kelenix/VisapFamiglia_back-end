@@ -71,8 +71,8 @@ public class VisaDossier {
      *   <li>Maintenir la traçabilité des actions</li>
      * </ul></p>
      */
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "user_id", nullable = true)
     private User owner;
 
     /**
@@ -176,4 +176,25 @@ public class VisaDossier {
      */
     @Column(name = "visa_country")
     private String visaCountry;
+
+    /**
+     * Raison du rejet du dossier (si applicable).
+     *
+     * <p>Ce champ stocke la raison détaillée du rejet d'un dossier par un administrateur.
+     * Il est utilisé pour fournir un feedback constructif à l'utilisateur et l'aider
+     * à comprendre pourquoi sa demande a été rejetée.</p>
+     *
+     * <p>Cette information est utilisée pour :
+     * <ul>
+     *   <li>Informer l'utilisateur de la raison du rejet</li>
+     *   <li>L'aider à corriger les problèmes identifiés</li>
+     *   <li>Améliorer la qualité des futures demandes</li>
+     *   <li>Fournir de la transparence dans le processus</li>
+     * </ul></p>
+     *
+     * <p>Le champ est {@code null} pour les dossiers non rejetés et contient
+     * une description textuelle pour les dossiers rejetés.</p>
+     */
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
 }

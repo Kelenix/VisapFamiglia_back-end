@@ -4,6 +4,8 @@ import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.document.entity.Document;
+import it.vistafamiglia.document.entity.DocumentType;
+import it.vistafamiglia.document.entity.DocVerificationStatus;
 import it.vistafamiglia.document.repository.DocumentRepository;
 import it.vistafamiglia.document.service.DocumentService;
 import it.vistafamiglia.user.entity.User;
@@ -13,8 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Service de gestion des dossiers de visa dans le système VisApp Famiglia.
@@ -198,14 +204,20 @@ public class DossierService {
      */
     @Transactional
     public void delete(Long id) {
+        System.out.println("=== DEBUG: Suppression du dossier " + id + " ===");
+        
         // Récupérer le dossier pour vérifier qu'il existe
         VisaDossier dossier = get(id);
+        System.out.println("Dossier trouvé: " + dossier.getDossierNumber() + " (ID: " + dossier.getId() + ")");
         
         // Supprimer tous les documents associés
+        System.out.println("Suppression des documents associés...");
         documentService.deleteByDossier(dossier);
         
         // Supprimer le dossier
+        System.out.println("Suppression du dossier...");
         repo.delete(dossier);
+        System.out.println("Dossier " + id + " supprimé avec succès");
     }
 
     /**
@@ -244,10 +256,131 @@ public class DossierService {
      */
     @Transactional
     public void submit(VisaDossier dossier) {
+        // Pour les dossiers rejetés, vérifier seulement qu'au moins un document est présent
+        if (dossier.getDossierStatus() == DossierStatus.REJECTED) {
+            List<Document> documents = documentService.findByDossierId(dossier.getId());
+            if (documents.isEmpty()) {
+                throw new IllegalStateException("Au moins un document doit être ajouté pour renouveler le dossier");
+            }
+        } else {
+            // Pour les autres dossiers, vérifier que tous les documents requis sont présents
+            if (!isDossierComplete(dossier)) {
+                throw new IllegalStateException("Tous les documents requis doivent être téléchargés avant de soumettre le dossier");
+            }
+        }
+        
         dossier.setDossierStatus(DossierStatus.SUBMITTED);
         dossier.setSubmittedAt(Instant.now());
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
+        
+        // Mettre à jour le statut de tous les documents du dossier
+        List<Document> documents = documentService.findByDossierId(dossier.getId());
+        for (Document document : documents) {
+            // Pour la soumission, on garde le statut UPLOADED (pas de changement)
+            // Les documents restent en attente de vérification
+        }
+        
+        System.out.println("=== DEBUG: Dossier " + dossier.getId() + " soumis avec " + documents.size() + " documents ===");
+    }
+
+    /**
+     * Vérifie si un dossier est complet (tous les documents requis sont présents).
+     *
+     * @param dossier Le dossier à vérifier
+     * @return true si le dossier est complet, false sinon
+     */
+    private boolean isDossierComplete(VisaDossier dossier) {
+        // Récupérer tous les documents du dossier
+        List<Document> documents = documentService.findByDossierId(dossier.getId());
+        
+        // Liste des types de documents requis pour un dossier de visa
+        // Basée sur les types existants dans l'énumération DocumentType
+        Set<DocumentType> requiredTypes = Set.of(
+            DocumentType.PASSPORT,
+            DocumentType.BIRTH_CERTIFICATE,
+            DocumentType.LANGUAGE_CERTIFICATE,
+            DocumentType.ADMISSION_RIEPILOGO,
+            DocumentType.HEALTH_INSURANCE,
+            DocumentType.ACCOMMODATION_PROOF,
+            DocumentType.BANK_STATEMENTS,
+            DocumentType.DIPLOMA,
+            DocumentType.ACADEMIC_TRANSCRIPT,
+            DocumentType.FINANCIAL_PROOF,
+            DocumentType.RESIDENCE_PROOF,
+            DocumentType.MEDICAL_CERTIFICATE,
+            DocumentType.CRIMINAL_RECORD
+        );
+        
+        // Vérifier que tous les types requis sont présents
+        Set<DocumentType> uploadedTypes = documents.stream()
+            .map(Document::getType)
+            .collect(Collectors.toSet());
+            
+        return uploadedTypes.containsAll(requiredTypes);
+    }
+
+    /**
+     * Récupère les informations de progression d'un dossier.
+     *
+     * @param dossierId L'ID du dossier
+     * @return Map contenant les informations de progression
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> getDossierProgress(Long dossierId) {
+        VisaDossier dossier = get(dossierId);
+        List<Document> documents = documentService.findByDossierId(dossierId);
+        
+        // Log de débogage pour voir quels documents sont récupérés
+        System.out.println("=== DEBUG: Progression du dossier " + dossierId + " ===");
+        System.out.println("Nombre de documents trouvés: " + documents.size());
+        for (Document doc : documents) {
+            System.out.println("Document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
+        }
+        
+        // Liste des types de documents requis
+        // Basée sur les types existants dans l'énumération DocumentType
+        Set<DocumentType> requiredTypes = Set.of(
+            DocumentType.PASSPORT,
+            DocumentType.BIRTH_CERTIFICATE,
+            DocumentType.LANGUAGE_CERTIFICATE,
+            DocumentType.ADMISSION_RIEPILOGO,
+            DocumentType.HEALTH_INSURANCE,
+            DocumentType.ACCOMMODATION_PROOF,
+            DocumentType.BANK_STATEMENTS,
+            DocumentType.DIPLOMA,
+            DocumentType.ACADEMIC_TRANSCRIPT,
+            DocumentType.FINANCIAL_PROOF,
+            DocumentType.RESIDENCE_PROOF,
+            DocumentType.MEDICAL_CERTIFICATE,
+            DocumentType.CRIMINAL_RECORD
+        );
+        
+        Set<DocumentType> uploadedTypes = documents.stream()
+            .map(Document::getType)
+            .collect(Collectors.toSet());
+        
+        int uploadedCount = documents.size(); // Utiliser le nombre total de documents, pas les types uniques
+        int requiredCount = requiredTypes.size();
+        int progressPercentage = requiredCount > 0 ? Math.round((uploadedCount * 100) / requiredCount) : 0;
+        boolean isComplete = uploadedTypes.containsAll(requiredTypes);
+        
+        System.out.println("=== DEBUG: Types requis: " + requiredTypes + " ===");
+        System.out.println("=== DEBUG: Types uploadés: " + uploadedTypes + " ===");
+        System.out.println("=== DEBUG: isComplete: " + isComplete + " ===");
+        
+        Map<String, Object> progress = new HashMap<>();
+        progress.put("uploadedCount", uploadedCount);
+        progress.put("requiredCount", requiredCount);
+        progress.put("progressPercentage", progressPercentage);
+        progress.put("isComplete", isComplete);
+        progress.put("uploadedTypes", uploadedTypes.stream().map(Enum::name).collect(Collectors.toList()));
+        progress.put("missingTypes", requiredTypes.stream()
+            .filter(type -> !uploadedTypes.contains(type))
+            .map(Enum::name)
+            .collect(Collectors.toList()));
+        
+        return progress;
     }
 
     /**
@@ -266,7 +399,9 @@ public class DossierService {
      * Approuve un dossier de visa.
      *
      * <p>Cette méthode change le statut d'un dossier de SUBMITTED à APPROVED,
-     * marquant l'approbation officielle du dossier par un administrateur.</p>
+     * marquant l'approbation officielle du dossier par un administrateur.
+     * Tous les documents du dossier sont automatiquement supprimés de la base de données
+     * pour libérer l'espace de stockage, mais le dossier reste pour les statistiques.</p>
      *
      * @param id L'identifiant du dossier à approuver
      */
@@ -276,13 +411,21 @@ public class DossierService {
         dossier.setDossierStatus(DossierStatus.APPROVED);
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
+        
+        // Supprimer tous les documents du dossier (fichiers physiques + enregistrements BDD)
+        System.out.println("=== DEBUG: Suppression des documents du dossier approuvé " + id + " ===");
+        documentService.deleteByDossier(dossier);
+        
+        System.out.println("=== DEBUG: Dossier " + id + " approuvé et documents supprimés ===");
     }
 
     /**
      * Rejette un dossier de visa.
      *
      * <p>Cette méthode change le statut d'un dossier de SUBMITTED à REJECTED,
-     * marquant le rejet du dossier par un administrateur avec une raison.</p>
+     * marquant le rejet du dossier par un administrateur avec une raison.
+     * Tous les documents du dossier sont automatiquement supprimés de la base de données
+     * pour libérer l'espace de stockage, mais le dossier reste pour les statistiques.</p>
      *
      * @param id L'identifiant du dossier à rejeter
      * @param reason La raison du rejet
@@ -291,16 +434,23 @@ public class DossierService {
     public void reject(Long id, String reason) {
         VisaDossier dossier = get(id);
         dossier.setDossierStatus(DossierStatus.REJECTED);
+        dossier.setRejectionReason(reason);
         dossier.setUpdatedAt(Instant.now());
-        // Note: Pour une implémentation complète, on pourrait ajouter un champ rejectionReason
         repo.save(dossier);
+        
+        // Supprimer tous les documents du dossier (fichiers physiques + enregistrements BDD)
+        System.out.println("=== DEBUG: Suppression des documents du dossier rejeté " + id + " ===");
+        documentService.deleteByDossier(dossier);
+        
+        System.out.println("=== DEBUG: Dossier " + id + " rejeté avec raison: " + reason + " et documents supprimés ===");
     }
 
     /**
      * Met un dossier en révision.
      *
      * <p>Cette méthode change le statut d'un dossier de SUBMITTED à IN_REVIEW,
-     * indiquant qu'un administrateur examine le dossier en détail.</p>
+     * indiquant qu'un administrateur examine le dossier en détail.
+     * Tous les documents du dossier restent en attente de vérification.</p>
      *
      * @param id L'identifiant du dossier à mettre en révision
      */
@@ -310,6 +460,27 @@ public class DossierService {
         dossier.setDossierStatus(DossierStatus.IN_REVIEW);
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
+        
+        // Mettre à jour le statut de tous les documents du dossier
+        List<Document> documents = documentService.findByDossierId(id);
+        for (Document document : documents) {
+            // Pour la révision, on garde le statut UPLOADED (pas de changement)
+            // Les documents restent en attente de vérification
+        }
+        
+        System.out.println("=== DEBUG: Dossier " + id + " mis en révision avec " + documents.size() + " documents ===");
     }
+
+    /**
+     * Sauvegarde un dossier de visa.
+     *
+     * @param dossier Le dossier à sauvegarder
+     * @return Le dossier sauvegardé
+     */
+    @Transactional
+    public VisaDossier save(VisaDossier dossier) {
+        return repo.save(dossier);
+    }
+
 
 }
