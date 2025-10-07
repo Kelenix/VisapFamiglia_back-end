@@ -88,4 +88,24 @@ public interface VisaDossierRepository extends JpaRepository<VisaDossier, Long>{
      * @return Liste de tous les dossiers avec le statut spécifié
      */
     List<VisaDossier> findByDossierStatus(DossierStatus dossierStatus);
+
+    /**
+     * Recherche tous les dossiers de visa avec un ou plusieurs statuts.
+     *
+     * <p>Cette méthode génère automatiquement une requête JPQL équivalente à :
+     * {@code SELECT vd FROM VisaDossier vd WHERE vd.dossierStatus IN ?1}</p>
+     *
+     * <p>La méthode est utilisée pour :
+     * <ul>
+     *   <li>Récupérer les dossiers traités (APPROVED et REJECTED)</li>
+     *   <li>Filtrer les dossiers par plusieurs statuts simultanément</li>
+     *   <li>Gérer les workflows complexes de traitement</li>
+     *   <li>Fournir des statistiques par groupe de statuts</li>
+     *   <li>Supporter les fonctionnalités de reporting avancées</li>
+     * </ul></p>
+     *
+     * @param dossierStatuses La liste des statuts des dossiers à rechercher
+     * @return Liste de tous les dossiers avec les statuts spécifiés
+     */
+    List<VisaDossier> findByDossierStatusIn(List<DossierStatus> dossierStatuses);
 }

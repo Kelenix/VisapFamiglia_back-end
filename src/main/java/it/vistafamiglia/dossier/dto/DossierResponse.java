@@ -54,7 +54,16 @@ public record DossierResponse(
         String rejectionReason,
 
         /** Informations du propriétaire du dossier */
-        OwnerInfo owner
+        OwnerInfo owner,
+
+        /** Indique si le dossier est complet (tous les documents requis présents) */
+        Boolean isComplete,
+
+        /** Nombre de documents manquants */
+        Integer missingDocumentsCount,
+
+        /** Liste des types de documents manquants */
+        java.util.List<String> missingDocuments
 ) {
     /**
      * Informations du propriétaire du dossier

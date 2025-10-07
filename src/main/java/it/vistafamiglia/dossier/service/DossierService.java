@@ -256,17 +256,10 @@ public class DossierService {
      */
     @Transactional
     public void submit(VisaDossier dossier) {
-        // Pour les dossiers rejetés, vérifier seulement qu'au moins un document est présent
-        if (dossier.getDossierStatus() == DossierStatus.REJECTED) {
-            List<Document> documents = documentService.findByDossierId(dossier.getId());
-            if (documents.isEmpty()) {
-                throw new IllegalStateException("Au moins un document doit être ajouté pour renouveler le dossier");
-            }
-        } else {
-            // Pour les autres dossiers, vérifier que tous les documents requis sont présents
-            if (!isDossierComplete(dossier)) {
-                throw new IllegalStateException("Tous les documents requis doivent être téléchargés avant de soumettre le dossier");
-            }
+        // Vérifier qu'au moins un document est présent (nouvelle règle métier)
+        List<Document> documents = documentService.findByDossierId(dossier.getId());
+        if (documents.isEmpty()) {
+            throw new IllegalStateException("Au moins un document doit être ajouté pour soumettre le dossier");
         }
         
         dossier.setDossierStatus(DossierStatus.SUBMITTED);
@@ -275,7 +268,6 @@ public class DossierService {
         repo.save(dossier);
         
         // Mettre à jour le statut de tous les documents du dossier
-        List<Document> documents = documentService.findByDossierId(dossier.getId());
         for (Document document : documents) {
             // Pour la soumission, on garde le statut UPLOADED (pas de changement)
             // Les documents restent en attente de vérification
@@ -290,7 +282,7 @@ public class DossierService {
      * @param dossier Le dossier à vérifier
      * @return true si le dossier est complet, false sinon
      */
-    private boolean isDossierComplete(VisaDossier dossier) {
+    public boolean isDossierComplete(VisaDossier dossier) {
         // Récupérer tous les documents du dossier
         List<Document> documents = documentService.findByDossierId(dossier.getId());
         
@@ -318,6 +310,44 @@ public class DossierService {
             .collect(Collectors.toSet());
             
         return uploadedTypes.containsAll(requiredTypes);
+    }
+
+    /**
+     * Récupère la liste des documents manquants pour un dossier.
+     *
+     * @param dossierId L'ID du dossier
+     * @return Liste des types de documents manquants
+     */
+    @Transactional(readOnly = true)
+    public List<String> getMissingDocuments(Long dossierId) {
+        VisaDossier dossier = get(dossierId);
+        List<Document> documents = documentService.findByDossierId(dossierId);
+        
+        // Liste des types de documents requis
+        Set<DocumentType> requiredTypes = Set.of(
+            DocumentType.PASSPORT,
+            DocumentType.BIRTH_CERTIFICATE,
+            DocumentType.LANGUAGE_CERTIFICATE,
+            DocumentType.ADMISSION_RIEPILOGO,
+            DocumentType.HEALTH_INSURANCE,
+            DocumentType.ACCOMMODATION_PROOF,
+            DocumentType.BANK_STATEMENTS,
+            DocumentType.DIPLOMA,
+            DocumentType.ACADEMIC_TRANSCRIPT,
+            DocumentType.FINANCIAL_PROOF,
+            DocumentType.RESIDENCE_PROOF,
+            DocumentType.MEDICAL_CERTIFICATE,
+            DocumentType.CRIMINAL_RECORD
+        );
+        
+        Set<DocumentType> uploadedTypes = documents.stream()
+            .map(Document::getType)
+            .collect(Collectors.toSet());
+            
+        return requiredTypes.stream()
+            .filter(type -> !uploadedTypes.contains(type))
+            .map(Enum::name)
+            .collect(Collectors.toList());
     }
 
     /**
@@ -432,11 +462,19 @@ public class DossierService {
      */
     @Transactional
     public void reject(Long id, String reason) {
+        System.out.println("=== DEBUG: Début du rejet du dossier " + id + " avec raison: " + reason + " ===");
+        
         VisaDossier dossier = get(id);
+        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
+        
         dossier.setDossierStatus(DossierStatus.REJECTED);
         dossier.setRejectionReason(reason);
         dossier.setUpdatedAt(Instant.now());
-        repo.save(dossier);
+        
+        System.out.println("=== DEBUG: Avant sauvegarde - Statut: " + dossier.getDossierStatus() + ", Raison: " + dossier.getRejectionReason() + " ===");
+        
+        VisaDossier savedDossier = repo.save(dossier);
+        System.out.println("=== DEBUG: Après sauvegarde - Statut: " + savedDossier.getDossierStatus() + ", Raison: " + savedDossier.getRejectionReason() + " ===");
         
         // Supprimer tous les documents du dossier (fichiers physiques + enregistrements BDD)
         System.out.println("=== DEBUG: Suppression des documents du dossier rejeté " + id + " ===");
@@ -469,6 +507,40 @@ public class DossierService {
         }
         
         System.out.println("=== DEBUG: Dossier " + id + " mis en révision avec " + documents.size() + " documents ===");
+    }
+
+    /**
+     * Renouvelle un dossier rejeté (le remet en statut DRAFT pour permettre une nouvelle soumission).
+     *
+     * @param id L'identifiant du dossier à renouveler
+     */
+    @Transactional
+    public void renew(Long id) {
+        System.out.println("=== DEBUG: Tentative de renouvellement du dossier ID: " + id + " ===");
+        
+        try {
+            VisaDossier dossier = get(id);
+            System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + " ===");
+            
+            // Vérifier que le dossier est bien rejeté
+            if (dossier.getDossierStatus() != DossierStatus.REJECTED) {
+                System.out.println("=== DEBUG: Erreur - Le dossier n'est pas rejeté, statut actuel: " + dossier.getDossierStatus() + " ===");
+                throw new IllegalStateException("Seuls les dossiers rejetés peuvent être renouvelés. Statut actuel: " + dossier.getDossierStatus());
+            }
+            
+            // Remettre le dossier en statut DRAFT
+            dossier.setDossierStatus(DossierStatus.DRAFT);
+            dossier.setRejectionReason(null); // Supprimer le motif de rejet
+            dossier.setUpdatedAt(Instant.now());
+            
+            repo.save(dossier);
+            System.out.println("=== DEBUG: Dossier renouvelé avec succès - Nouveau statut: " + dossier.getDossierStatus() + " ===");
+            
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors du renouvellement du dossier ID " + id + ": " + e.getMessage() + " ===");
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     /**

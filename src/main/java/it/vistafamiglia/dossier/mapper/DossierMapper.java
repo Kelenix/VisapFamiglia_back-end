@@ -72,5 +72,8 @@ public interface DossierMapper {
     @Mapping(target = "submittedAt", source = "submittedAt")
     @Mapping(target = "rejectionReason", source = "rejectionReason")
     @Mapping(target = "owner", source = "owner")
+    @Mapping(target = "isComplete", ignore = true)
+    @Mapping(target = "missingDocumentsCount", ignore = true)
+    @Mapping(target = "missingDocuments", ignore = true)
     DossierResponse toResponse(VisaDossier dossier);
 }

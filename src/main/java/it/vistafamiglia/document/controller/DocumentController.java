@@ -188,11 +188,11 @@ public class DocumentController {
     public ResponseEntity<byte[]> download(@PathVariable Long documentId,
                                            @AuthenticationPrincipal User user) throws IOException {
         Document document = documentService.getById(documentId);
-        // ABAC minimal: admin or uploader
+        // ABAC: admin, agent, or uploader
         boolean allowed = false;
         if (user != null) {
             var roles = user.getRoles();
-            allowed = (roles != null && (roles.contains(RoleName.ROLE_ADMIN)))
+            allowed = (roles != null && (roles.contains(RoleName.ROLE_ADMIN) || roles.contains(RoleName.ROLE_AGENT)))
                     || (document.getUploadedBy() != null && user.getId().equals(document.getUploadedBy().getId()));
         }
         if (!allowed) {

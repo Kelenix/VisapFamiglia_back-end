@@ -2,6 +2,8 @@ package it.vistafamiglia.dossier.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import it.vistafamiglia.dossier.dto.ContactAgentRequest;
+import it.vistafamiglia.dossier.dto.ContactAgentResponse;
 import it.vistafamiglia.dossier.dto.CreateDossierRequest;
 import it.vistafamiglia.dossier.dto.DossierResponse;
 import it.vistafamiglia.dossier.entity.VisaDossier;
@@ -13,11 +15,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Contrôleur REST pour la gestion des dossiers de visa dans le système VisApp Famiglia.
@@ -134,7 +138,27 @@ public class DossierController {
     @Operation(summary = "Récupérer un dossier de visa", description = "Récupère les détails d'un dossier de visa par son ID")
     public ResponseEntity<DossierResponse> get(@PathVariable Long id) {
         VisaDossier visaDossier = dossierService.get(id);
-        return ResponseEntity.ok(dossierMapper.toResponse(visaDossier));
+        DossierResponse response = dossierMapper.toResponse(visaDossier);
+        
+        // Ajouter les informations de complétude
+        boolean isComplete = dossierService.isDossierComplete(visaDossier);
+        List<String> missingDocuments = dossierService.getMissingDocuments(id);
+        
+        DossierResponse enhancedResponse = new DossierResponse(
+            response.id(),
+            response.dossierNumber(),
+            response.visaCountry(),
+            response.status(),
+            response.createdAt(),
+            response.submittedAt(),
+            response.rejectionReason(),
+            response.owner(),
+            isComplete,
+            missingDocuments.size(),
+            missingDocuments
+        );
+        
+        return ResponseEntity.ok(enhancedResponse);
     }
 
     /**
@@ -174,14 +198,21 @@ public class DossierController {
      */
     @PostMapping("/{id}/submit")
     @Operation(summary = "Soumettre un dossier de visa", description = "Soumet un dossier de visa pour traitement")
-    public ResponseEntity<Map<String, String>> submit(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> submit(@PathVariable Long id) {
         VisaDossier visaDossier = dossierService.get(id);
         dossierService.submit(visaDossier);
 
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "Dossier soumis avec succès");
+        // Vérifier si le dossier est complet
+        boolean isComplete = dossierService.isDossierComplete(visaDossier);
+        List<String> missingDocuments = dossierService.getMissingDocuments(id);
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", isComplete ? "Dossier soumis avec succès" : "Dossier soumis avec succès — incomplet. Vous pouvez ajouter d'autres documents à tout moment.");
         response.put("status", "SUBMITTED");
         response.put("dossierId", id.toString());
+        response.put("isComplete", isComplete);
+        response.put("missingDocuments", missingDocuments);
+        response.put("missingDocumentsCount", missingDocuments.size());
 
         return ResponseEntity.ok(response);
     }
@@ -194,8 +225,28 @@ public class DossierController {
     @Operation(summary = "Lister tous les dossiers", description = "Retourne tous les dossiers de visa")
     public ResponseEntity<List<DossierResponse>> listAll() {
         List<VisaDossier> dossiers = dossierService.getAll();
-        List<DossierResponse> response = dossiers.stream().map(dossierMapper::toResponse).toList();
-        return ResponseEntity.ok(response);
+        List<DossierResponse> responses = dossiers.stream()
+                .map(dossier -> {
+                    DossierResponse response = dossierMapper.toResponse(dossier);
+                    boolean isComplete = dossierService.isDossierComplete(dossier);
+                    List<String> missingDocuments = dossierService.getMissingDocuments(dossier.getId());
+                    
+                    return new DossierResponse(
+                        response.id(),
+                        response.dossierNumber(),
+                        response.visaCountry(),
+                        response.status(),
+                        response.createdAt(),
+                        response.submittedAt(),
+                        response.rejectionReason(),
+                        response.owner(),
+                        isComplete,
+                        missingDocuments.size(),
+                        missingDocuments
+                    );
+                })
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(responses);
     }
 
     /**
@@ -232,6 +283,40 @@ public class DossierController {
     public ResponseEntity<Map<String, Object>> getProgress(@PathVariable Long id) {
         Map<String, Object> progress = dossierService.getDossierProgress(id);
         return ResponseEntity.ok(progress);
+    }
+
+    @GetMapping("/{id}/missing-documents")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Récupérer les documents manquants", description = "Retourne la liste des types de documents manquants pour un dossier")
+    public ResponseEntity<List<String>> getMissingDocuments(@PathVariable Long id) {
+        List<String> missingDocuments = dossierService.getMissingDocuments(id);
+        return ResponseEntity.ok(missingDocuments);
+    }
+
+    @PostMapping("/{id}/contact-agent")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Contacter un agent Visa", description = "Crée une demande de contact avec un agent Visa pour un dossier spécifique")
+    public ResponseEntity<ContactAgentResponse> contactAgent(
+            @PathVariable Long id,
+            @RequestBody @Valid ContactAgentRequest request) {
+        
+        // Vérifier que le dossier existe
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Simuler la création d'une demande de contact
+        String requestId = "REQ-" + System.currentTimeMillis();
+        
+        ContactAgentResponse response = new ContactAgentResponse(
+            requestId,
+            "Votre demande de contact a été enregistrée. Un agent Visa vous contactera dans les plus brefs délais.",
+            "PENDING",
+            request.getPreferredContactType().name(),
+            java.time.Instant.now(),
+            24, // 24 heures de délai estimé
+            null // Pas d'agent assigné immédiatement
+        );
+        
+        return ResponseEntity.ok(response);
     }
 
     /**
@@ -285,6 +370,38 @@ public class DossierController {
         response.put("dossierId", id.toString());
         
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Renouvelle un dossier rejeté (le remet en statut DRAFT pour permettre une nouvelle soumission).
+     */
+    @PostMapping("/{id}/renew")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Renouveler un dossier", description = "Renouvelle un dossier rejeté en le remettant en statut DRAFT")
+    public ResponseEntity<Map<String, String>> renew(@PathVariable Long id) {
+        try {
+            System.out.println("=== DEBUG: Contrôleur - Renouvellement du dossier ID: " + id + " ===");
+            dossierService.renew(id);
+            
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Dossier renouvelé avec succès");
+            response.put("status", "RENEWED");
+            response.put("dossierId", id.toString());
+            
+            System.out.println("=== DEBUG: Contrôleur - Renouvellement réussi ===");
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Contrôleur - Erreur lors du renouvellement: " + e.getMessage() + " ===");
+            e.printStackTrace();
+            
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Erreur lors du renouvellement du dossier");
+            errorResponse.put("message", e.getMessage());
+            errorResponse.put("dossierId", id.toString());
+            
+            return ResponseEntity.status(500).body(errorResponse);
+        }
     }
 
     /**
