@@ -164,6 +164,14 @@ public class DossierService {
     }
 
     /**
+     * Récupère tous les dossiers de visa d'un utilisateur spécifique.
+     */
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getByOwner(User owner) {
+        return repo.findByOwner(owner);
+    }
+
+    /**
      * Met à jour les informations d'un dossier (actuellement: visaCountry).
      */
     @Transactional

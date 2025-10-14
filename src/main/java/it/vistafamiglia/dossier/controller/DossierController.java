@@ -10,6 +10,7 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.mapper.DossierMapper;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.user.entity.User;
+import it.vistafamiglia.configuration.MessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -63,6 +64,19 @@ public class DossierController {
 
     /** Mapper pour convertir entre entités VisaDossier et DTOs DossierResponse */
     private final DossierMapper dossierMapper;
+
+    /** Service de gestion des messages personnalisés */
+    private final MessageService messageService;
+
+    /**
+     * Vérifie que l'utilisateur est le propriétaire du dossier.
+     * @param dossier Le dossier à vérifier
+     * @param user L'utilisateur connecté
+     * @return true si l'utilisateur est le propriétaire, false sinon
+     */
+    private boolean isOwner(VisaDossier dossier, User user) {
+        return dossier.getOwner().getId().equals(user.getId());
+    }
 
     /**
      * Crée un nouveau dossier de visa pour l'utilisateur connecté.
@@ -136,8 +150,14 @@ public class DossierController {
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer un dossier de visa", description = "Récupère les détails d'un dossier de visa par son ID")
-    public ResponseEntity<DossierResponse> get(@PathVariable Long id) {
+    public ResponseEntity<DossierResponse> get(@PathVariable Long id, @AuthenticationPrincipal User user) {
         VisaDossier visaDossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(visaDossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         DossierResponse response = dossierMapper.toResponse(visaDossier);
         
         // Ajouter les informations de complétude
@@ -198,8 +218,13 @@ public class DossierController {
      */
     @PostMapping("/{id}/submit")
     @Operation(summary = "Soumettre un dossier de visa", description = "Soumet un dossier de visa pour traitement")
-    public ResponseEntity<Map<String, Object>> submit(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> submit(@PathVariable Long id, @AuthenticationPrincipal User user) {
         VisaDossier visaDossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(visaDossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
         dossierService.submit(visaDossier);
 
         // Vérifier si le dossier est complet
@@ -207,7 +232,7 @@ public class DossierController {
         List<String> missingDocuments = dossierService.getMissingDocuments(id);
         
         Map<String, Object> response = new HashMap<>();
-        response.put("message", isComplete ? "Dossier soumis avec succès" : "Dossier soumis avec succès — incomplet. Vous pouvez ajouter d'autres documents à tout moment.");
+        response.put("message", messageService.getDossierSubmissionMessage(user, visaDossier.getDossierNumber(), isComplete));
         response.put("status", "SUBMITTED");
         response.put("dossierId", id.toString());
         response.put("isComplete", isComplete);
@@ -218,13 +243,13 @@ public class DossierController {
     }
 
     /**
-     * Liste tous les dossiers de visa.
+     * Liste tous les dossiers de visa de l'utilisateur connecté.
      */
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lister tous les dossiers", description = "Retourne tous les dossiers de visa")
-    public ResponseEntity<List<DossierResponse>> listAll() {
-        List<VisaDossier> dossiers = dossierService.getAll();
+    @Operation(summary = "Lister mes dossiers", description = "Retourne tous les dossiers de visa de l'utilisateur connecté")
+    public ResponseEntity<List<DossierResponse>> listAll(@AuthenticationPrincipal User user) {
+        List<VisaDossier> dossiers = dossierService.getByOwner(user);
         List<DossierResponse> responses = dossiers.stream()
                 .map(dossier -> {
                     DossierResponse response = dossierMapper.toResponse(dossier);
@@ -255,7 +280,14 @@ public class DossierController {
     @PatchMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Mettre à jour un dossier", description = "Met à jour les informations d'un dossier (visaCountry)")
-    public ResponseEntity<DossierResponse> update(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<DossierResponse> update(@PathVariable Long id, @RequestBody Map<String, String> body, @AuthenticationPrincipal User user) {
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(dossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         String visaCountry = body != null ? body.get("visaCountry") : null;
         VisaDossier updated = dossierService.update(id, visaCountry);
         return ResponseEntity.ok(dossierMapper.toResponse(updated));
@@ -280,7 +312,14 @@ public class DossierController {
     @GetMapping("/{id}/progress")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer la progression d'un dossier", description = "Retourne les informations de progression des documents d'un dossier")
-    public ResponseEntity<Map<String, Object>> getProgress(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getProgress(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(dossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         Map<String, Object> progress = dossierService.getDossierProgress(id);
         return ResponseEntity.ok(progress);
     }
@@ -288,7 +327,14 @@ public class DossierController {
     @GetMapping("/{id}/missing-documents")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer les documents manquants", description = "Retourne la liste des types de documents manquants pour un dossier")
-    public ResponseEntity<List<String>> getMissingDocuments(@PathVariable Long id) {
+    public ResponseEntity<List<String>> getMissingDocuments(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(dossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         List<String> missingDocuments = dossierService.getMissingDocuments(id);
         return ResponseEntity.ok(missingDocuments);
     }
@@ -323,13 +369,14 @@ public class DossierController {
      * Approuve un dossier de visa (pour les administrateurs).
      */
     @PostMapping("/{id}/approve")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Approuver un dossier", description = "Approuve un dossier de visa soumis")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
+    @Operation(summary = "Approuver un dossier", description = "Approuve un dossier de visa soumis (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> approve(@PathVariable Long id) {
+        VisaDossier dossier = dossierService.get(id);
         dossierService.approve(id);
         
         Map<String, String> response = new HashMap<>();
-        response.put("message", "Dossier approuvé avec succès");
+        response.put("message", messageService.getDossierApprovalMessage(dossier.getDossierNumber()));
         response.put("status", "APPROVED");
         response.put("dossierId", id.toString());
         
@@ -340,14 +387,15 @@ public class DossierController {
      * Rejette un dossier de visa (pour les administrateurs).
      */
     @PostMapping("/{id}/reject")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier de visa avec une raison")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
+    @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier de visa avec une raison (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> reject(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        VisaDossier dossier = dossierService.get(id);
         String reason = body != null ? body.get("reason") : "Raison non spécifiée";
         dossierService.reject(id, reason);
         
         Map<String, String> response = new HashMap<>();
-        response.put("message", "Dossier rejeté avec succès");
+        response.put("message", messageService.getDossierRejectionMessage(dossier.getDossierNumber(), reason));
         response.put("status", "REJECTED");
         response.put("dossierId", id.toString());
         response.put("reason", reason);
@@ -359,13 +407,14 @@ public class DossierController {
      * Met un dossier en révision (pour les administrateurs).
      */
     @PostMapping("/{id}/review")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Mettre en révision un dossier", description = "Met un dossier en révision pour examen détaillé")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
+    @Operation(summary = "Mettre en révision un dossier", description = "Met un dossier en révision pour examen détaillé (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> review(@PathVariable Long id) {
+        VisaDossier dossier = dossierService.get(id);
         dossierService.review(id);
         
         Map<String, String> response = new HashMap<>();
-        response.put("message", "Dossier mis en révision avec succès");
+        response.put("message", messageService.getDossierReviewMessage(dossier.getDossierNumber()));
         response.put("status", "IN_REVIEW");
         response.put("dossierId", id.toString());
         
@@ -378,13 +427,20 @@ public class DossierController {
     @PostMapping("/{id}/renew")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Renouveler un dossier", description = "Renouvelle un dossier rejeté en le remettant en statut DRAFT")
-    public ResponseEntity<Map<String, String>> renew(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> renew(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(dossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         try {
             System.out.println("=== DEBUG: Contrôleur - Renouvellement du dossier ID: " + id + " ===");
             dossierService.renew(id);
             
             Map<String, String> response = new HashMap<>();
-            response.put("message", "Dossier renouvelé avec succès");
+            response.put("message", messageService.getDossierRenewalMessage(user, dossier.getDossierNumber()));
             response.put("status", "RENEWED");
             response.put("dossierId", id.toString());
             
@@ -410,11 +466,18 @@ public class DossierController {
     @DeleteMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier et tous ses documents associés")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        VisaDossier dossier = dossierService.get(id);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
+        if (!isOwner(dossier, user)) {
+            return ResponseEntity.status(403).build();
+        }
+        
         dossierService.delete(id);
         
         Map<String, String> response = new HashMap<>();
-        response.put("message", "Dossier supprimé avec succès");
+        response.put("message", messageService.getDossierDeletionMessage(user, dossier.getDossierNumber()));
         response.put("status", "DELETED");
         response.put("dossierId", id.toString());
         

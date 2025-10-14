@@ -167,6 +167,17 @@ public class User implements UserDetails {
     private Instant updatedAt = Instant.now();
 
     /**
+     * Code secret pour l'authentification des agents
+     *
+     * Utilisé uniquement pour les agents pour une authentification renforcée :
+     * - Généré automatiquement lors de la création par l'admin
+     * - Requis en plus du mot de passe pour la connexion agent
+     * - Unique et sécurisé pour chaque agent
+     */
+    @Column(name = "secret_code", unique = true)
+    private String secretCode;
+
+    /**
      * Retourne les autorités Spring Security basées sur les rôles
      *
      * Convertit les rôles métier en autorités Spring Security :

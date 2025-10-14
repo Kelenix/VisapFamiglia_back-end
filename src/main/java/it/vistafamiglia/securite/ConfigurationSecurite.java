@@ -95,6 +95,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/parent-links/**").authenticated()
                 .requestMatchers("/api/guarant-assignments/**").authenticated()
                 .requestMatchers("/api/agent/**").authenticated()
+                .requestMatchers("/api/admin/**").authenticated()
 
 
                 // User management
@@ -127,7 +128,7 @@ public class ConfigurationSecurite {
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
-        configuration.setExposedHeaders(Arrays.asList("Authorisation", "Content-Type"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
 
         UrlBasedCorsConfigurationSource source  = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

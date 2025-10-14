@@ -3,6 +3,8 @@ package it.vistafamiglia.user.service;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.auth.dto.GuarantorRegisterRequest;
 import it.vistafamiglia.auth.dto.StudentRegisterRequest;
+import it.vistafamiglia.auth.dto.AgentCreationRequest;
+import it.vistafamiglia.auth.service.SecretCodeGenerator;
 import it.vistafamiglia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
@@ -58,6 +60,7 @@ public class UserService implements UserDetailsService {
     private final VisaDossierRepository visaDossierRepository;
     private final DossierService dossierService;
     private final DocumentService documentService;
+    private final SecretCodeGenerator secretCodeGenerator;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -333,6 +336,44 @@ public class UserService implements UserDetailsService {
         // Cette logique sera implémentée plus tard
 
         return user;
+    }
+
+    /**
+     * Crée un compte agent avec code secret généré automatiquement
+     *
+     * Cette méthode est utilisée par l'administrateur pour créer des comptes agents.
+     * Elle génère automatiquement un code secret unique pour l'agent.
+     *
+     * @param request DTO contenant les informations de l'agent
+     * @return L'utilisateur agent créé avec son code secret
+     * @throws IllegalArgumentException Si l'email est déjà utilisé
+     */
+    @Transactional
+    public User createAgent(AgentCreationRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already registered");
+        }
+
+        // Générer un code secret unique
+        String secretCode = secretCodeGenerator.generateSecretCodeWithPrefix("AGENT");
+        
+        // Vérifier l'unicité du code secret
+        while (userRepository.existsBySecretCode(secretCode)) {
+            secretCode = secretCodeGenerator.generateSecretCodeWithPrefix("AGENT");
+        }
+
+        // Créer l'utilisateur agent
+        User user = User.builder()
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .secretCode(secretCode)
+                .roles(Set.of(RoleName.ROLE_AGENT))
+                .emailVerified(true) // Les agents créés par l'admin sont automatiquement vérifiés
+                .build();
+
+        return userRepository.save(user);
     }
 
     /**

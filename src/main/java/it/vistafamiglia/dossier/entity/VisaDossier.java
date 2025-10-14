@@ -197,4 +197,23 @@ public class VisaDossier {
      */
     @Column(name = "rejection_reason")
     private String rejectionReason;
+
+    /**
+     * Agent assigné au dossier pour le traitement.
+     *
+     * <p>Ce champ établit une relation avec l'agent VisApp responsable du traitement
+     * de ce dossier. Il permet de :</p>
+     * <ul>
+     *   <li>Assigner des dossiers spécifiques à des agents</li>
+     *   <li>Limiter la visibilité des dossiers aux agents assignés</li>
+     *   <li>Suivre la charge de travail de chaque agent</li>
+     *   <li>Assurer la traçabilité des actions sur le dossier</li>
+     * </ul>
+     *
+     * <p>Le champ est {@code null} pour les dossiers non encore assignés et contient
+     * une référence vers l'agent responsable une fois l'assignation effectuée.</p>
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "assigned_agent_id")
+    private User assignedAgent;
 }

@@ -8,7 +8,9 @@ import it.vistafamiglia.document.entity.Document;
 import it.vistafamiglia.document.entity.DocumentType;
 import it.vistafamiglia.document.mapper.DocumentMapper;
 import it.vistafamiglia.document.service.DocumentService;
+import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.configuration.MessageService;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import jakarta.validation.Valid;
@@ -68,6 +70,9 @@ public class DocumentController {
 
     /** Mapper pour convertir entre entités Document et DTOs DocumentResponse */
     private final DocumentMapper documentMapper;
+
+    /** Service de gestion des messages personnalisés */
+    private final MessageService messageService;
 
     /**
      * Upload d'un document pour un dossier de visa spécifique.
@@ -212,19 +217,33 @@ public class DocumentController {
      */
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Lister tous les documents", description = "Retourne tous les documents")
-    public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) Long dossierId) {
+    @Operation(summary = "Lister mes documents", description = "Retourne tous les documents de l'utilisateur connecté")
+    public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) Long dossierId, @AuthenticationPrincipal User user) {
         System.out.println("=== DEBUG: listAll appelé avec dossierId: " + dossierId + " ===");
         
         List<Document> documents;
         if (dossierId != null) {
+            // Vérifier que l'utilisateur a accès au dossier
+            VisaDossier dossier = dossierService.get(dossierId);
+            
+            // Vérifier l'accès : propriétaire, agent, ou admin
+            boolean hasAccess = dossier.getOwner().getId().equals(user.getId()) || // Propriétaire
+                               user.getRoles().stream().anyMatch(role -> 
+                                   role == RoleName.ROLE_ADMIN || 
+                                   role == RoleName.ROLE_AGENT); // Admin ou Agent
+            
+            if (!hasAccess) {
+                System.out.println("=== DEBUG: Accès refusé pour l'utilisateur " + user.getId() + " au dossier " + dossierId + " ===");
+                return ResponseEntity.status(403).build();
+            }
+            
             // Récupérer les documents d'un dossier spécifique
             documents = documentService.findByDossierId(dossierId);
             System.out.println("Documents trouvés pour le dossier " + dossierId + ": " + documents.size());
         } else {
-            // Récupérer tous les documents
-            documents = documentService.getAll();
-            System.out.println("Tous les documents récupérés: " + documents.size());
+            // Récupérer tous les documents de l'utilisateur connecté
+            documents = documentService.findByUploadedBy(user);
+            System.out.println("Documents de l'utilisateur récupérés: " + documents.size());
         }
         
         List<DocumentResponse> response = documents.stream().map(documentMapper::toResponse).toList();
@@ -243,11 +262,24 @@ public class DocumentController {
     @PatchMapping("/{documentId}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Mettre à jour un document", description = "Met à jour originalFilename/contentType du document")
-    public ResponseEntity<DocumentResponse> update(@PathVariable Long documentId, @RequestBody java.util.Map<String, String> body) {
+    public ResponseEntity<DocumentResponse> update(@PathVariable Long documentId, @RequestBody java.util.Map<String, String> body, @AuthenticationPrincipal User user) {
+        Document document = documentService.getById(documentId);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du document
+        if (!document.getUploadedBy().getId().equals(user.getId())) {
+            return ResponseEntity.status(403).build();
+        }
+        
         String originalFilename = body != null ? body.get("originalFilename") : null;
         String contentType = body != null ? body.get("contentType") : null;
         Document updated = documentService.update(documentId, originalFilename, contentType);
-        return ResponseEntity.ok(documentMapper.toResponse(updated));
+        DocumentResponse response = documentMapper.toResponse(updated);
+        
+        // Ajouter un message personnalisé dans les headers
+        String message = messageService.getDocumentUpdateMessage(user, document.getType().name());
+        return ResponseEntity.ok()
+                .header("X-Message", message)
+                .body(response);
     }
 
     /**
@@ -256,8 +288,20 @@ public class DocumentController {
     @DeleteMapping("/{documentId}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Supprimer un document", description = "Supprime un document et son fichier du stockage")
-    public ResponseEntity<Void> delete(@PathVariable Long documentId) throws IOException {
+    public ResponseEntity<Void> delete(@PathVariable Long documentId, @AuthenticationPrincipal User user) throws IOException {
+        Document document = documentService.getById(documentId);
+        
+        // Vérification de sécurité : l'utilisateur doit être le propriétaire du document
+        if (!document.getUploadedBy().getId().equals(user.getId())) {
+            return ResponseEntity.status(403).build();
+        }
+        
         documentService.delete(documentId);
-        return ResponseEntity.noContent().build();
+        
+        // Ajouter un message personnalisé dans les headers
+        String message = messageService.getDocumentDeletionMessage(user, document.getType().name());
+        return ResponseEntity.ok()
+                .header("X-Message", message)
+                .build();
     }
 }

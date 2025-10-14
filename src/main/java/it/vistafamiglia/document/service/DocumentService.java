@@ -247,6 +247,14 @@ public class DocumentService {
     }
 
     /**
+     * Récupère tous les documents uploadés par un utilisateur spécifique.
+     */
+    @Transactional(readOnly = true)
+    public List<Document> findByUploadedBy(User user) {
+        return documentRepository.findByUploadedBy(user);
+    }
+
+    /**
      * Met à jour les méta-données d'un document (originalFilename, contentType).
      */
     @Transactional

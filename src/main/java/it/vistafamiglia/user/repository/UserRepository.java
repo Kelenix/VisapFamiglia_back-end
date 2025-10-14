@@ -61,10 +61,46 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     /**
+     * Vérifie si un utilisateur existe avec le code secret spécifié
+     *
+     * @param secretCode Le code secret à vérifier
+     * @return true si un utilisateur existe avec ce code secret, false sinon
+     */
+    boolean existsBySecretCode(String secretCode);
+
+    /**
      * Récupère tous les utilisateurs ayant le rôle ROLE_GARANT
      *
      * @return Liste des utilisateurs garants
      */
     @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = it.vistafamiglia.user.entity.RoleName.ROLE_GARANT")
     List<User> findAllGuarantors();
+
+    /**
+     * Compte le nombre d'utilisateurs ayant un rôle spécifique.
+     *
+     * <p>Cette méthode génère automatiquement une requête JPQL équivalente à :
+     * {@code SELECT COUNT(DISTINCT u) FROM User u JOIN u.roles r WHERE r = ?1}</p>
+     *
+     * <p>La méthode est utilisée pour :
+     * <ul>
+     *   <li>Générer des statistiques par rôle d'utilisateur</li>
+     *   <li>Calculer les métriques pour les tableaux de bord</li>
+     *   <li>Fournir des informations de reporting</li>
+     *   <li>Optimiser les performances des requêtes de comptage</li>
+     * </ul></p>
+     *
+     * @param role Le rôle à rechercher
+     * @return Nombre d'utilisateurs ayant le rôle spécifié
+     */
+    long countByRolesContaining(it.vistafamiglia.user.entity.RoleName role);
+
+    /**
+     * Récupère tous les utilisateurs ayant un rôle spécifique.
+     *
+     * @param role Le rôle à rechercher
+     * @return Liste des utilisateurs ayant ce rôle
+     */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = :role")
+    List<User> findByRolesContaining(@Param("role") it.vistafamiglia.user.entity.RoleName role);
 }

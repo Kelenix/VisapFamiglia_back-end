@@ -7,8 +7,10 @@ import it.vistafamiglia.securite.JwtService;
 import it.vistafamiglia.student.service.StudentOnboardingService;
 import it.vistafamiglia.user.dto.UserDto;
 import it.vistafamiglia.user.entity.User;
+import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.service.UserService;
+import it.vistafamiglia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -37,6 +39,7 @@ public class AuthController {
     private final UserService userService;
     private final UserMapper userMapper;
     private final StudentOnboardingService onboardingService;
+    private final UserRepository userRepository;
 
     /**
      * INSCRIPTION GÉNÉRIQUE - Crée un compte utilisateur basique avec des rôles spécifiés
@@ -183,6 +186,47 @@ public class AuthController {
             throw new BadCredentialsException("Informations d'identification non valides");
         }
 
+    }
+
+    /**
+     * CONNEXION AGENT - Authentifie un agent avec email, mot de passe et code secret
+     *
+     * Cette fonction gère la connexion spécifique des agents avec authentification renforcée.
+     * Elle vérifie :
+     * - L'email et le mot de passe (comme pour les autres utilisateurs)
+     * - Le code secret unique généré lors de la création par l'admin
+     * - Le rôle AGENT
+     *
+     * @param req Contient l'email, mot de passe et code secret de l'agent
+     * @return Token JWT pour l'authentification des requêtes suivantes
+     * @throws BadCredentialsException si les identifiants ou le code secret sont incorrects
+     */
+    @PostMapping("/login/agent")
+    @Operation(summary = "Connexion agent", description = "Authentifie un agent avec email, mot de passe et code secret, retourne un token JWT")
+    public ResponseEntity<JwtResponse> loginAgent(@RequestBody AgentLoginRequest req) {
+        try {
+            // Vérifier que l'utilisateur existe et a le rôle AGENT
+            User user = userRepository.findByEmail(req.getEmail())
+                    .orElseThrow(() -> new BadCredentialsException("Email ou mot de passe incorrect"));
+            
+            if (!user.getRoles().contains(RoleName.ROLE_AGENT)) {
+                throw new BadCredentialsException("Ce compte n'est pas un compte agent");
+            }
+            
+            // Vérifier le code secret
+            if (!req.getSecretCode().equals(user.getSecretCode())) {
+                throw new BadCredentialsException("Code secret incorrect");
+            }
+            
+            // Authentifier avec email et mot de passe
+            Authentication auth = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
+            
+            String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+            return ResponseEntity.ok(new JwtResponse(token));
+        } catch (Exception e) {
+            throw new BadCredentialsException("Informations d'identification non valides");
+        }
     }
 
     /**
