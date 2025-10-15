@@ -103,4 +103,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = :role")
     List<User> findByRolesContaining(@Param("role") it.vistafamiglia.user.entity.RoleName role);
+
+    /**
+     * Récupère tous les utilisateurs premium avec un rôle spécifique
+     *
+     * @param role Le rôle à rechercher
+     * @return Liste des utilisateurs premium avec le rôle spécifié
+     */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE u.premiumActive = true AND r = :role")
+    List<User> findByPremiumActiveTrueAndRolesContaining(@Param("role") it.vistafamiglia.user.entity.RoleName role);
 }

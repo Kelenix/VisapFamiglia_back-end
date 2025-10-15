@@ -323,19 +323,54 @@ public class StudentOnboardingController {
             @PathVariable Long userId,
             @RequestBody ValidationRequest request) {
 
-        StudentOnboarding onboarding = onboardingService.validateB2Certificate(
-                userId,
-                request.getNotes()
-        );
+        try {
+            System.out.println("=== DEBUG: Validation B2 Certificate ===");
+            System.out.println("User ID: " + userId);
+            System.out.println("Notes: " + request.getNotes());
+            System.out.println("================================");
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("currentStep", onboarding.getCurrentStep());
-        response.put("stepDescription", onboarding.getCurrentStep().getDescription());
-        response.put("validatedAt", onboarding.getB2CertificateValidatedAt());
-        response.put("validationNotes", onboarding.getValidationNotes());
+            // Récupérer l'utilisateur cible par son ID
+            User targetUser = userService.getUserById(userId);
+            if (targetUser == null) {
+                throw new RuntimeException("Utilisateur non trouvé avec l'ID: " + userId);
+            }
+            System.out.println("Utilisateur trouvé: " + targetUser.getFirstName() + " " + targetUser.getLastName());
+            
+            // Créer l'onboarding s'il n'existe pas
+            StudentOnboarding onboarding;
+            try {
+                onboarding = onboardingService.getOnboardingStatus(userId);
+                System.out.println("Onboarding existant trouvé");
+            } catch (Exception e) {
+                System.out.println("Onboarding n'existe pas, création automatique...");
+                onboarding = onboardingService.initializeOnboarding(targetUser);
+                System.out.println("Onboarding créé avec succès");
+            }
 
-        return ResponseEntity.ok(response);
+            onboarding = onboardingService.validateB2Certificate(
+                    userId,
+                    request.getNotes()
+            );
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("currentStep", onboarding.getCurrentStep());
+            response.put("stepDescription", onboarding.getCurrentStep().getDescription());
+            response.put("validatedAt", onboarding.getB2CertificateValidatedAt());
+            response.put("validationNotes", onboarding.getValidationNotes());
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la validation ===");
+            System.out.println("Erreur: " + e.getMessage());
+            e.printStackTrace();
+            System.out.println("================================");
+            
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("error", "Erreur lors de la validation: " + e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
     }
 
     /**

@@ -1,0 +1,343 @@
+package it.vistafamiglia.admin.service;
+
+import it.vistafamiglia.dossier.entity.DossierStatus;
+import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.student.entity.StudentOnboarding;
+import it.vistafamiglia.student.entity.StudentProfile;
+import it.vistafamiglia.student.service.StudentOnboardingService;
+import it.vistafamiglia.student.service.StudentService;
+import it.vistafamiglia.user.entity.RoleName;
+import it.vistafamiglia.user.entity.User;
+import it.vistafamiglia.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+
+    private final VisaDossierRepository visaDossierRepository;
+    private final UserRepository userRepository;
+    private final StudentService studentService;
+    private final StudentOnboardingService studentOnboardingService;
+    private final DossierService dossierService;
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getGlobalStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        
+        // Statistiques des dossiers
+        Map<String, Long> dossierStats = new HashMap<>();
+        dossierStats.put("total", visaDossierRepository.count());
+        dossierStats.put("submitted", visaDossierRepository.countByDossierStatus(DossierStatus.SUBMITTED));
+        dossierStats.put("inReview", visaDossierRepository.countByDossierStatus(DossierStatus.IN_REVIEW));
+        dossierStats.put("approved", visaDossierRepository.countByDossierStatus(DossierStatus.APPROVED));
+        dossierStats.put("rejected", visaDossierRepository.countByDossierStatus(DossierStatus.REJECTED));
+        dossierStats.put("draft", visaDossierRepository.countByDossierStatus(DossierStatus.DRAFT));
+        stats.put("dossiers", dossierStats);
+
+        // Statistiques des utilisateurs
+        Map<String, Long> userStats = new HashMap<>();
+        userStats.put("total", userRepository.count());
+        userStats.put("students", userRepository.countByRolesContaining(RoleName.ROLE_ETUDIANT));
+        userStats.put("parents", userRepository.countByRolesContaining(RoleName.ROLE_PARENT));
+        userStats.put("guarantors", userRepository.countByRolesContaining(RoleName.ROLE_GARANT));
+        userStats.put("agents", userRepository.countByRolesContaining(RoleName.ROLE_AGENT));
+        userStats.put("admins", userRepository.countByRolesContaining(RoleName.ROLE_ADMIN));
+        stats.put("users", userStats);
+
+        // Statistiques de performance
+        long totalDossiers = dossierStats.get("total");
+        long approvedDossiers = dossierStats.get("approved");
+        long rejectedDossiers = dossierStats.get("rejected");
+
+        Map<String, Double> performanceStats = new HashMap<>();
+        performanceStats.put("approvalRate", totalDossiers > 0 ? (double) approvedDossiers / totalDossiers * 100 : 0.0);
+        performanceStats.put("rejectionRate", totalDossiers > 0 ? (double) rejectedDossiers / totalDossiers * 100 : 0.0);
+        performanceStats.put("pendingRate", totalDossiers > 0 ? (double) (totalDossiers - approvedDossiers - rejectedDossiers) / totalDossiers * 100 : 0.0);
+        stats.put("performance", performanceStats);
+
+        return stats;
+    }
+
+    @Transactional(readOnly = true)
+    public List<User> getAllStudents() {
+        return userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+    }
+
+    @Transactional(readOnly = true)
+    public User getStudentDetails(Long studentId) {
+        return userRepository.findById(studentId)
+                .orElseThrow(() -> new RuntimeException("Étudiant non trouvé avec l'ID: " + studentId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getAllStudentsWithOnboardingStatus() {
+        List<User> students = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+        return students.stream()
+                .map(student -> {
+                    Map<String, Object> studentInfo = new HashMap<>();
+                    studentInfo.put("userId", student.getId());
+                    studentInfo.put("firstName", student.getFirstName());
+                    studentInfo.put("lastName", student.getLastName());
+                    studentInfo.put("email", student.getEmail());
+                    studentInfo.put("createdAt", student.getCreatedAt());
+                    
+                    // Récupérer les informations d'onboarding
+                    try {
+                        StudentOnboarding onboarding = studentOnboardingService.getOnboardingStatus(student.getId());
+                        studentInfo.put("currentStep", onboarding.getCurrentStep());
+                        studentInfo.put("stepDescription", onboarding.getCurrentStep().getDescription());
+                        studentInfo.put("b2CertificateProvided", onboarding.getB2CertificateProvided());
+                        studentInfo.put("b2CertificateValidated", onboarding.getB2CertificateValidated());
+                        studentInfo.put("b2CertificateType", onboarding.getB2CertificateType());
+                        studentInfo.put("b2CertificateScore", onboarding.getB2CertificateScore());
+                        studentInfo.put("b2CertificateFilename", onboarding.getB2CertificateFilename());
+                        studentInfo.put("submittedAt", onboarding.getB2CertificateSubmittedAt());
+                        studentInfo.put("validatedAt", onboarding.getB2CertificateValidatedAt());
+                        studentInfo.put("validationNotes", onboarding.getValidationNotes());
+                        studentInfo.put("updatedAt", onboarding.getUpdatedAt());
+                    } catch (Exception e) {
+                        // Si pas d'onboarding, valeurs par défaut
+                        studentInfo.put("currentStep", "ACCOUNT_CREATED");
+                        studentInfo.put("stepDescription", "Compte créé - En attente du diplôme B2");
+                        studentInfo.put("b2CertificateProvided", false);
+                        studentInfo.put("b2CertificateValidated", false);
+                    }
+                    
+                    return studentInfo;
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentProfile> getAllStudentProfiles() {
+        return studentService.getAllProfiles();
+    }
+
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getAllDossiers() {
+        return visaDossierRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getDossiersByStatus(DossierStatus status) {
+        return visaDossierRepository.findByDossierStatus(status);
+    }
+
+    @Transactional
+    public VisaDossier assignDossierToAgent(Long dossierId, Long agentId) {
+        VisaDossier dossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
+        
+        User agent = userRepository.findById(agentId)
+                .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
+        
+        // Vérifier que l'agent a le rôle AGENT
+        if (!agent.getRoles().contains(RoleName.ROLE_AGENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un agent");
+        }
+        
+        // Vérifier que le dossier n'est pas déjà assigné
+        if (dossier.getAssignedAgent() != null) {
+            throw new RuntimeException("Ce dossier est déjà assigné à un agent");
+        }
+        
+        // Vérifier que le dossier est en statut SUBMITTED
+        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED) {
+            throw new RuntimeException("Ce dossier ne peut pas être assigné dans son état actuel");
+        }
+        
+        dossier.setAssignedAgent(agent);
+        dossier.setDossierStatus(DossierStatus.IN_REVIEW);
+        return visaDossierRepository.save(dossier);
+    }
+
+    @Transactional
+    public VisaDossier reviewDossier(Long dossierId) {
+        VisaDossier dossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
+        
+        // Vérifier que le dossier est en statut SUBMITTED
+        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED) {
+            throw new RuntimeException("Ce dossier ne peut pas être mis en révision dans son état actuel");
+        }
+        
+        dossier.setDossierStatus(DossierStatus.IN_REVIEW);
+        return visaDossierRepository.save(dossier);
+    }
+
+    @Transactional
+    public VisaDossier approveDossier(Long dossierId) {
+        VisaDossier dossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
+        
+        // Vérifier que le dossier est en statut IN_REVIEW
+        if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
+            throw new RuntimeException("Ce dossier ne peut pas être approuvé dans son état actuel");
+        }
+        
+        dossier.setDossierStatus(DossierStatus.APPROVED);
+        return visaDossierRepository.save(dossier);
+    }
+
+    @Transactional
+    public VisaDossier rejectDossier(Long dossierId, String reason) {
+        VisaDossier dossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
+        
+        // Vérifier que le dossier est en statut IN_REVIEW
+        if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
+            throw new RuntimeException("Ce dossier ne peut pas être rejeté dans son état actuel");
+        }
+        
+        dossier.setDossierStatus(DossierStatus.REJECTED);
+        // Optionnel : stocker la raison du rejet
+        // dossier.setRejectionReason(reason);
+        return visaDossierRepository.save(dossier);
+    }
+
+    /**
+     * Supprime un dossier et tous ses documents associés (Admin uniquement)
+     */
+    @Transactional
+    public void deleteDossier(Long dossierId) {
+        System.out.println("=== DEBUG: AdminService - Tentative de suppression du dossier " + dossierId + " ===");
+        
+        // Utiliser le service de dossier existant qui gère déjà la suppression complète
+        dossierService.delete(dossierId);
+        
+        System.out.println("=== DEBUG: AdminService - Dossier " + dossierId + " supprimé avec succès ===");
+    }
+
+    /**
+     * Récupère tous les agents
+     */
+    @Transactional(readOnly = true)
+    public List<User> getAllAgents() {
+        System.out.println("=== DEBUG: AdminService - Récupération de tous les agents ===");
+        return userRepository.findByRolesContaining(RoleName.ROLE_AGENT);
+    }
+
+    /**
+     * Récupère les détails d'un agent
+     */
+    @Transactional(readOnly = true)
+    public User getAgentDetails(Long agentId) {
+        System.out.println("=== DEBUG: AdminService - Récupération des détails de l'agent " + agentId + " ===");
+        User agent = userRepository.findById(agentId)
+                .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un agent
+        if (!agent.getRoles().contains(RoleName.ROLE_AGENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un agent");
+        }
+        
+        return agent;
+    }
+
+    /**
+     * Met à jour les informations d'un agent
+     */
+    @Transactional
+    public void updateAgent(Long agentId, Map<String, String> updateData) {
+        System.out.println("=== DEBUG: AdminService - Mise à jour de l'agent " + agentId + " ===");
+        
+        User agent = userRepository.findById(agentId)
+                .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un agent
+        if (!agent.getRoles().contains(RoleName.ROLE_AGENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un agent");
+        }
+        
+        // Mettre à jour les champs fournis
+        if (updateData.containsKey("firstName")) {
+            agent.setFirstName(updateData.get("firstName"));
+        }
+        if (updateData.containsKey("lastName")) {
+            agent.setLastName(updateData.get("lastName"));
+        }
+        if (updateData.containsKey("email")) {
+            // Vérifier que l'email n'est pas déjà utilisé
+            String newEmail = updateData.get("email");
+            if (!newEmail.equals(agent.getEmail())) {
+                if (userRepository.existsByEmail(newEmail)) {
+                    throw new RuntimeException("Cet email est déjà utilisé");
+                }
+                agent.setEmail(newEmail);
+            }
+        }
+        // Note: Le champ phone n'est pas encore implémenté dans l'entité User
+        // if (updateData.containsKey("phone")) {
+        //     agent.setPhone(updateData.get("phone"));
+        // }
+        
+        // Mettre à jour le timestamp
+        agent.setUpdatedAt(java.time.Instant.now());
+        
+        userRepository.save(agent);
+        System.out.println("=== DEBUG: AdminService - Agent " + agentId + " mis à jour avec succès ===");
+    }
+
+    /**
+     * Supprime un agent et toutes ses données associées
+     */
+    @Transactional
+    public void deleteAgent(Long agentId) {
+        System.out.println("=== DEBUG: AdminService - Tentative de suppression de l'agent " + agentId + " ===");
+        
+        User agent = userRepository.findById(agentId)
+                .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un agent
+        if (!agent.getRoles().contains(RoleName.ROLE_AGENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un agent");
+        }
+        
+        // Vérifier qu'il n'y a pas de dossiers assignés à cet agent
+        List<VisaDossier> assignedDossiers = visaDossierRepository.findByAssignedAgent(agent);
+        if (!assignedDossiers.isEmpty()) {
+            throw new RuntimeException("Impossible de supprimer cet agent car il a des dossiers assignés. Veuillez d'abord réassigner ou traiter ces dossiers.");
+        }
+        
+        // Supprimer l'agent
+        userRepository.delete(agent);
+        System.out.println("=== DEBUG: AdminService - Agent " + agentId + " supprimé avec succès ===");
+    }
+
+    /**
+     * Récupère tous les étudiants premium
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getPremiumStudents() {
+        System.out.println("=== DEBUG: AdminService - Récupération des étudiants premium ===");
+        
+        List<User> premiumStudents = userRepository.findByPremiumActiveTrueAndRolesContaining(RoleName.ROLE_ETUDIANT);
+        
+        List<Map<String, Object>> result = premiumStudents.stream()
+                .map(student -> {
+                    Map<String, Object> studentMap = new HashMap<>();
+                    studentMap.put("id", student.getId());
+                    studentMap.put("firstName", student.getFirstName());
+                    studentMap.put("lastName", student.getLastName());
+                    studentMap.put("email", student.getEmail());
+                    studentMap.put("premiumActive", student.getPremiumActive());
+                    studentMap.put("createdAt", student.getCreatedAt());
+                    studentMap.put("updatedAt", student.getUpdatedAt());
+                    return studentMap;
+                })
+                .toList();
+        
+        System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants premium trouvés ===");
+        return result;
+    }
+}

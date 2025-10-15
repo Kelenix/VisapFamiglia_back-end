@@ -87,6 +87,17 @@ public class UserService implements UserDetailsService {
     }
 
     /**
+     * Récupère un utilisateur par son ID
+     *
+     * @param userId L'ID de l'utilisateur
+     * @return L'utilisateur trouvé ou null si non trouvé
+     */
+    @Transactional(readOnly = true)
+    public User getUserById(Long userId) {
+        return userRepository.findById(userId).orElse(null);
+    }
+
+    /**
      * Inscription d'un utilisateur avec informations personnelles et rôles
      *
      * Cette méthode permet de créer des comptes utilisateurs avec des rôles
