@@ -4,6 +4,8 @@ import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.student.entity.StudentOnboarding;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.service.StudentOnboardingService;
@@ -15,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +32,7 @@ public class AdminService {
     private final StudentService studentService;
     private final StudentOnboardingService studentOnboardingService;
     private final DossierService dossierService;
+    private final NotificationRepository notificationRepository;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getGlobalStatistics() {
@@ -172,13 +176,36 @@ public class AdminService {
         }
         
         dossier.setDossierStatus(DossierStatus.IN_REVIEW);
-        return visaDossierRepository.save(dossier);
+        VisaDossier savedDossier = visaDossierRepository.save(dossier);
+        
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification notification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_IN_REVIEW)
+                .title("Dossier en Révision")
+                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été mis en révision par l'administrateur.")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+        }
+        
+        return savedDossier;
     }
 
     @Transactional
     public VisaDossier approveDossier(Long dossierId) {
+        System.out.println("=== DEBUG: Début de l'approbation du dossier " + dossierId + " ===");
+        
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
+        
+        System.out.println("=== DEBUG: Dossier trouvé - Statut actuel: " + dossier.getDossierStatus() + " ===");
         
         // Vérifier que le dossier est en statut IN_REVIEW
         if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
@@ -186,7 +213,54 @@ public class AdminService {
         }
         
         dossier.setDossierStatus(DossierStatus.APPROVED);
-        return visaDossierRepository.save(dossier);
+        VisaDossier savedDossier = visaDossierRepository.save(dossier);
+        
+        System.out.println("=== DEBUG: Dossier approuvé - Nouveau statut: " + savedDossier.getDossierStatus() + " ===");
+        
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            System.out.println("=== DEBUG: Création de notification pour l'étudiant: " + student.getEmail() + " ===");
+            
+            Notification studentNotification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_APPROVED)
+                .title("Dossier Approuvé")
+                .message("Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'administrateur.")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(studentNotification);
+            
+            System.out.println("=== DEBUG: Notification créée pour l'étudiant avec succès ===");
+            
+            // Notifier l'agent si le dossier est assigné
+            if (savedDossier.getAssignedAgent() != null) {
+                System.out.println("=== DEBUG: Création de notification pour l'agent: " + savedDossier.getAssignedAgent().getEmail() + " ===");
+                
+                Notification agentNotification = Notification.builder()
+                    .user(savedDossier.getAssignedAgent())
+                    .type(Notification.NotificationType.AGENT_DOSSIER_APPROVED)
+                    .title("Dossier Approuvé")
+                    .message("Le dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " a été approuvé par l'administrateur.")
+                    .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}")
+                    .isRead(false)
+                    .createdAt(Instant.now())
+                    .build();
+                notificationRepository.save(agentNotification);
+                
+                System.out.println("=== DEBUG: Notification créée pour l'agent avec succès ===");
+            } else {
+                System.out.println("=== DEBUG: Aucun agent assigné à ce dossier ===");
+            }
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
+            e.printStackTrace();
+        }
+        
+        System.out.println("=== DEBUG: Fin de l'approbation du dossier " + dossierId + " ===");
+        return savedDossier;
     }
 
     @Transactional
@@ -200,9 +274,41 @@ public class AdminService {
         }
         
         dossier.setDossierStatus(DossierStatus.REJECTED);
-        // Optionnel : stocker la raison du rejet
-        // dossier.setRejectionReason(reason);
-        return visaDossierRepository.save(dossier);
+        dossier.setRejectionReason(reason);
+        VisaDossier savedDossier = visaDossierRepository.save(dossier);
+        
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification studentNotification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_REJECTED)
+                .title("Dossier Rejeté")
+                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'administrateur. Raison: " + reason)
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"reason\": \"" + reason + "\"}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(studentNotification);
+            
+            // Notifier l'agent si le dossier est assigné
+            if (savedDossier.getAssignedAgent() != null) {
+                Notification agentNotification = Notification.builder()
+                    .user(savedDossier.getAssignedAgent())
+                    .type(Notification.NotificationType.AGENT_DOSSIER_REJECTED)
+                    .title("Dossier Rejeté")
+                    .message("Le dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " a été rejeté par l'administrateur. Raison: " + reason)
+                    .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + ", \"reason\": \"" + reason + "\"}")
+                    .isRead(false)
+                    .createdAt(Instant.now())
+                    .build();
+                notificationRepository.save(agentNotification);
+            }
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
+        }
+        
+        return savedDossier;
     }
 
     /**

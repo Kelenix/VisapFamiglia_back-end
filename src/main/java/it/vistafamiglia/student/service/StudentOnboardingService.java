@@ -1,6 +1,9 @@
 package it.vistafamiglia.student.service;
 
 // import it.vistafamiglia.notification.service.EmailService; // Désactivé temporairement
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.repository.NotificationRepository;
+import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.student.entity.StudentOnboarding;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.repository.StudentOnboardingRepository;
@@ -11,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -29,6 +33,8 @@ public class StudentOnboardingService {
 
     private final StudentOnboardingRepository onboardingRepository;
     private final StudentProfileRepository studentProfileRepository;
+    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
     // private final EmailService emailService; // Désactivé temporairement
 
     /**
@@ -110,6 +116,22 @@ public class StudentOnboardingService {
 
         profile.setB2CertificateValidated(true);
         studentProfileRepository.save(profile);
+
+        // Créer une notification pour l'étudiant
+        // Utilisation de NotificationService avec REQUIRES_NEW pour isoler la transaction
+        try {
+            User student = profile.getUser();
+            notificationService.createNotification(
+                student,
+                Notification.NotificationType.CERTIFICATE_VALIDATED,
+                "Certificat B2 Validé",
+                "Félicitations ! Votre certificat B2 a été validé avec succès. Vous pouvez maintenant accéder à toutes les fonctionnalités de la plateforme.",
+                "{\"userId\": " + userId + ", \"validationNotes\": \"" + validationNotes + "\"}"
+            );
+        } catch (Exception e) {
+            // Les erreurs de notification ne doivent pas affecter la validation du certificat
+            log.error("Erreur lors de la création de la notification pour l'utilisateur: {}", userId, e);
+        }
 
         // Envoyer l'e-mail de confirmation (désactivé temporairement)
         log.info("E-mail de confirmation B2 désactivé pour l'utilisateur: {}", userId);
@@ -338,6 +360,22 @@ public class StudentOnboardingService {
 
         profile.setB2CertificateValidated(false);
         studentProfileRepository.save(profile);
+
+        // Créer une notification pour l'étudiant
+        // Utilisation de NotificationService avec REQUIRES_NEW pour isoler la transaction
+        try {
+            User student = profile.getUser();
+            notificationService.createNotification(
+                student,
+                Notification.NotificationType.CERTIFICATE_REJECTED,
+                "Certificat B2 Rejeté",
+                "Votre certificat B2 a été rejeté. Raison: " + rejectionNotes + ". Veuillez soumettre un nouveau certificat valide.",
+                "{\"userId\": " + userId + ", \"rejectionNotes\": \"" + rejectionNotes + "\"}"
+            );
+        } catch (Exception e) {
+            // Les erreurs de notification ne doivent pas affecter le rejet du certificat
+            log.error("Erreur lors de la création de la notification pour l'utilisateur: {}", userId, e);
+        }
 
         log.info("Diplôme B2 rejeté avec succès pour l'utilisateur: {}", userId);
         return onboarding;

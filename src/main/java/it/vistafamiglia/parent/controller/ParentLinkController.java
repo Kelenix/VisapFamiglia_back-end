@@ -97,7 +97,7 @@ public class ParentLinkController {
      * @return ResponseEntity contenant les informations du lien créé
      */
     @PostMapping
-    @PreAuthorize("hasRole('PARENT')")
+    @PreAuthorize("hasRole('ROLE_PARENT')")
     @Operation(summary = "Créer un lien parent-enfant", description = "Crée un lien de parenté (statut PENDING) pour le parent connecté")
     public ResponseEntity<ParentLinkDto> create(@AuthenticationPrincipal User parent, @RequestBody @Valid CreateParentLinkRequest request) {
         ParentLink link = parentLinkService.create(parent, request.getChildUserId());
@@ -138,7 +138,7 @@ public class ParentLinkController {
      * @return Liste de tous les liens de parenté où l'utilisateur est le parent
      */
     @GetMapping("/parent/parent")
-    @PreAuthorize("hasRole('PARENT')")
+    @PreAuthorize("hasRole('ROLE_PARENT')")
     @Operation(summary = "Lister mes liens en tant que parent", description = "Retourne tous les liens où je suis le parent")
     public List<ParentLinkDto> myAsParent(@AuthenticationPrincipal User parent) {
         return parentLinkService.listForParent(parent).stream().map(this::toDto).toList();
@@ -178,7 +178,7 @@ public class ParentLinkController {
      * @return Liste de tous les liens de parenté où l'utilisateur est l'enfant
      */
     @GetMapping("/parent/child")
-    @PreAuthorize("hasRole('ETUDIANT')")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Lister mes liens en tant qu'enfant", description = "Retourne tous les liens où je suis l'enfant")
     public List<ParentLinkDto> myAsChild(@AuthenticationPrincipal User child) {
         return parentLinkService.listForChild(child).stream().map(this::toDto).toList();
@@ -200,7 +200,7 @@ public class ParentLinkController {
      * Met à jour le profil basique du parent connecté (prénom, nom, langue).
      */
     @PatchMapping("/profile")
-    @PreAuthorize("hasRole('PARENT')")
+    @PreAuthorize("hasRole('ROLE_PARENT')")
     @Operation(summary = "Mettre à jour mon profil parent", description = "Met à jour firstName, lastName, preferredLocale du parent connecté")
     public ResponseEntity<UserDto> updateParentProfile(
             @AuthenticationPrincipal User user,
@@ -218,7 +218,7 @@ public class ParentLinkController {
      * Supprime le profil parent en retirant le rôle ROLE_PARENT de l'utilisateur.
      */
     @DeleteMapping("/profile")
-    @PreAuthorize("hasRole('PARENT')")
+    @PreAuthorize("hasRole('ROLE_PARENT')")
     @Operation(summary = "Supprimer mon profil parent", description = "Retire le rôle PARENT de l'utilisateur connecté")
     public ResponseEntity<Void> deleteParentProfile(@AuthenticationPrincipal User user) {
         if (user.getRoles() != null) {

@@ -1,5 +1,6 @@
 package it.vistafamiglia.user.service;
 
+import it.vistafamiglia.parent.entity.ParentLink;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.auth.dto.GuarantorRegisterRequest;
 import it.vistafamiglia.auth.dto.StudentRegisterRequest;
@@ -13,6 +14,8 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.document.service.DocumentService;
+import it.vistafamiglia.parent.service.ParentProfileService;
+import it.vistafamiglia.parent.service.ParentLinkService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -61,6 +64,8 @@ public class UserService implements UserDetailsService {
     private final DossierService dossierService;
     private final DocumentService documentService;
     private final SecretCodeGenerator secretCodeGenerator;
+    private final ParentProfileService parentProfileService;
+    private final ParentLinkService parentLinkService;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -291,12 +296,42 @@ public class UserService implements UserDetailsService {
         User user = User.builder()
                 .email(email)
                 .passwordHash(passwordEncoder.encode(rawPassword))
+                .firstName(firstName)
+                .lastName(lastName)
                 .roles(Set.of(RoleName.ROLE_PARENT))
                 .build();
         user = userRepository.save(user);
 
-        // TODO: Créer le profil parent et le lien avec l'étudiant
-        // Cette logique sera implémentée plus tard
+        // Créer le profil parent
+        String relationship = (relationshipWithStudent != null && !relationshipWithStudent.trim().isEmpty()) 
+            ? relationshipWithStudent 
+            : "Parent"; // Valeur par défaut
+        parentProfileService.createProfile(user, firstName, lastName, phone, relationship);
+        
+        // Créer le lien avec l'étudiant si l'email est fourni
+        if (studentEmail != null && !studentEmail.trim().isEmpty()) {
+            try {
+                System.out.println("=== DEBUG: Tentative de liaison parent-enfant ===");
+                System.out.println("Email étudiant recherché: " + studentEmail);
+                
+                User student = userRepository.findByEmail(studentEmail)
+                    .orElseThrow(() -> new IllegalArgumentException("Étudiant avec l'email " + studentEmail + " non trouvé"));
+                
+                System.out.println("Étudiant trouvé: " + student.getEmail() + " (ID: " + student.getId() + ")");
+                System.out.println("Parent: " + user.getEmail() + " (ID: " + user.getId() + ")");
+                
+                // Créer le lien parent-enfant
+                ParentLink link = parentLinkService.create(user, student.getId());
+                System.out.println("Lien créé avec succès: " + link.getId());
+                
+            } catch (Exception e) {
+                // Log l'erreur mais ne pas faire échouer l'inscription
+                System.err.println("Erreur lors de la création du lien parent-enfant: " + e.getMessage());
+                e.printStackTrace();
+            }
+        } else {
+            System.out.println("=== DEBUG: Aucun email étudiant fourni ===");
+        }
 
         return user;
     }

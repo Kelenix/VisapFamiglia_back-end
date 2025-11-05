@@ -259,7 +259,7 @@ public class GuarantAssignmentController {
      * @return Liste de toutes les assignations de garant pour ce garant
      */
     @GetMapping("/api/guarant-assignments/users-connecte")
-    @PreAuthorize("hasRole('GARANT')")
+    @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(
             summary = "Récupérer mes assignations de garant",
             description = "Récupère toutes les assignations de garant pour l'utilisateur connecté. " +
@@ -351,7 +351,7 @@ public class GuarantAssignmentController {
      * Met à jour le profil basique du garant connecté (prénom, nom, langue).
      */
     @PatchMapping("/api/guarant-assignments/profile")
-    @PreAuthorize("hasRole('GARANT')")
+    @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(summary = "Mettre à jour mon profil garant", description = "Met à jour firstName, lastName, preferredLocale du garant connecté")
     public ResponseEntity<UserDto> updateGuarantProfile(@AuthenticationPrincipal User user,
                                                         @RequestBody UpdateGuarantProfileRequest req) {
@@ -366,7 +366,7 @@ public class GuarantAssignmentController {
      * Supprime le profil garant en retirant le rôle ROLE_GARANT de l'utilisateur.
      */
     @DeleteMapping("/api/guarant-assignments/profile")
-    @PreAuthorize("hasRole('GARANT')")
+    @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(summary = "Supprimer mon profil garant", description = "Retire le rôle GARANT de l'utilisateur connecté")
     public ResponseEntity<Void> deleteGuarantProfile(@AuthenticationPrincipal User user) {
         if (user.getRoles() != null) {

@@ -51,7 +51,7 @@ public class UserAdminController {
      * Liste tous les utilisateurs quel que soit le rôle (ADMIN uniquement).
      */
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Lister tous les utilisateurs", description = "Retourne tous les utilisateurs sous forme de UserDto")
     public ResponseEntity<List<UserDto>> listAllUsers() {
         var users = userRepository.findAll();

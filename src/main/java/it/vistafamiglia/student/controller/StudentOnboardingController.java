@@ -9,16 +9,23 @@ import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.securite.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Contrôleur pour la gestion du processus d'onboarding des étudiants
@@ -183,23 +190,74 @@ public class StudentOnboardingController {
     }
 
     /**
-     * Soumet un diplôme de langue B2
+     * Soumet un diplôme de langue B2 avec upload du fichier
      *
      * @param user L'utilisateur connecté
-     * @param request Les informations du diplôme
+     * @param certificateType Le type de certificat
+     * @param score Le score obtenu
+     * @param file Le fichier du certificat
      * @return Le statut d'onboarding mis à jour
      */
-    @PostMapping("/submit-b2-certificate")
-    @Operation(summary = "Soumettre un diplôme B2", description = "Soumet un diplôme de langue B2 pour validation")
+    @PostMapping(value = "/submit-b2-certificate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Soumettre un diplôme B2", description = "Soumet un diplôme de langue B2 avec fichier pour validation")
     public ResponseEntity<Map<String, Object>> submitB2Certificate(
             @AuthenticationPrincipal User user,
-            @RequestBody B2CertificateRequestDto request) {
+            @RequestParam("certificateType") String certificateType,
+            @RequestParam("score") String score,
+            @RequestParam("file") MultipartFile file) throws IOException {
 
+        // Valider le fichier
+        if (file == null || file.isEmpty()) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("error", "Le fichier du certificat est requis");
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
+
+        // Valider le type de fichier
+        String contentType = file.getContentType();
+        if (contentType == null || !(contentType.equals("application/pdf") || 
+            contentType.equals("image/jpeg") || contentType.equals("image/png"))) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("error", "Type de fichier non supporté. Formats acceptés: PDF, JPEG, PNG");
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
+
+        // Valider la taille (max 5 MB)
+        if (file.getSize() > 5 * 1024 * 1024) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("error", "Le fichier dépasse la taille maximale de 5 MB");
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
+
+        // Stocker le fichier
+        String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "certificate";
+        String extension = "";
+        int lastDot = originalFilename.lastIndexOf('.');
+        if (lastDot > 0) {
+            extension = originalFilename.substring(lastDot);
+        }
+
+        // Créer le répertoire pour l'utilisateur
+        Path uploadDir = Path.of("uploads", "b2-certificates", user.getId().toString());
+        Files.createDirectories(uploadDir);
+
+        // Générer un nom de fichier unique pour le stockage
+        String uniqueFilename = UUID.randomUUID().toString() + extension;
+        Path filePath = uploadDir.resolve(uniqueFilename);
+        Files.write(filePath, file.getBytes());
+
+        // Stocker le nom original pour l'affichage (format: "nom_original|nom_unique")
+        String filenameForStorage = originalFilename + "|" + uniqueFilename;
+
+        // Soumettre les métadonnées avec le nom original et le nom de fichier stocké
         StudentOnboarding onboarding = onboardingService.submitB2Certificate(
                 user.getId(),
-                request.getFilename(),
-                request.getCertificateType(),
-                request.getScore()
+                filenameForStorage, // Stocker à la fois le nom original et le nom unique
+                certificateType,
+                score
         );
 
         String message = onboardingService.getOnboardingStatusMessage(user.getId());
@@ -307,6 +365,71 @@ public class StudentOnboardingController {
         response.put("rejectionNotes", onboarding.getValidationNotes());
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Télécharge le certificat B2 d'un étudiant (pour les administrateurs)
+     *
+     * @param userId L'ID de l'étudiant
+     * @return Le fichier du certificat B2
+     * @throws IOException en cas d'erreur lors de la lecture du fichier
+     */
+    @GetMapping("/admin/download-b2-certificate/{userId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Télécharger le certificat B2", description = "Télécharge le fichier du certificat B2 d'un étudiant (admin seulement)")
+    public ResponseEntity<byte[]> downloadB2Certificate(@PathVariable Long userId) throws IOException {
+        // Récupérer les détails de l'étudiant
+        Map<String, Object> studentDetails = onboardingService.getStudentDetails(userId);
+        
+        String filename = (String) studentDetails.get("b2CertificateFilename");
+        if (filename == null || filename.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        // Extraire le nom de fichier unique (format: "nom_original|nom_unique" ou juste "nom_unique")
+        String uniqueFilename = filename;
+        String originalFilename = filename;
+        if (filename.contains("|")) {
+            String[] parts = filename.split("\\|", 2);
+            originalFilename = parts[0];
+            uniqueFilename = parts[1];
+        }
+        
+        // Chercher le fichier dans uploads/b2-certificates/{userId}/{uniqueFilename}
+        Path filePath = Path.of("uploads", "b2-certificates", userId.toString(), uniqueFilename);
+        
+        // Si le fichier n'existe pas, chercher dans d'autres emplacements (pour compatibilité)
+        if (!Files.exists(filePath)) {
+            Path userPath = Path.of("uploads", userId.toString(), uniqueFilename);
+            if (Files.exists(userPath)) {
+                filePath = userPath;
+            } else {
+                Path directPath = Path.of("uploads", uniqueFilename);
+                if (Files.exists(directPath)) {
+                    filePath = directPath;
+                } else {
+                    return ResponseEntity.notFound().build();
+                }
+            }
+        }
+        
+        byte[] bytes = Files.readAllBytes(filePath);
+        
+        // Déterminer le type MIME basé sur l'extension du nom original
+        String contentType = "application/octet-stream";
+        String lowerOriginalFilename = originalFilename.toLowerCase();
+        if (lowerOriginalFilename.endsWith(".pdf")) {
+            contentType = "application/pdf";
+        } else if (lowerOriginalFilename.endsWith(".jpg") || lowerOriginalFilename.endsWith(".jpeg")) {
+            contentType = "image/jpeg";
+        } else if (lowerOriginalFilename.endsWith(".png")) {
+            contentType = "image/png";
+        }
+        
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + originalFilename + "\"")
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(bytes);
     }
 
     /**

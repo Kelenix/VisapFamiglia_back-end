@@ -8,6 +8,9 @@ import it.vistafamiglia.document.entity.DocumentType;
 import it.vistafamiglia.document.entity.DocVerificationStatus;
 import it.vistafamiglia.document.repository.DocumentRepository;
 import it.vistafamiglia.document.service.DocumentService;
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.repository.NotificationRepository;
+import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -61,6 +64,12 @@ public class DossierService {
 
     /** Service de gestion des documents */
     private final DocumentService documentService;
+
+    /** Repository de gestion des notifications */
+    private final NotificationRepository notificationRepository;
+
+    /** Service de gestion des notifications */
+    private final NotificationService notificationService;
 
     /**
      * Crée un nouveau dossier de visa pour un utilisateur.
@@ -273,12 +282,29 @@ public class DossierService {
         dossier.setDossierStatus(DossierStatus.SUBMITTED);
         dossier.setSubmittedAt(Instant.now());
         dossier.setUpdatedAt(Instant.now());
-        repo.save(dossier);
+        VisaDossier savedDossier = repo.save(dossier);
         
         // Mettre à jour le statut de tous les documents du dossier
         for (Document document : documents) {
             // Pour la soumission, on garde le statut UPLOADED (pas de changement)
             // Les documents restent en attente de vérification
+        }
+        
+        // Créer une notification pour l'étudiant
+        // Utilisation de NotificationService avec REQUIRES_NEW pour isoler la transaction
+        try {
+            User student = savedDossier.getOwner();
+            notificationService.createNotification(
+                student,
+                Notification.NotificationType.DOSSIER_SUBMITTED,
+                "Dossier Soumis",
+                "Votre dossier " + savedDossier.getDossierNumber() + " a été soumis avec succès et est en attente de traitement.",
+                "{\"dossierId\": " + savedDossier.getId() + "}"
+            );
+        } catch (Exception e) {
+            // Les erreurs de notification ne doivent pas affecter la soumission du dossier
+            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            e.printStackTrace();
         }
         
         System.out.println("=== DEBUG: Dossier " + dossier.getId() + " soumis avec " + documents.size() + " documents ===");
@@ -290,6 +316,7 @@ public class DossierService {
      * @param dossier Le dossier à vérifier
      * @return true si le dossier est complet, false sinon
      */
+    @Transactional(readOnly = true)
     public boolean isDossierComplete(VisaDossier dossier) {
         // Récupérer tous les documents du dossier
         List<Document> documents = documentService.findByDossierId(dossier.getId());

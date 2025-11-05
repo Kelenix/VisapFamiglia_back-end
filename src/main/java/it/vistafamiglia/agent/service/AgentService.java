@@ -3,6 +3,8 @@ package it.vistafamiglia.agent.service;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.Map;
 public class AgentService {
 
     private final VisaDossierRepository visaDossierRepository;
+    private final NotificationRepository notificationRepository;
 
     /**
      * Récupère le dashboard de l'agent avec ses statistiques et dossiers assignés
@@ -132,6 +135,35 @@ public class AgentService {
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier assigné avec succès - Agent: " + agent.getEmail() + ", Statut: " + savedDossier.getDossierStatus() + " ===");
         
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification studentNotification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_ASSIGNED)
+                .title("Dossier Assigné à un Agent")
+                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été assigné à l'agent " + agent.getFirstName() + " " + agent.getLastName() + " et est en cours de traitement.")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(studentNotification);
+            
+            // Créer une notification pour l'agent
+            Notification agentNotification = Notification.builder()
+                .user(agent)
+                .type(Notification.NotificationType.AGENT_ASSIGNED_DOSSIER)
+                .title("Nouveau Dossier Assigné")
+                .message("Un nouveau dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " vous a été assigné.")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(agentNotification);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
+        }
+        
         return savedDossier;
     }
 
@@ -162,6 +194,23 @@ public class AgentService {
         
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier mis en révision avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
+        
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification notification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_IN_REVIEW)
+                .title("Dossier en Révision")
+                .message("Votre dossier " + savedDossier.getDossierNumber() + " est maintenant en cours de révision par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+        }
         
         return savedDossier;
     }
@@ -194,6 +243,23 @@ public class AgentService {
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier approuvé avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
         
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification notification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_APPROVED)
+                .title("Dossier Approuvé")
+                .message("Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".")
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+        }
+        
         return savedDossier;
     }
 
@@ -225,6 +291,23 @@ public class AgentService {
         
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier rejeté avec succès - Statut: " + savedDossier.getDossierStatus() + ", Raison: " + savedDossier.getRejectionReason() + " ===");
+        
+        // Créer une notification pour l'étudiant
+        try {
+            User student = savedDossier.getOwner();
+            Notification notification = Notification.builder()
+                .user(student)
+                .type(Notification.NotificationType.DOSSIER_REJECTED)
+                .title("Dossier Rejeté")
+                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ". Raison: " + reason)
+                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + ", \"reason\": \"" + reason + "\"}")
+                .isRead(false)
+                .createdAt(Instant.now())
+                .build();
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+        }
         
         return savedDossier;
     }

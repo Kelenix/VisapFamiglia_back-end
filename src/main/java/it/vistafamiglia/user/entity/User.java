@@ -84,6 +84,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String lastName;
 
+
     /**
      * Hash du mot de passe - obligatoire
      *

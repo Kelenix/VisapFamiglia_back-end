@@ -227,6 +227,9 @@ public class DossierController {
         }
         dossierService.submit(visaDossier);
 
+        // Récupérer le dossier à jour après la soumission
+        visaDossier = dossierService.get(id);
+
         // Vérifier si le dossier est complet
         boolean isComplete = dossierService.isDossierComplete(visaDossier);
         List<String> missingDocuments = dossierService.getMissingDocuments(id);
