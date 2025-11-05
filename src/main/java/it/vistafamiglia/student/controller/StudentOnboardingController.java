@@ -194,7 +194,7 @@ public class StudentOnboardingController {
      *
      * @param user L'utilisateur connecté
      * @param certificateType Le type de certificat
-     * @param score Le score obtenu
+     * @param score Le score obtenu (optionnel)
      * @param file Le fichier du certificat
      * @return Le statut d'onboarding mis à jour
      */
@@ -203,7 +203,7 @@ public class StudentOnboardingController {
     public ResponseEntity<Map<String, Object>> submitB2Certificate(
             @AuthenticationPrincipal User user,
             @RequestParam("certificateType") String certificateType,
-            @RequestParam("score") String score,
+            @RequestParam(value = "score", required = false) String score,
             @RequestParam("file") MultipartFile file) throws IOException {
 
         // Valider le fichier

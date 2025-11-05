@@ -64,7 +64,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @param filename Le nom du fichier du diplôme
      * @param certificateType Le type de certificat (TOEFL, IELTS, etc.)
-     * @param score Le score obtenu
+     * @param score Le score obtenu (optionnel)
      * @return Le processus d'onboarding mis à jour
      */
     public StudentOnboarding submitB2Certificate(Long userId, String filename, String certificateType, String score) {
@@ -84,7 +84,9 @@ public class StudentOnboardingService {
         profile.setB2CertificateProvided(true);
         profile.setB2CertificateFilename(filename);
         profile.setB2CertificateType(certificateType);
-        profile.setB2CertificateScore(score);
+        if (score != null && !score.isEmpty()) {
+            profile.setB2CertificateScore(score);
+        }
         profile.setLanguageLevel("B2");
 
         studentProfileRepository.save(profile);

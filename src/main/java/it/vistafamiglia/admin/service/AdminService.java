@@ -13,6 +13,7 @@ import it.vistafamiglia.student.service.StudentService;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
+import it.vistafamiglia.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ public class AdminService {
     private final StudentOnboardingService studentOnboardingService;
     private final DossierService dossierService;
     private final NotificationRepository notificationRepository;
+    private final UserService userService;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getGlobalStatistics() {
@@ -415,8 +417,8 @@ public class AdminService {
             throw new RuntimeException("Impossible de supprimer cet agent car il a des dossiers assignés. Veuillez d'abord réassigner ou traiter ces dossiers.");
         }
         
-        // Supprimer l'agent
-        userRepository.delete(agent);
+        // Supprimer l'agent en utilisant UserService qui gère toutes les dépendances
+        userService.deleteUser(agentId);
         System.out.println("=== DEBUG: AdminService - Agent " + agentId + " supprimé avec succès ===");
     }
 

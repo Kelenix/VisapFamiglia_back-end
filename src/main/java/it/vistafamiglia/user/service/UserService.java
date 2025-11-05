@@ -16,6 +16,8 @@ import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.document.service.DocumentService;
 import it.vistafamiglia.parent.service.ParentProfileService;
 import it.vistafamiglia.parent.service.ParentLinkService;
+import it.vistafamiglia.parent.repository.ParentProfileRepository;
+import it.vistafamiglia.parent.repository.ParentLinkRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -66,6 +68,8 @@ public class UserService implements UserDetailsService {
     private final SecretCodeGenerator secretCodeGenerator;
     private final ParentProfileService parentProfileService;
     private final ParentLinkService parentLinkService;
+    private final ParentProfileRepository parentProfileRepository;
+    private final ParentLinkRepository parentLinkRepository;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -461,19 +465,26 @@ public class UserService implements UserDetailsService {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
 
-            // 1. Supprime tous les documents des dossiers de l'utilisateur
+            // 1. Supprime tous les dossiers de l'utilisateur (cela supprime aussi les documents associés)
             List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
             for (VisaDossier dossier : dossiers) {
-                documentService.deleteByDossier(dossier);
-                // Marquer le dossier comme orphelin pour les statistiques
-                dossier.setOwner(null);
-                dossierService.save(dossier);
+                dossierService.delete(dossier.getId());
             }
 
             // 2. Supprime le profil étudiant s'il existe
             studentProfileRepository.findByUser(user).ifPresent(studentProfileRepository::delete);
 
-            // 3. Supprimer l'utilisateur
+            // 3. Supprime le profil parent s'il existe
+            parentProfileRepository.findByUser(user).ifPresent(parentProfileRepository::delete);
+
+            // 4. Supprime tous les liens de parenté où l'utilisateur est parent ou enfant
+            List<ParentLink> parentLinks = parentLinkRepository.findByParent(user);
+            parentLinkRepository.deleteAll(parentLinks);
+            
+            List<ParentLink> childLinks = parentLinkRepository.findByChild(user);
+            parentLinkRepository.deleteAll(childLinks);
+
+            // 5. Supprimer l'utilisateur
             userRepository.delete(user);
         }
 }
