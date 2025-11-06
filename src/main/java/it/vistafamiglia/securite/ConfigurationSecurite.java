@@ -99,6 +99,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/agent/**").authenticated()
                 .requestMatchers("/api/admin/**").authenticated()
                 .requestMatchers("/api/notifications/**").authenticated()
+                .requestMatchers("/api/messaging/**").authenticated()
 
 
                 // User management

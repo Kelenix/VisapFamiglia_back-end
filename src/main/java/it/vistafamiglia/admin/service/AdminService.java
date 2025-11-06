@@ -15,6 +15,7 @@ import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminService {
 
     private final VisaDossierRepository visaDossierRepository;
@@ -76,7 +78,12 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<User> getAllStudents() {
-        return userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+        try {
+            return userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des étudiants", e);
+            return List.of(); // Retourner une liste vide plutôt que de lever une exception
+        }
     }
 
     @Transactional(readOnly = true)
@@ -331,8 +338,13 @@ public class AdminService {
      */
     @Transactional(readOnly = true)
     public List<User> getAllAgents() {
-        System.out.println("=== DEBUG: AdminService - Récupération de tous les agents ===");
-        return userRepository.findByRolesContaining(RoleName.ROLE_AGENT);
+        try {
+            List<User> agents = userRepository.findByRolesContaining(RoleName.ROLE_AGENT);
+            return agents != null ? agents : List.of();
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des agents", e);
+            return List.of(); // Retourner une liste vide plutôt que de lever une exception
+        }
     }
 
     /**

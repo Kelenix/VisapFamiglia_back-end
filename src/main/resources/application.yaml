@@ -27,12 +27,13 @@ spring:
   # Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: "update"  # Changé de "create" à "validate" pour éviter les conflits avec Flyway
+      ddl-auto: "update"  # Hibernate créera/mettra à jour automatiquement le schéma
+    show-sql: false  # Mettre à true pour voir les requêtes SQL générées
     open-in-view: false
-    # Supprimé defer-datasource-initialization pour éviter la dépendance circulaire
     properties:
       hibernate:
         time_zone: "UTC"
+        format_sql: true  # Formater les requêtes SQL pour un meilleur affichage
         # Configuration pour éviter les fuites mémoire
         connection:
           provider_disables_autocommit: false
@@ -40,18 +41,13 @@ spring:
         session:
           events:
             log: false
+        # Configuration de la génération du schéma
+        hbm2ddl:
+          auto: update
 
-  # Configuration Flyway
+  # Configuration Flyway - DÉSACTIVÉ
   flyway:
-    enabled: true
-    locations: "classpath:db/migration"
-    baseline-on-migrate: true
-    baseline-version: "0"
-    repair-on-migrate: true
-    validate-on-migrate: false
-    clean-disabled: false
-    clean-on-validation-error: true
-    out-of-order: false
+    enabled: false  # Flyway désactivé pour utiliser Hibernate auto-update
 
   # Configuration des tâches et threads
   task:
@@ -83,7 +79,8 @@ logging:
   level:
     root: INFO
     org.springframework.boot: INFO
-    org.flywaydb: INFO
+    org.hibernate: INFO  # Logs Hibernate pour voir les modifications du schéma
+    org.hibernate.SQL: DEBUG  # Pour voir les requêtes SQL générées (optionnel)
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 

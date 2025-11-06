@@ -57,10 +57,15 @@ public class AdminController {
     }
 
     @GetMapping("/students")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Obtenir tous les étudiants", description = "Retourne la liste de tous les utilisateurs avec le rôle étudiant")
     public ResponseEntity<List<User>> getAllStudents() {
-        return ResponseEntity.ok(adminService.getAllStudents());
+        try {
+            List<User> students = adminService.getAllStudents();
+            return ResponseEntity.ok(students != null ? students : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of()); // Retourner une liste vide plutôt qu'une erreur
+        }
     }
 
     @GetMapping("/students/{studentId}")
@@ -193,10 +198,15 @@ public class AdminController {
     }
 
     @GetMapping("/agents")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_ETUDIANT', 'ROLE_AGENT')")
     @Operation(summary = "Obtenir tous les agents", description = "Retourne la liste de tous les agents")
     public ResponseEntity<List<User>> getAllAgents() {
-        return ResponseEntity.ok(adminService.getAllAgents());
+        try {
+            List<User> agents = adminService.getAllAgents();
+            return ResponseEntity.ok(agents != null ? agents : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of()); // Retourner une liste vide plutôt qu'une erreur
+        }
     }
 
     @GetMapping("/agents/{agentId}")
