@@ -18,6 +18,11 @@ import it.vistafamiglia.parent.service.ParentProfileService;
 import it.vistafamiglia.parent.service.ParentLinkService;
 import it.vistafamiglia.parent.repository.ParentProfileRepository;
 import it.vistafamiglia.parent.repository.ParentLinkRepository;
+import it.vistafamiglia.notification.repository.PremiumAssignmentRepository;
+import it.vistafamiglia.messaging.repository.ConversationRepository;
+import it.vistafamiglia.notification.repository.NotificationRepository;
+import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
+import it.vistafamiglia.messaging.repository.MessagingActivationCodeRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Service de gestion des utilisateurs
@@ -70,6 +76,11 @@ public class UserService implements UserDetailsService {
     private final ParentLinkService parentLinkService;
     private final ParentProfileRepository parentProfileRepository;
     private final ParentLinkRepository parentLinkRepository;
+    private final PremiumAssignmentRepository premiumAssignmentRepository;
+    private final ConversationRepository conversationRepository;
+    private final NotificationRepository notificationRepository;
+    private final GuarantAssignmentRepository guarantAssignmentRepository;
+    private final MessagingActivationCodeRepository messagingActivationCodeRepository;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -459,32 +470,100 @@ public class UserService implements UserDetailsService {
      * @param userId L'ID de l'utilisateur à supprimer
      * @throws IllegalArgumentException Si l'utilisateur n'existe pas
      */
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
 
-        @Transactional
-        public void deleteUser(Long userId) {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
-
-            // 1. Supprime tous les dossiers de l'utilisateur (cela supprime aussi les documents associés)
-            List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
-            for (VisaDossier dossier : dossiers) {
-                dossierService.delete(dossier.getId());
-            }
-
-            // 2. Supprime le profil étudiant s'il existe
-            studentProfileRepository.findByUser(user).ifPresent(studentProfileRepository::delete);
-
-            // 3. Supprime le profil parent s'il existe
-            parentProfileRepository.findByUser(user).ifPresent(parentProfileRepository::delete);
-
-            // 4. Supprime tous les liens de parenté où l'utilisateur est parent ou enfant
-            List<ParentLink> parentLinks = parentLinkRepository.findByParent(user);
+        // 1. Supprime tous les liens de parenté où l'utilisateur est parent ou enfant (AVANT le ParentProfile)
+        List<ParentLink> parentLinks = parentLinkRepository.findByParent(user);
+        if (!parentLinks.isEmpty()) {
             parentLinkRepository.deleteAll(parentLinks);
-            
-            List<ParentLink> childLinks = parentLinkRepository.findByChild(user);
-            parentLinkRepository.deleteAll(childLinks);
-
-            // 5. Supprimer l'utilisateur
-            userRepository.delete(user);
+            parentLinkRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
         }
+        
+        List<ParentLink> childLinks = parentLinkRepository.findByChild(user);
+        if (!childLinks.isEmpty()) {
+            parentLinkRepository.deleteAll(childLinks);
+            parentLinkRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
+        }
+
+        // 2. Supprime les assignations premium où l'utilisateur est étudiant ou agent
+        List<it.vistafamiglia.notification.entity.PremiumAssignment> studentAssignments = 
+            premiumAssignmentRepository.findHistoryByStudent(user);
+        if (!studentAssignments.isEmpty()) {
+            premiumAssignmentRepository.deleteAll(studentAssignments);
+            premiumAssignmentRepository.flush();
+        }
+        
+        List<it.vistafamiglia.notification.entity.PremiumAssignment> agentAssignments = 
+            premiumAssignmentRepository.findByAgent(user);
+        if (!agentAssignments.isEmpty()) {
+            premiumAssignmentRepository.deleteAll(agentAssignments);
+            premiumAssignmentRepository.flush();
+        }
+
+        // 3. Supprime le profil parent s'il existe (APRÈS les ParentLink et PremiumAssignments)
+        Optional<it.vistafamiglia.parent.entity.ParentProfile> parentProfileOpt = parentProfileRepository.findByUser(user);
+        if (parentProfileOpt.isPresent()) {
+            it.vistafamiglia.parent.entity.ParentProfile parentProfile = parentProfileOpt.get();
+            Long parentProfileId = parentProfile.getId();
+            parentProfileRepository.deleteById(parentProfileId);
+            parentProfileRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
+        }
+
+        // 4. Supprime le profil étudiant s'il existe
+        studentProfileRepository.findByUser(user).ifPresent(profile -> {
+            studentProfileRepository.delete(profile);
+            studentProfileRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
+        });
+
+        // 4.2. Supprime tous les codes d'activation de messagerie pour l'utilisateur (en tant qu'étudiant ou admin)
+        // Supprimer les codes où l'utilisateur est étudiant
+        List<it.vistafamiglia.messaging.entity.MessagingActivationCode> studentActivationCodes = 
+            messagingActivationCodeRepository.findByStudentOrderByCreatedAtDesc(user);
+        if (!studentActivationCodes.isEmpty()) {
+            messagingActivationCodeRepository.deleteAll(studentActivationCodes);
+            messagingActivationCodeRepository.flush();
+        }
+        
+        // Supprimer les codes où l'utilisateur est admin (générateur)
+        List<it.vistafamiglia.messaging.entity.MessagingActivationCode> adminActivationCodes = 
+            messagingActivationCodeRepository.findByAdmin(user);
+        if (!adminActivationCodes.isEmpty()) {
+            messagingActivationCodeRepository.deleteAll(adminActivationCodes);
+            messagingActivationCodeRepository.flush();
+        }
+
+        // 4.5. Supprime toutes les assignations de garant où l'utilisateur est garant (AVANT les dossiers)
+        List<it.vistafamiglia.guarent.entity.GuarantAssignment> guarantAssignments = guarantAssignmentRepository.findByGuarant(user);
+        if (!guarantAssignments.isEmpty()) {
+            guarantAssignmentRepository.deleteAll(guarantAssignments);
+            guarantAssignmentRepository.flush();
+        }
+
+        // 5. Supprime tous les dossiers de l'utilisateur (cela supprime aussi les documents associés)
+        List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
+        for (VisaDossier dossier : dossiers) {
+            dossierService.delete(dossier.getId());
+        }
+
+        // 6. Supprime toutes les conversations où l'utilisateur est participant (cela supprimera aussi les messages grâce au cascade)
+        List<it.vistafamiglia.messaging.entity.Conversation> conversations = conversationRepository.findByParticipant(userId);
+        if (!conversations.isEmpty()) {
+            conversationRepository.deleteAll(conversations);
+            conversationRepository.flush();
+        }
+
+        // 7. Supprime toutes les notifications liées à l'utilisateur
+        List<it.vistafamiglia.notification.entity.Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user);
+        if (!notifications.isEmpty()) {
+            notificationRepository.deleteAll(notifications);
+            notificationRepository.flush();
+        }
+
+        // 8. Supprimer l'utilisateur
+        userRepository.delete(user);
+        userRepository.flush(); // Force le flush final
+    }
 }

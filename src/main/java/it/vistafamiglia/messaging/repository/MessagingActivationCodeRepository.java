@@ -24,6 +24,12 @@ public interface MessagingActivationCodeRepository extends JpaRepository<Messagi
     List<MessagingActivationCode> findByStudentOrderByCreatedAtDesc(User student);
     
     /**
+     * Trouve tous les codes d'activation générés par un administrateur
+     */
+    @Query("SELECT mac FROM MessagingActivationCode mac WHERE mac.admin = :admin")
+    List<MessagingActivationCode> findByAdmin(@Param("admin") User admin);
+    
+    /**
      * Trouve le code d'activation non utilisé pour un étudiant
      */
     @Query("SELECT mac FROM MessagingActivationCode mac WHERE mac.student = :student AND mac.used = false ORDER BY mac.createdAt DESC")
