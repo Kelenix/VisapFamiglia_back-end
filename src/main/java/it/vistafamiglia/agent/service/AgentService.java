@@ -248,15 +248,22 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            notificationService.createNotification(
+            System.out.println("=== DEBUG: Création de notification pour l'étudiant " + student.getEmail() + " (ID: " + student.getId() + ") ===");
+            System.out.println("=== DEBUG: Type de notification: DOSSIER_APPROVED ===");
+            System.out.println("=== DEBUG: Numéro de dossier: " + savedDossier.getDossierNumber() + " ===");
+            
+            it.vistafamiglia.notification.entity.Notification notification = notificationService.createNotification(
                 student,
                 it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_APPROVED,
                 "Dossier Approuvé",
                 "Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".",
                 "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
             );
+            
+            System.out.println("=== DEBUG: Notification créée avec succès - ID: " + notification.getId() + ", Type: " + notification.getType() + ", IsRead: " + notification.getIsRead() + " ===");
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            e.printStackTrace();
             // Ne pas bloquer l'approbation si la notification échoue
         }
         
