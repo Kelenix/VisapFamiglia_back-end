@@ -3,16 +3,21 @@ package it.vistafamiglia.agent.service;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.notification.entity.PremiumAssignment;
+import it.vistafamiglia.notification.repository.PremiumAssignmentRepository;
 import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,20 +25,33 @@ public class AgentService {
 
     private final VisaDossierRepository visaDossierRepository;
     private final NotificationService notificationService;
+    private final PremiumAssignmentRepository premiumAssignmentRepository;
 
     /**
      * Récupère le dashboard de l'agent avec ses statistiques et dossiers assignés
+     * L'agent ne voit que les dossiers des étudiants qui lui sont assignés par l'admin via PremiumAssignment
      */
     @Transactional(readOnly = true)
     public Map<String, Object> getAgentDashboard(User agent) {
         Map<String, Object> dashboard = new HashMap<>();
         
-        // Statistiques des dossiers assignés à l'agent
-        long totalDossiers = visaDossierRepository.countByAssignedAgent(agent);
-        long pendingDossiers = visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.SUBMITTED);
-        long inReviewDossiers = visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.IN_REVIEW);
-        long approvedDossiers = visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.APPROVED);
-        long rejectedDossiers = visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.REJECTED);
+        // Récupérer tous les dossiers des étudiants assignés à cet agent
+        List<VisaDossier> allDossiers = getAllDossiers(agent);
+        
+        // Calculer les statistiques
+        long totalDossiers = allDossiers.size();
+        long pendingDossiers = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.SUBMITTED)
+                .count();
+        long inReviewDossiers = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.IN_REVIEW)
+                .count();
+        long approvedDossiers = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.APPROVED)
+                .count();
+        long rejectedDossiers = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.REJECTED)
+                .count();
         
         Map<String, Long> stats = new HashMap<>();
         stats.put("totalDossiers", totalDossiers);
@@ -45,130 +63,124 @@ public class AgentService {
         dashboard.put("statistics", stats);
         
         // Dossiers en attente
-        List<VisaDossier> pending = visaDossierRepository.findByAssignedAgentAndDossierStatus(agent, DossierStatus.SUBMITTED);
+        List<VisaDossier> pending = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.SUBMITTED)
+                .collect(Collectors.toList());
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        for (VisaDossier dossier : pending) {
+            if (dossier.getOwner() != null) {
+                Hibernate.initialize(dossier.getOwner());
+            }
+        }
         dashboard.put("pendingDossiers", pending);
         
         // Dossiers en révision
-        List<VisaDossier> inReview = visaDossierRepository.findByAssignedAgentAndDossierStatus(agent, DossierStatus.IN_REVIEW);
+        List<VisaDossier> inReview = allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.IN_REVIEW)
+                .collect(Collectors.toList());
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        for (VisaDossier dossier : inReview) {
+            if (dossier.getOwner() != null) {
+                Hibernate.initialize(dossier.getOwner());
+            }
+        }
         dashboard.put("inReviewDossiers", inReview);
         
         return dashboard;
     }
 
     /**
-     * Récupère tous les dossiers assignés à l'agent (tous statuts, y compris approuvés et rejetés)
-     * Chaque agent ne voit que les dossiers qui lui sont assignés
-     * Une fois approuvés, les dossiers restent visibles dans l'espace personnel de l'agent qui les a approuvés
+     * Récupère tous les dossiers des étudiants assignés à l'agent via PremiumAssignment
+     * L'agent ne voit que les dossiers des étudiants qui lui sont assignés par l'admin
+     * Une fois approuvés, les dossiers restent visibles dans l'espace personnel de l'agent
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getAllDossiers(User agent) {
-        return visaDossierRepository.findByAssignedAgent(agent);
+        // Récupérer toutes les assignations actives de cet agent
+        List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
+        
+        if (assignments.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        // Récupérer tous les dossiers de ces étudiants qui sont assignés à cet agent
+        // On filtre pour ne garder que les dossiers où l'agent assigné correspond
+        List<VisaDossier> allDossiers = new ArrayList<>();
+        for (PremiumAssignment assignment : assignments) {
+            User student = assignment.getStudent();
+            List<VisaDossier> studentDossiers = visaDossierRepository.findByOwner(student);
+            // Filtrer pour ne garder que les dossiers assignés à cet agent
+            List<VisaDossier> assignedDossiers = studentDossiers.stream()
+                    .filter(d -> d.getAssignedAgent() != null && d.getAssignedAgent().getId().equals(agent.getId()))
+                    .collect(Collectors.toList());
+            
+            // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+            for (VisaDossier dossier : assignedDossiers) {
+                // Forcer l'initialisation de la relation owner avec Hibernate
+                if (dossier.getOwner() != null) {
+                    Hibernate.initialize(dossier.getOwner());
+                }
+            }
+            
+            allDossiers.addAll(assignedDossiers);
+        }
+        
+        return allDossiers;
     }
 
     /**
      * Récupère tous les dossiers assignés à l'agent
+     * L'agent ne voit que les dossiers des étudiants qui lui sont assignés par l'admin
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getAssignedDossiers(User agent) {
-        return visaDossierRepository.findByAssignedAgent(agent);
+        return getAllDossiers(agent);
     }
 
     /**
      * Récupère les dossiers assignés à l'agent avec un statut spécifique
+     * L'agent ne voit que les dossiers des étudiants qui lui sont assignés par l'admin
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getDossiersByStatus(User agent, DossierStatus status) {
-        return visaDossierRepository.findByAssignedAgentAndDossierStatus(agent, status);
+        List<VisaDossier> allDossiers = getAllDossiers(agent);
+        return allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == status)
+                .collect(Collectors.toList());
     }
 
     /**
      * Récupère les dossiers traités (approuvés ou rejetés) assignés à l'agent
+     * L'agent ne voit que les dossiers des étudiants qui lui sont assignés par l'admin
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getProcessedDossiers(User agent) {
-        List<VisaDossier> approved = visaDossierRepository.findByAssignedAgentAndDossierStatus(agent, DossierStatus.APPROVED);
-        List<VisaDossier> rejected = visaDossierRepository.findByAssignedAgentAndDossierStatus(agent, DossierStatus.REJECTED);
-        
-        List<VisaDossier> processed = new java.util.ArrayList<>();
-        processed.addAll(approved);
-        processed.addAll(rejected);
-        
-        return processed;
+        List<VisaDossier> allDossiers = getAllDossiers(agent);
+        return allDossiers.stream()
+                .filter(d -> d.getDossierStatus() == DossierStatus.APPROVED || d.getDossierStatus() == DossierStatus.REJECTED)
+                .collect(Collectors.toList());
     }
 
     /**
      * Récupère les dossiers disponibles (non assignés) que l'agent peut s'assigner
+     * DÉSACTIVÉ: L'agent ne peut plus s'auto-assigner des dossiers.
+     * Seul l'admin peut assigner un étudiant à un agent via PremiumAssignment.
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getAvailableDossiers() {
-        return visaDossierRepository.findByAssignedAgentIsNullAndDossierStatus(DossierStatus.SUBMITTED);
+        // Retourner une liste vide car l'auto-assignation n'est plus autorisée
+        return new ArrayList<>();
     }
 
     /**
      * Assigne un dossier à l'agent (auto-assignation)
+     * DÉSACTIVÉ: L'agent ne peut plus s'auto-assigner des dossiers.
+     * Seul l'admin peut assigner un étudiant à un agent via PremiumAssignment.
+     * Les dossiers sont automatiquement assignés à l'agent lors de l'assignation premium.
      */
     @Transactional
     public VisaDossier assignDossierToAgent(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Tentative d'assignation du dossier " + dossierId + " par l'agent " + agent.getEmail());
-        
-        // Utiliser une requête atomique pour éviter les race conditions
-        VisaDossier dossier = visaDossierRepository.findById(dossierId)
-                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
-        
-        // Vérifier que le dossier n'est pas déjà assigné
-        if (dossier.getAssignedAgent() != null) {
-            // Vérifier si c'est le même agent qui essaie de s'assigner le dossier
-            if (dossier.getAssignedAgent().getId().equals(agent.getId())) {
-                System.out.println("=== DEBUG: L'agent est déjà assigné à ce dossier ===");
-                // L'agent est déjà assigné à ce dossier, retourner le dossier
-                return dossier;
-            } else {
-                throw new RuntimeException("Ce dossier est déjà assigné à un autre agent");
-            }
-        }
-        
-        // Vérifier que le dossier est en statut SUBMITTED
-        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED) {
-            throw new RuntimeException("Ce dossier ne peut pas être assigné dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
-        }
-        
-        // Assigner l'agent au dossier
-        dossier.setAssignedAgent(agent);
-        // CORRECTION: Changer le statut pour indiquer que le dossier est pris en charge
-        // Le statut passe à IN_REVIEW pour montrer que l'agent examine le dossier
-        dossier.setDossierStatus(DossierStatus.IN_REVIEW);
-        dossier.setUpdatedAt(Instant.now());
-        
-        VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        System.out.println("=== DEBUG: Dossier assigné avec succès - Agent: " + agent.getEmail() + ", Statut: " + savedDossier.getDossierStatus() + " ===");
-        
-        // Créer une notification pour l'étudiant
-        try {
-            User student = savedDossier.getOwner();
-            notificationService.createNotification(
-                student,
-                it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_ASSIGNED,
-                "Dossier Assigné à un Agent",
-                "Votre dossier " + savedDossier.getDossierNumber() + " a été assigné à l'agent " + agent.getFirstName() + " " + agent.getLastName() + " et est en cours de traitement.",
-                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
-            );
-            
-            // Créer une notification pour l'agent
-            notificationService.createNotification(
-                agent,
-                it.vistafamiglia.notification.entity.Notification.NotificationType.AGENT_ASSIGNED_DOSSIER,
-                "Nouveau Dossier Assigné",
-                "Un nouveau dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " vous a été assigné.",
-                "{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}"
-            );
-        } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
-            // Ne pas bloquer l'assignation si la notification échoue
-        }
-        
-        return savedDossier;
+        throw new RuntimeException("L'auto-assignation de dossiers n'est plus autorisée. Seul l'administrateur peut assigner un étudiant à un agent.");
     }
 
     /**
@@ -198,6 +210,11 @@ public class AgentService {
         
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier mis en révision avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
+        
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        if (savedDossier.getOwner() != null) {
+            Hibernate.initialize(savedDossier.getOwner());
+        }
         
         // Créer une notification pour l'étudiant
         try {
@@ -244,6 +261,11 @@ public class AgentService {
         
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier approuvé avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
+        
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        if (savedDossier.getOwner() != null) {
+            Hibernate.initialize(savedDossier.getOwner());
+        }
         
         // Créer une notification pour l'étudiant
         try {
@@ -299,6 +321,11 @@ public class AgentService {
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         System.out.println("=== DEBUG: Dossier rejeté avec succès - Statut: " + savedDossier.getDossierStatus() + ", Raison: " + savedDossier.getRejectionReason() + " ===");
         
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        if (savedDossier.getOwner() != null) {
+            Hibernate.initialize(savedDossier.getOwner());
+        }
+        
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
@@ -319,7 +346,7 @@ public class AgentService {
 
     /**
      * Récupère les détails d'un dossier
-     * Permet l'accès aux dossiers assignés à l'agent (tous statuts) ou aux dossiers disponibles pour assignation (non assignés en statut SUBMITTED)
+     * L'agent ne peut accéder qu'aux dossiers des étudiants qui lui sont assignés par l'admin via PremiumAssignment
      */
     @Transactional(readOnly = true)
     public VisaDossier getDossierDetails(Long dossierId, User agent) {
@@ -328,26 +355,31 @@ public class AgentService {
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
 
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + ", Agent assigné: " + (dossier.getAssignedAgent() != null ? dossier.getAssignedAgent().getEmail() : "Aucun") + " ===");
+        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
+        if (dossier.getOwner() != null) {
+            Hibernate.initialize(dossier.getOwner());
+        }
 
-        // Si le dossier est assigné, vérifier que c'est à cet agent
-        if (dossier.getAssignedAgent() != null) {
-            if (!dossier.getAssignedAgent().getId().equals(agent.getId())) {
-                throw new RuntimeException("Ce dossier est assigné à un autre agent");
-            }
-            // Dossier assigné à cet agent - accès autorisé pour tous les statuts
-            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier assigné " + dossierId + " ===");
-            return dossier;
+        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + ", Propriétaire: " + dossier.getOwner().getEmail() + " ===");
+
+        // Vérifier que le propriétaire du dossier est un étudiant assigné à cet agent via PremiumAssignment
+        User dossierOwner = dossier.getOwner();
+        List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
+        
+        boolean isStudentAssigned = assignments.stream()
+                .anyMatch(assignment -> assignment.getStudent().getId().equals(dossierOwner.getId()));
+        
+        if (!isStudentAssigned) {
+            throw new RuntimeException("Ce dossier n'est pas accessible. L'étudiant propriétaire n'est pas assigné à cet agent.");
         }
         
-        // Si le dossier n'est pas assigné, vérifier qu'il est disponible pour assignation
-        if (dossier.getDossierStatus() == DossierStatus.SUBMITTED) {
-            // Dossier disponible pour assignation - accès autorisé
-            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier disponible " + dossierId + " ===");
-            return dossier;
+        // Vérifier que le dossier est assigné à cet agent
+        if (dossier.getAssignedAgent() == null || !dossier.getAssignedAgent().getId().equals(agent.getId())) {
+            throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
         
-        // Dossier non assigné mais pas en statut SUBMITTED - accès refusé
-        throw new RuntimeException("Ce dossier n'est pas accessible. Statut: " + dossier.getDossierStatus());
+        // Accès autorisé
+        System.out.println("=== DEBUG: Accès autorisé aux détails du dossier " + dossierId + " ===");
+        return dossier;
     }
 }

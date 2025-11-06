@@ -4,8 +4,11 @@ import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.messaging.entity.Conversation;
+import it.vistafamiglia.messaging.repository.ConversationRepository;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.repository.NotificationRepository;
+import it.vistafamiglia.notification.repository.PremiumAssignmentRepository;
 import it.vistafamiglia.student.entity.StudentOnboarding;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.service.StudentOnboardingService;
@@ -36,6 +39,8 @@ public class AdminService {
     private final StudentOnboardingService studentOnboardingService;
     private final DossierService dossierService;
     private final NotificationRepository notificationRepository;
+    private final PremiumAssignmentRepository premiumAssignmentRepository;
+    private final ConversationRepository conversationRepository;
     private final UserService userService;
 
     @Transactional(readOnly = true)
@@ -410,10 +415,17 @@ public class AdminService {
 
     /**
      * Supprime un agent et toutes ses données associées
+     * 
+     * Cette méthode supprime :
+     * - Toutes les assignations premium (PremiumAssignment) où l'agent est impliqué
+     * - Dissocie tous les dossiers assignés à cet agent (met assignedAgent à null)
+     * - Supprime toutes les conversations où l'agent est participant (cela supprime aussi les messages grâce au cascade)
+     * - Supprime toutes les notifications liées à l'agent
+     * - Supprime l'agent lui-même
      */
     @Transactional
     public void deleteAgent(Long agentId) {
-        System.out.println("=== DEBUG: AdminService - Tentative de suppression de l'agent " + agentId + " ===");
+        log.info("=== DEBUG: AdminService - Tentative de suppression de l'agent {} ===", agentId);
         
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
@@ -423,41 +435,70 @@ public class AdminService {
             throw new RuntimeException("L'utilisateur n'est pas un agent");
         }
         
-        // Vérifier qu'il n'y a pas de dossiers assignés à cet agent
+        // 1. Supprimer toutes les assignations premium où l'agent est impliqué
+        List<it.vistafamiglia.notification.entity.PremiumAssignment> assignments = premiumAssignmentRepository.findByAgent(agent);
+        log.info("=== DEBUG: Suppression de {} assignations premium pour l'agent {} ===", assignments.size(), agentId);
+        premiumAssignmentRepository.deleteAll(assignments);
+        
+        // 2. Dissocier tous les dossiers assignés à cet agent (mettre assignedAgent à null)
         List<VisaDossier> assignedDossiers = visaDossierRepository.findByAssignedAgent(agent);
-        if (!assignedDossiers.isEmpty()) {
-            throw new RuntimeException("Impossible de supprimer cet agent car il a des dossiers assignés. Veuillez d'abord réassigner ou traiter ces dossiers.");
+        log.info("=== DEBUG: Dissociation de {} dossiers assignés à l'agent {} ===", assignedDossiers.size(), agentId);
+        for (VisaDossier dossier : assignedDossiers) {
+            dossier.setAssignedAgent(null);
+            visaDossierRepository.save(dossier);
         }
         
-        // Supprimer l'agent en utilisant UserService qui gère toutes les dépendances
+        // 3. Supprimer toutes les conversations où l'agent est participant (cela supprimera aussi les messages grâce au cascade)
+        List<Conversation> conversations = conversationRepository.findByParticipant(agentId);
+        log.info("=== DEBUG: Suppression de {} conversations pour l'agent {} ===", conversations.size(), agentId);
+        conversationRepository.deleteAll(conversations);
+        
+        // 4. Supprimer toutes les notifications liées à l'agent
+        List<Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(agent);
+        log.info("=== DEBUG: Suppression de {} notifications pour l'agent {} ===", notifications.size(), agentId);
+        notificationRepository.deleteAll(notifications);
+        
+        // 5. Supprimer l'agent lui-même
         userService.deleteUser(agentId);
-        System.out.println("=== DEBUG: AdminService - Agent " + agentId + " supprimé avec succès ===");
+        log.info("=== DEBUG: AdminService - Agent {} supprimé avec succès ===", agentId);
     }
 
     /**
-     * Récupère tous les étudiants premium
+     * Récupère tous les étudiants disponibles pour assignation
+     * Exclut les étudiants qui ont déjà une assignation active
      */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getPremiumStudents() {
-        System.out.println("=== DEBUG: AdminService - Récupération des étudiants premium ===");
+        System.out.println("=== DEBUG: AdminService - Récupération de tous les étudiants ===");
         
-        List<User> premiumStudents = userRepository.findByPremiumActiveTrueAndRolesContaining(RoleName.ROLE_ETUDIANT);
+        // Récupérer tous les étudiants (pas seulement premium)
+        List<User> allStudents = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+        System.out.println("=== DEBUG: AdminService - " + allStudents.size() + " étudiants trouvés au total ===");
         
-        List<Map<String, Object>> result = premiumStudents.stream()
+        // Filtrer les étudiants qui n'ont pas déjà une assignation active
+        List<Map<String, Object>> result = allStudents.stream()
+                .filter(student -> {
+                    boolean hasActiveAssignment = premiumAssignmentRepository.existsActiveByStudent(student);
+                    if (hasActiveAssignment) {
+                        System.out.println("=== DEBUG: Étudiant " + student.getEmail() + " a déjà une assignation active, exclu ===");
+                    }
+                    return !hasActiveAssignment;
+                })
                 .map(student -> {
                     Map<String, Object> studentMap = new HashMap<>();
                     studentMap.put("id", student.getId());
                     studentMap.put("firstName", student.getFirstName());
                     studentMap.put("lastName", student.getLastName());
                     studentMap.put("email", student.getEmail());
-                    studentMap.put("premiumActive", student.getPremiumActive());
-                    studentMap.put("createdAt", student.getCreatedAt());
-                    studentMap.put("updatedAt", student.getUpdatedAt());
+                    studentMap.put("premiumActive", student.getPremiumActive() != null ? student.getPremiumActive() : false);
+                    studentMap.put("createdAt", student.getCreatedAt() != null ? student.getCreatedAt().toString() : null);
+                    studentMap.put("updatedAt", student.getUpdatedAt() != null ? student.getUpdatedAt().toString() : null);
+                    System.out.println("=== DEBUG: Étudiant ajouté: " + student.getEmail() + " (ID: " + student.getId() + ", Premium: " + student.getPremiumActive() + ") ===");
                     return studentMap;
                 })
                 .toList();
         
-        System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants premium trouvés ===");
+        System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants disponibles pour assignation ===");
         return result;
     }
 }
