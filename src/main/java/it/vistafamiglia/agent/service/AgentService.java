@@ -3,8 +3,7 @@ package it.vistafamiglia.agent.service;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
-import it.vistafamiglia.notification.entity.Notification;
-import it.vistafamiglia.notification.repository.NotificationRepository;
+import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,7 @@ import java.util.Map;
 public class AgentService {
 
     private final VisaDossierRepository visaDossierRepository;
-    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
 
     /**
      * Récupère le dashboard de l'agent avec ses statistiques et dossiers assignés
@@ -54,6 +53,16 @@ public class AgentService {
         dashboard.put("inReviewDossiers", inReview);
         
         return dashboard;
+    }
+
+    /**
+     * Récupère tous les dossiers assignés à l'agent (tous statuts, y compris approuvés et rejetés)
+     * Chaque agent ne voit que les dossiers qui lui sont assignés
+     * Une fois approuvés, les dossiers restent visibles dans l'espace personnel de l'agent qui les a approuvés
+     */
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getAllDossiers(User agent) {
+        return visaDossierRepository.findByAssignedAgent(agent);
     }
 
     /**
@@ -138,30 +147,25 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            Notification studentNotification = Notification.builder()
-                .user(student)
-                .type(Notification.NotificationType.DOSSIER_ASSIGNED)
-                .title("Dossier Assigné à un Agent")
-                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été assigné à l'agent " + agent.getFirstName() + " " + agent.getLastName() + " et est en cours de traitement.")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
-                .isRead(false)
-                .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(studentNotification);
+            notificationService.createNotification(
+                student,
+                it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_ASSIGNED,
+                "Dossier Assigné à un Agent",
+                "Votre dossier " + savedDossier.getDossierNumber() + " a été assigné à l'agent " + agent.getFirstName() + " " + agent.getLastName() + " et est en cours de traitement.",
+                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
+            );
             
             // Créer une notification pour l'agent
-            Notification agentNotification = Notification.builder()
-                .user(agent)
-                .type(Notification.NotificationType.AGENT_ASSIGNED_DOSSIER)
-                .title("Nouveau Dossier Assigné")
-                .message("Un nouveau dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " vous a été assigné.")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}")
-                .isRead(false)
-                .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(agentNotification);
+            notificationService.createNotification(
+                agent,
+                it.vistafamiglia.notification.entity.Notification.NotificationType.AGENT_ASSIGNED_DOSSIER,
+                "Nouveau Dossier Assigné",
+                "Un nouveau dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " vous a été assigné.",
+                "{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}"
+            );
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
+            // Ne pas bloquer l'assignation si la notification échoue
         }
         
         return savedDossier;
@@ -198,18 +202,16 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            Notification notification = Notification.builder()
-                .user(student)
-                .type(Notification.NotificationType.DOSSIER_IN_REVIEW)
-                .title("Dossier en Révision")
-                .message("Votre dossier " + savedDossier.getDossierNumber() + " est maintenant en cours de révision par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
-                .isRead(false)
-                .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(notification);
+            notificationService.createNotification(
+                student,
+                it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_IN_REVIEW,
+                "Dossier en Révision",
+                "Votre dossier " + savedDossier.getDossierNumber() + " est maintenant en cours de révision par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".",
+                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
+            );
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            // Ne pas bloquer la mise en révision si la notification échoue
         }
         
         return savedDossier;
@@ -246,18 +248,16 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            Notification notification = Notification.builder()
-                .user(student)
-                .type(Notification.NotificationType.DOSSIER_APPROVED)
-                .title("Dossier Approuvé")
-                .message("Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}")
-                .isRead(false)
-                .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(notification);
+            notificationService.createNotification(
+                student,
+                it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_APPROVED,
+                "Dossier Approuvé",
+                "Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".",
+                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
+            );
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            // Ne pas bloquer l'approbation si la notification échoue
         }
         
         return savedDossier;
@@ -295,25 +295,24 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            Notification notification = Notification.builder()
-                .user(student)
-                .type(Notification.NotificationType.DOSSIER_REJECTED)
-                .title("Dossier Rejeté")
-                .message("Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ". Raison: " + reason)
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + ", \"reason\": \"" + reason + "\"}")
-                .isRead(false)
-                .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(notification);
+            notificationService.createNotification(
+                student,
+                it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_REJECTED,
+                "Dossier Rejeté",
+                "Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ". Raison: " + reason,
+                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + ", \"reason\": \"" + reason + "\"}"
+            );
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            // Ne pas bloquer le rejet si la notification échoue
         }
         
         return savedDossier;
     }
 
     /**
-     * Récupère les détails d'un dossier (assigné à l'agent ou disponible pour assignation)
+     * Récupère les détails d'un dossier
+     * Permet l'accès aux dossiers assignés à l'agent (tous statuts) ou aux dossiers disponibles pour assignation (non assignés en statut SUBMITTED)
      */
     @Transactional(readOnly = true)
     public VisaDossier getDossierDetails(Long dossierId, User agent) {
@@ -324,17 +323,24 @@ public class AgentService {
 
         System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + ", Agent assigné: " + (dossier.getAssignedAgent() != null ? dossier.getAssignedAgent().getEmail() : "Aucun") + " ===");
 
-        // Vérifier que le dossier est soit assigné à cet agent, soit disponible pour assignation
-        if (dossier.getAssignedAgent() != null && !dossier.getAssignedAgent().getId().equals(agent.getId())) {
-            throw new RuntimeException("Ce dossier est assigné à un autre agent");
+        // Si le dossier est assigné, vérifier que c'est à cet agent
+        if (dossier.getAssignedAgent() != null) {
+            if (!dossier.getAssignedAgent().getId().equals(agent.getId())) {
+                throw new RuntimeException("Ce dossier est assigné à un autre agent");
+            }
+            // Dossier assigné à cet agent - accès autorisé pour tous les statuts
+            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier assigné " + dossierId + " ===");
+            return dossier;
         }
-
-        // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW
-        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
-            throw new RuntimeException("Ce dossier ne peut pas être consulté dans son état actuel. Statut: " + dossier.getDossierStatus());
+        
+        // Si le dossier n'est pas assigné, vérifier qu'il est disponible pour assignation
+        if (dossier.getDossierStatus() == DossierStatus.SUBMITTED) {
+            // Dossier disponible pour assignation - accès autorisé
+            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier disponible " + dossierId + " ===");
+            return dossier;
         }
-
-        System.out.println("=== DEBUG: Accès autorisé aux détails du dossier " + dossierId + " ===");
-        return dossier;
+        
+        // Dossier non assigné mais pas en statut SUBMITTED - accès refusé
+        throw new RuntimeException("Ce dossier n'est pas accessible. Statut: " + dossier.getDossierStatus());
     }
 }

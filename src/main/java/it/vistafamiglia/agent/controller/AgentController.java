@@ -30,6 +30,13 @@ public class AgentController {
         return ResponseEntity.ok(agentService.getAgentDashboard(agent));
     }
 
+    @GetMapping("/dossiers/all")
+    @PreAuthorize("hasRole('ROLE_AGENT')")
+    @Operation(summary = "Obtenir tous les dossiers assignés", description = "Retourne tous les dossiers assignés à l'agent connecté (y compris approuvés et rejetés)")
+    public ResponseEntity<List<VisaDossier>> getAllDossiers(@AuthenticationPrincipal User agent) {
+        return ResponseEntity.ok(agentService.getAllDossiers(agent));
+    }
+
     @GetMapping("/dossiers")
     @PreAuthorize("hasRole('ROLE_AGENT')")
     @Operation(summary = "Obtenir les dossiers assignés", description = "Retourne tous les dossiers assignés à l'agent connecté")
@@ -61,9 +68,17 @@ public class AgentController {
     @PostMapping("/dossiers/{dossierId}/assign")
     @PreAuthorize("hasRole('ROLE_AGENT')")
     @Operation(summary = "S'assigner un dossier", description = "Permet à l'agent de s'assigner un dossier disponible")
-    public ResponseEntity<VisaDossier> assignDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    public ResponseEntity<?> assignDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
         System.out.println("=== DEBUG: Tentative d'assignation du dossier " + dossierId + " par l'agent " + agent.getEmail());
-        return ResponseEntity.ok(agentService.assignDossierToAgent(dossierId, agent));
+        try {
+            return ResponseEntity.ok(agentService.assignDossierToAgent(dossierId, agent));
+        } catch (RuntimeException e) {
+            System.out.println("=== DEBUG: Erreur lors de l'assignation: " + e.getMessage() + " ===");
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur inattendue lors de l'assignation: " + e.getMessage() + " ===");
+            return ResponseEntity.status(500).body(Map.of("error", "Erreur lors de l'assignation du dossier"));
+        }
     }
 
     @GetMapping("/dossiers/available")
@@ -116,9 +131,17 @@ public class AgentController {
 
     @GetMapping("/dossiers/{dossierId}")
     @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Obtenir les détails d'un dossier", description = "Retourne les détails d'un dossier (assigné à l'agent ou disponible pour assignation)")
-    public ResponseEntity<VisaDossier> getDossierDetails(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    @Operation(summary = "Obtenir les détails d'un dossier", description = "Retourne les détails d'un dossier assigné à l'agent ou disponible pour assignation")
+    public ResponseEntity<?> getDossierDetails(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
         System.out.println("=== DEBUG: Contrôleur - Récupération des détails du dossier " + dossierId + " par l'agent " + agent.getEmail());
-        return ResponseEntity.ok(agentService.getDossierDetails(dossierId, agent));
+        try {
+            return ResponseEntity.ok(agentService.getDossierDetails(dossierId, agent));
+        } catch (RuntimeException e) {
+            System.out.println("=== DEBUG: Erreur lors de la récupération des détails: " + e.getMessage() + " ===");
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur inattendue lors de la récupération des détails: " + e.getMessage() + " ===");
+            return ResponseEntity.status(500).body(Map.of("error", "Erreur lors de la récupération des détails du dossier"));
+        }
     }
 }
