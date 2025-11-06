@@ -9,6 +9,7 @@ import it.vistafamiglia.student.mapper.StudentProfileMapper;
 import it.vistafamiglia.student.service.DashboardService;
 import it.vistafamiglia.student.service.StudentService;
 import it.vistafamiglia.student.service.WelcomeService;
+import it.vistafamiglia.messaging.service.MessagingActivationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +18,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 /**
  * Contrôleur REST pour la gestion des profils étudiants.
@@ -53,6 +57,9 @@ public class StudentController {
 
     /** Service de gestion du tableau de bord étudiant */
     private final DashboardService dashboardService;
+
+    /** Service pour l'activation de la messagerie */
+    private final MessagingActivationService messagingActivationService;
 
     /**
      * Récupère le profil étudiant de l'utilisateur connecté.
@@ -204,6 +211,62 @@ public class StudentController {
      * Requête partielle pour mise à jour du profil étudiant.
      */
 
+    /**
+     * Vérifie le statut d'activation de la messagerie pour l'étudiant connecté
+     */
+    @GetMapping("/messaging-status")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
+    @Operation(summary = "Statut de la messagerie", description = "Vérifie si la messagerie est activée pour l'étudiant")
+    public ResponseEntity<Map<String, Object>> getMessagingStatus(@AuthenticationPrincipal User user) {
+        try {
+            Map<String, Object> status = messagingActivationService.getMessagingStatus(user.getId());
+            return ResponseEntity.ok(status);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of(
+                "error", "Erreur lors de la vérification du statut",
+                "message", e.getMessage()
+            ));
+        }
+    }
+
+    /**
+     * Valide et active le code d'activation de la messagerie
+     */
+    @PostMapping("/messaging-activate")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
+    @Operation(summary = "Activer la messagerie", description = "Valide le code d'activation et active la messagerie pour l'étudiant")
+    public ResponseEntity<Map<String, Object>> activateMessaging(
+            @AuthenticationPrincipal User user,
+            @RequestBody Map<String, String> request) {
+        try {
+            String activationCode = request.get("activationCode");
+            if (activationCode == null || activationCode.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Code d'activation requis",
+                    "message", "Veuillez fournir un code d'activation"
+                ));
+            }
+            
+            messagingActivationService.validateAndActivateCode(activationCode.trim(), user);
+            
+            return ResponseEntity.ok(Map.of(
+                "message", "Messagerie activée avec succès",
+                "success", true
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "error", "Code d'activation invalide",
+                "message", e.getMessage(),
+                "success", false
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of(
+                "error", "Erreur lors de l'activation",
+                "message", e.getMessage(),
+                "success", false
+            ));
+        }
+    }
 }
 
 

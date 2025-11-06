@@ -7,6 +7,8 @@ import it.vistafamiglia.auth.dto.AgentCreationRequest;
 import it.vistafamiglia.auth.dto.AgentCreationResponse;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.messaging.entity.MessagingActivationCode;
+import it.vistafamiglia.messaging.service.MessagingActivationService;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
 import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.student.entity.StudentProfile;
@@ -32,6 +34,7 @@ public class AdminController {
     private final StudentProfileMapper studentProfileMapper;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final MessagingActivationService messagingActivationService;
 
     @GetMapping("/statistics")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -405,6 +408,42 @@ public class AdminController {
                 "success", false
             );
             return ResponseEntity.badRequest().body(errorResponse);
+        }
+    }
+
+    /**
+     * Génère un code d'activation pour la messagerie d'un étudiant
+     */
+    @PostMapping("/students/{studentId}/messaging-code")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Générer un code d'activation messagerie", description = "Génère un code d'activation pour permettre à un étudiant d'accéder à la messagerie")
+    public ResponseEntity<Map<String, Object>> generateMessagingActivationCode(
+            @PathVariable Long studentId,
+            @AuthenticationPrincipal User admin) {
+        try {
+            MessagingActivationCode code = messagingActivationService.generateActivationCode(studentId, admin);
+            Map<String, Object> response = Map.of(
+                "message", "Code d'activation généré avec succès",
+                "activationCode", code.getActivationCode(),
+                "studentId", studentId,
+                "createdAt", code.getCreatedAt().toString(),
+                "success", true
+            );
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> errorResponse = Map.of(
+                "error", "Erreur lors de la génération du code",
+                "message", e.getMessage(),
+                "success", false
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = Map.of(
+                "error", "Erreur inattendue",
+                "message", e.getMessage(),
+                "success", false
+            );
+            return ResponseEntity.status(500).body(errorResponse);
         }
     }
 }

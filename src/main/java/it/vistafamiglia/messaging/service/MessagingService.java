@@ -7,6 +7,7 @@ import it.vistafamiglia.messaging.repository.ConversationRepository;
 import it.vistafamiglia.messaging.repository.MessageRepository;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.service.NotificationService;
+import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class MessagingService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final MessagingActivationService messagingActivationService;
     
     /**
      * Crée une nouvelle conversation entre deux utilisateurs
@@ -36,6 +38,13 @@ public class MessagingService {
     public ConversationResponse createConversation(User currentUser, CreateConversationRequest request) {
         try {
             log.info("Création d'une conversation entre {} et {}", currentUser.getId(), request.recipientId());
+            
+            // Vérifier que l'étudiant a activé la messagerie
+            if (currentUser.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
+                if (!Boolean.TRUE.equals(currentUser.getMessagingActivated())) {
+                    throw new IllegalArgumentException("Vous devez activer la messagerie avec un code d'activation avant de pouvoir créer une conversation");
+                }
+            }
             
             // Vérifier que le destinataire existe
             User recipient = userRepository.findById(request.recipientId())
@@ -101,6 +110,13 @@ public class MessagingService {
     @Transactional
     public MessageResponse sendMessage(User sender, Long conversationId, CreateMessageRequest request) {
         log.info("Envoi d'un message dans la conversation {} par {}", conversationId, sender.getId());
+        
+        // Vérifier que l'étudiant a activé la messagerie
+        if (sender.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
+            if (!Boolean.TRUE.equals(sender.getMessagingActivated())) {
+                throw new IllegalArgumentException("Vous devez activer la messagerie avec un code d'activation avant de pouvoir envoyer des messages");
+            }
+        }
         
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new IllegalArgumentException("Conversation introuvable"));

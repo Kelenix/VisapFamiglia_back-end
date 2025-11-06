@@ -181,6 +181,18 @@ public class User implements UserDetails {
     private String secretCode;
 
     /**
+     * Statut d'activation de la messagerie - défaut false
+     *
+     * Indique si l'utilisateur a activé la messagerie avec un code d'activation :
+     * - false : Messagerie non activée (nécessite un code d'activation)
+     * - true : Messagerie activée (accès libre à la messagerie)
+     *
+     * Permet de contrôler l'accès à la messagerie pour les étudiants
+     */
+    @Column(name = "messaging_activated")
+    private Boolean messagingActivated = Boolean.FALSE;
+
+    /**
      * Retourne les autorités Spring Security basées sur les rôles
      *
      * Convertit les rôles métier en autorités Spring Security :
