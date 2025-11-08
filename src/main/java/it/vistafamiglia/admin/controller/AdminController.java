@@ -10,7 +10,9 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.messaging.entity.MessagingActivationCode;
 import it.vistafamiglia.messaging.service.MessagingActivationService;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
+import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.service.NotificationService;
+import lombok.extern.slf4j.Slf4j;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.mapper.StudentProfileMapper;
 import it.vistafamiglia.user.entity.User;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Admin Dashboard", description = "API pour la gestion du tableau de bord administrateur")
 public class AdminController {
 
@@ -678,6 +681,82 @@ public class AdminController {
                 "message", e.getMessage(),
                 "parentId", parentId.toString()
             );
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Récupère tous les garants
+     */
+    @GetMapping("/guarantors")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir tous les garants", description = "Retourne la liste de tous les utilisateurs avec le rôle garant")
+    public ResponseEntity<List<User>> getAllGuarantors() {
+        try {
+            List<User> guarantors = adminService.getAllGuarantors();
+            return ResponseEntity.ok(guarantors != null ? guarantors : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of());
+        }
+    }
+
+    /**
+     * Récupère les garants en attente d'activation
+     */
+    @GetMapping("/guarantors/pending")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir les garants en attente d'activation", description = "Retourne la liste des garants dont le compte n'est pas encore activé")
+    public ResponseEntity<List<User>> getPendingGuarantors() {
+        try {
+            List<User> guarantors = adminService.getPendingGuarantors();
+            return ResponseEntity.ok(guarantors != null ? guarantors : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of());
+        }
+    }
+
+    /**
+     * Active un compte garant
+     */
+    @PostMapping("/guarantors/{guarantorId}/activate")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Activer un compte garant", description = "Active le compte d'un garant et envoie une notification de confirmation")
+    public ResponseEntity<Map<String, Object>> activateGuarantor(@PathVariable Long guarantorId, @AuthenticationPrincipal User admin) {
+        try {
+            User guarantor = adminService.activateGuarantor(guarantorId);
+            
+            // Créer une notification pour le garant
+            try {
+                notificationService.createNotification(
+                    guarantor,
+                    Notification.NotificationType.SYSTEM_ANNOUNCEMENT,
+                    "Compte activé",
+                    "Votre compte garant a été activé avec succès. Vous pouvez maintenant vous connecter à votre compte.",
+                    "{\"guarantorId\":" + guarantor.getId() + ",\"activatedBy\":" + admin.getId() + "}"
+                );
+            } catch (Exception e) {
+                log.error("Erreur lors de la création de la notification pour le garant: {}", e.getMessage(), e);
+                // Ne pas bloquer l'activation si la notification échoue
+            }
+            
+            Map<String, Object> response = new java.util.HashMap<>();
+            response.put("message", "Compte garant activé avec succès");
+            response.put("guarantorId", guarantor.getId());
+            response.put("email", guarantor.getEmail());
+            response.put("firstName", guarantor.getFirstName());
+            response.put("lastName", guarantor.getLastName());
+            response.put("accountActivated", true);
+            
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur lors de l'activation du garant");
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur inattendue");
+            errorResponse.put("message", e.getMessage());
             return ResponseEntity.status(500).body(errorResponse);
         }
     }

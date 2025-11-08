@@ -146,8 +146,8 @@ public class AuthController {
      * @return Token JWT pour l'authentification immédiate
      */
     @PostMapping("/register/guarantor")
-    @Operation(summary = "Inscription d'un nouveau garant/conseiller", description = "Crée un nouveau compte garant avec profil complet et retourne un token JWT")
-    public ResponseEntity<JwtResponse> registerGuarantor(@RequestBody GuarantorRegisterRequest req) {
+    @Operation(summary = "Inscription d'un nouveau garant/conseiller", description = "Crée un nouveau compte garant. Le compte doit être activé par l'administrateur avant de pouvoir se connecter.")
+    public ResponseEntity<Map<String, Object>> registerGuarantor(@RequestBody GuarantorRegisterRequest req) {
         // Validation des mots de passe
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
@@ -155,8 +155,14 @@ public class AuthController {
 
         User user = userService.registerGuarantor(req);
 
-        String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
-        return ResponseEntity.ok(new JwtResponse(token));
+        // Ne pas retourner de token JWT car le compte est inactif
+        // Le garant devra attendre l'activation par l'administrateur
+        Map<String, Object> response = Map.of(
+            "message", "Votre compte garant a été créé avec succès. Il sera activé par un administrateur. Vous recevrez un email de confirmation une fois votre compte activé.",
+            "email", user.getEmail(),
+            "accountActivated", false
+        );
+        return ResponseEntity.ok(response);
     }
 
     /**

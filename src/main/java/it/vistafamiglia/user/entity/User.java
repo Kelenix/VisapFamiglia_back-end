@@ -193,6 +193,19 @@ public class User implements UserDetails {
     private Boolean messagingActivated = Boolean.FALSE;
 
     /**
+     * Statut d'activation du compte - défaut true pour tous sauf les garants
+     *
+     * Indique si le compte utilisateur est activé et peut se connecter :
+     * - false : Compte inactif (ne peut pas se connecter, en attente d'activation par l'admin)
+     * - true : Compte actif (peut se connecter normalement)
+     *
+     * Pour les garants : le compte est créé comme inactif et doit être activé par l'administrateur
+     * Pour les autres utilisateurs : le compte est actif par défaut
+     */
+    @Column(name = "account_activated")
+    private Boolean accountActivated = Boolean.TRUE;
+
+    /**
      * Retourne les autorités Spring Security basées sur les rôles
      *
      * Convertit les rôles métier en autorités Spring Security :
@@ -241,6 +254,11 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
+        // Pour les garants, vérifier que le compte est activé
+        if (roles != null && roles.contains(RoleName.ROLE_GARANT)) {
+            return accountActivated != null && accountActivated;
+        }
+        // Pour les autres utilisateurs, le compte est toujours actif
         return true;
     }
 }

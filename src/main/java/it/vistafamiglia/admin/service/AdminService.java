@@ -745,4 +745,54 @@ public class AdminService {
         userService.deleteUser(parentId);
         log.info("=== DEBUG: AdminService - Parent {} supprimé avec succès ===", parentId);
     }
+
+    /**
+     * Récupère tous les garants
+     */
+    @Transactional(readOnly = true)
+    public List<User> getAllGuarantors() {
+        try {
+            List<User> guarantors = userRepository.findByRolesContaining(RoleName.ROLE_GARANT);
+            return guarantors != null ? guarantors : List.of();
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des garants", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * Récupère les garants en attente d'activation
+     */
+    @Transactional(readOnly = true)
+    public List<User> getPendingGuarantors() {
+        try {
+            List<User> allGuarantors = userRepository.findByRolesContaining(RoleName.ROLE_GARANT);
+            return allGuarantors.stream()
+                    .filter(guarantor -> guarantor.getAccountActivated() == null || !guarantor.getAccountActivated())
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des garants en attente", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * Active un compte garant
+     */
+    @Transactional
+    public User activateGuarantor(Long guarantorId) {
+        User guarantor = userRepository.findById(guarantorId)
+                .orElseThrow(() -> new RuntimeException("Garant non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un garant
+        if (!guarantor.getRoles().contains(RoleName.ROLE_GARANT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un garant");
+        }
+        
+        // Activer le compte
+        guarantor.setAccountActivated(Boolean.TRUE);
+        guarantor.setUpdatedAt(java.time.Instant.now());
+        
+        return userRepository.save(guarantor);
+    }
 }

@@ -379,13 +379,14 @@ public class UserService implements UserDetailsService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already registered");
         }
-        // Crée l'utilisateur garant
+        // Crée l'utilisateur garant avec le compte inactif (doit être activé par l'admin)
         User user = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
                 .roles(Set.of(RoleName.ROLE_GARANT))
+                .accountActivated(Boolean.FALSE) // Compte inactif par défaut, doit être activé par l'admin
                 .build();
         user = userRepository.save(user);
 
