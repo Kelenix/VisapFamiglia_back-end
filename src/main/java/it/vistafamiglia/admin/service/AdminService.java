@@ -164,18 +164,22 @@ public class AdminService {
             throw new RuntimeException("L'utilisateur n'est pas un agent");
         }
         
-        // Vérifier que le dossier n'est pas déjà assigné
-        if (dossier.getAssignedAgent() != null) {
-            throw new RuntimeException("Ce dossier est déjà assigné à un agent");
+        // Permettre la réassignation : si le dossier est déjà assigné, on peut le réassigner à un autre agent
+        // (utile pour réassigner après suppression d'un agent ou changement d'agent)
+        if (dossier.getAssignedAgent() != null && !dossier.getAssignedAgent().getId().equals(agentId)) {
+            System.out.println("=== DEBUG: Réassignation du dossier " + dossierId + " de l'agent " + dossier.getAssignedAgent().getId() + " à l'agent " + agentId + " ===");
         }
         
-        // Vérifier que le dossier est en statut SUBMITTED
-        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED) {
+        // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW (pour permettre la réassignation)
+        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
             throw new RuntimeException("Ce dossier ne peut pas être assigné dans son état actuel");
         }
         
         dossier.setAssignedAgent(agent);
-        dossier.setDossierStatus(DossierStatus.IN_REVIEW);
+        // Si le dossier était en SUBMITTED, le mettre en IN_REVIEW lors de l'assignation
+        if (dossier.getDossierStatus() == DossierStatus.SUBMITTED) {
+            dossier.setDossierStatus(DossierStatus.IN_REVIEW);
+        }
         return visaDossierRepository.save(dossier);
     }
 
@@ -469,36 +473,60 @@ public class AdminService {
      */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getPremiumStudents() {
-        System.out.println("=== DEBUG: AdminService - Récupération de tous les étudiants ===");
-        
-        // Récupérer tous les étudiants (pas seulement premium)
-        List<User> allStudents = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
-        System.out.println("=== DEBUG: AdminService - " + allStudents.size() + " étudiants trouvés au total ===");
-        
-        // Filtrer les étudiants qui n'ont pas déjà une assignation active
-        List<Map<String, Object>> result = allStudents.stream()
-                .filter(student -> {
-                    boolean hasActiveAssignment = premiumAssignmentRepository.existsActiveByStudent(student);
-                    if (hasActiveAssignment) {
-                        System.out.println("=== DEBUG: Étudiant " + student.getEmail() + " a déjà une assignation active, exclu ===");
-                    }
-                    return !hasActiveAssignment;
-                })
-                .map(student -> {
-                    Map<String, Object> studentMap = new HashMap<>();
-                    studentMap.put("id", student.getId());
-                    studentMap.put("firstName", student.getFirstName());
-                    studentMap.put("lastName", student.getLastName());
-                    studentMap.put("email", student.getEmail());
-                    studentMap.put("premiumActive", student.getPremiumActive() != null ? student.getPremiumActive() : false);
-                    studentMap.put("createdAt", student.getCreatedAt() != null ? student.getCreatedAt().toString() : null);
-                    studentMap.put("updatedAt", student.getUpdatedAt() != null ? student.getUpdatedAt().toString() : null);
-                    System.out.println("=== DEBUG: Étudiant ajouté: " + student.getEmail() + " (ID: " + student.getId() + ", Premium: " + student.getPremiumActive() + ") ===");
-                    return studentMap;
-                })
-                .toList();
-        
-        System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants disponibles pour assignation ===");
-        return result;
+        try {
+            System.out.println("=== DEBUG: AdminService - Récupération de tous les étudiants ===");
+            
+            // Récupérer tous les étudiants (pas seulement premium)
+            List<User> allStudents = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+            System.out.println("=== DEBUG: AdminService - " + allStudents.size() + " étudiants trouvés au total ===");
+            
+            if (allStudents == null || allStudents.isEmpty()) {
+                System.out.println("=== DEBUG: AdminService - Aucun étudiant trouvé dans le système ===");
+                return List.of();
+            }
+            
+            // Filtrer les étudiants qui n'ont pas déjà une assignation active
+            List<Map<String, Object>> result = allStudents.stream()
+                    .filter(student -> {
+                        try {
+                            boolean hasActiveAssignment = premiumAssignmentRepository.existsActiveByStudent(student);
+                            if (hasActiveAssignment) {
+                                System.out.println("=== DEBUG: Étudiant " + student.getEmail() + " a déjà une assignation active, exclu ===");
+                            }
+                            return !hasActiveAssignment;
+                        } catch (Exception e) {
+                            System.out.println("=== DEBUG: Erreur lors de la vérification de l'assignation pour l'étudiant " + student.getEmail() + ": " + e.getMessage() + " ===");
+                            // En cas d'erreur, inclure l'étudiant pour ne pas le perdre
+                            return true;
+                        }
+                    })
+                    .map(student -> {
+                        try {
+                            Map<String, Object> studentMap = new HashMap<>();
+                            studentMap.put("id", student.getId());
+                            studentMap.put("firstName", student.getFirstName() != null ? student.getFirstName() : "");
+                            studentMap.put("lastName", student.getLastName() != null ? student.getLastName() : "");
+                            studentMap.put("email", student.getEmail() != null ? student.getEmail() : "");
+                            studentMap.put("premiumActive", student.getPremiumActive() != null ? student.getPremiumActive() : false);
+                            studentMap.put("createdAt", student.getCreatedAt() != null ? student.getCreatedAt().toString() : null);
+                            studentMap.put("updatedAt", student.getUpdatedAt() != null ? student.getUpdatedAt().toString() : null);
+                            System.out.println("=== DEBUG: Étudiant ajouté: " + student.getEmail() + " (ID: " + student.getId() + ", Premium: " + student.getPremiumActive() + ") ===");
+                            return studentMap;
+                        } catch (Exception e) {
+                            System.out.println("=== DEBUG: Erreur lors de la création du map pour l'étudiant " + (student != null ? student.getEmail() : "null") + ": " + e.getMessage() + " ===");
+                            return null;
+                        }
+                    })
+                    .filter(map -> map != null)
+                    .toList();
+            
+            System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants disponibles pour assignation ===");
+            return result;
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur dans getPremiumStudents(): " + e.getMessage() + " ===");
+            e.printStackTrace();
+            // Retourner une liste vide plutôt que de lever une exception
+            return List.of();
+        }
     }
 }

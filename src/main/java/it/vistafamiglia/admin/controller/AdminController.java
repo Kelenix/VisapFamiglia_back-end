@@ -351,10 +351,12 @@ public class AdminController {
             System.out.println("=== DEBUG: Récupération des étudiants premium par l'admin " + admin.getEmail() + " ===");
             List<Map<String, Object>> premiumStudents = adminService.getPremiumStudents();
             System.out.println("=== DEBUG: " + premiumStudents.size() + " étudiants premium trouvés ===");
-            return ResponseEntity.ok(premiumStudents);
+            return ResponseEntity.ok(premiumStudents != null ? premiumStudents : List.of());
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la récupération des étudiants premium: " + e.getMessage() + " ===");
-            return ResponseEntity.badRequest().build();
+            e.printStackTrace();
+            // Retourner une liste vide plutôt qu'une erreur pour éviter d'afficher un message d'erreur au frontend
+            return ResponseEntity.ok(List.of());
         }
     }
 

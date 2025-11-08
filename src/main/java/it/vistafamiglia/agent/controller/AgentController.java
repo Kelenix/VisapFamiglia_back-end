@@ -89,22 +89,22 @@ public class AgentController {
     }
 
     @PostMapping("/dossiers/{dossierId}/review")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Mettre en révision", description = "Met un dossier en révision par l'agent")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
+    @Operation(summary = "Mettre en révision", description = "Met un dossier en révision par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
     public ResponseEntity<VisaDossier> reviewDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
         return ResponseEntity.ok(agentService.reviewDossier(dossierId, agent));
     }
 
     @PostMapping("/dossiers/{dossierId}/approve")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Approuver un dossier", description = "Approuve un dossier par l'agent")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
+    @Operation(summary = "Approuver un dossier", description = "Approuve un dossier par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
     public ResponseEntity<VisaDossier> approveDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
         return ResponseEntity.ok(agentService.approveDossier(dossierId, agent));
     }
 
     @PostMapping("/dossiers/{dossierId}/reject")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier avec une raison par l'agent")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
+    @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier avec une raison par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
     public ResponseEntity<VisaDossier> rejectDossier(
             @PathVariable Long dossierId, 
             @RequestBody Map<String, String> request,
@@ -130,8 +130,8 @@ public class AgentController {
     }
 
     @GetMapping("/dossiers/{dossierId}")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Obtenir les détails d'un dossier", description = "Retourne les détails d'un dossier assigné à l'agent ou disponible pour assignation")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
+    @Operation(summary = "Obtenir les détails d'un dossier", description = "Retourne les détails d'un dossier assigné à l'agent ou disponible pour assignation. Les administrateurs peuvent accéder à tous les dossiers.")
     public ResponseEntity<?> getDossierDetails(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
         System.out.println("=== DEBUG: Contrôleur - Récupération des détails du dossier " + dossierId + " par l'agent " + agent.getEmail());
         try {

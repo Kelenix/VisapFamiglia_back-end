@@ -168,20 +168,35 @@ public class AuthController {
      * - Authentifie l'utilisateur via Spring Security
      * - Génère un token JWT pour les requêtes suivantes
      * - Gère les erreurs d'authentification
+     * - REFUSE la connexion des agents (ils doivent utiliser /login/agent)
      *
      * @param req Contient l'email et le mot de passe de connexion
      * @return Token JWT pour l'authentification des requêtes suivantes
-     * @throws BadCredentialsException si les identifiants sont incorrects
+     * @throws BadCredentialsException si les identifiants sont incorrects ou si c'est un agent
      */
     @PostMapping("/login")
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req) {
         try {
+            // Vérifier d'abord si l'utilisateur existe et est un agent
+            User user = userRepository.findByEmail(req.getEmail()).orElse(null);
+            if (user != null && user.getRoles().contains(RoleName.ROLE_AGENT)) {
+                throw new BadCredentialsException("Les agents doivent utiliser l'endpoint /login/agent avec leur code d'accès");
+            }
+            
             Authentication auth = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
-            User user = (User) auth.getPrincipal();
+            user = (User) auth.getPrincipal();
+            
+            // Double vérification : si c'est un agent, refuser
+            if (user.getRoles().contains(RoleName.ROLE_AGENT)) {
+                throw new BadCredentialsException("Les agents doivent utiliser l'endpoint /login/agent avec leur code d'accès");
+            }
+            
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
             return ResponseEntity.ok(new JwtResponse(token));
+        } catch (BadCredentialsException e) {
+            throw e;
         } catch (Exception e) {
             throw new BadCredentialsException("Informations d'identification non valides");
         }
@@ -227,6 +242,24 @@ public class AuthController {
         } catch (Exception e) {
             throw new BadCredentialsException("Informations d'identification non valides");
         }
+    }
+
+    /**
+     * VÉRIFICATION EMAIL AGENT - Vérifie si un email appartient à un agent
+     *
+     * Cet endpoint public permet de vérifier si un email correspond à un compte agent.
+     * Il est utilisé par le frontend pour afficher dynamiquement le champ de code d'accès.
+     *
+     * @param email L'adresse email à vérifier
+     * @return Map contenant isAgent: true si l'email appartient à un agent, false sinon
+     */
+    @GetMapping("/check-agent-email")
+    @Operation(summary = "Vérifier si un email appartient à un agent", description = "Endpoint public pour vérifier si un email correspond à un compte agent")
+    public ResponseEntity<Map<String, Boolean>> checkAgentEmail(@RequestParam String email) {
+        boolean isAgent = userRepository.findByEmail(email)
+                .map(user -> user.getRoles().contains(RoleName.ROLE_AGENT))
+                .orElse(false);
+        return ResponseEntity.ok(Map.of("isAgent", isAgent));
     }
 
     /**

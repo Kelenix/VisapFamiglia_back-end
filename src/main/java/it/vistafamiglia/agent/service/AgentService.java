@@ -6,6 +6,7 @@ import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
 import it.vistafamiglia.notification.repository.PremiumAssignmentRepository;
 import it.vistafamiglia.notification.service.NotificationService;
+import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.Hibernate;
@@ -185,18 +186,22 @@ public class AgentService {
 
     /**
      * Met un dossier en révision
+     * Permet aux agents assignés et aux administrateurs de mettre un dossier en révision
      */
     @Transactional
     public VisaDossier reviewDossier(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Tentative de mise en révision du dossier " + dossierId + " par l'agent " + agent.getEmail());
+        System.out.println("=== DEBUG: Tentative de mise en révision du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
         System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
         
-        // Vérifier que le dossier est assigné à cet agent
-        if (dossier.getAssignedAgent() == null || !dossier.getAssignedAgent().getId().equals(agent.getId())) {
+        // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
+        boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
+        boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
+        
+        if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
         
@@ -236,18 +241,22 @@ public class AgentService {
 
     /**
      * Approuve un dossier
+     * Permet aux agents assignés et aux administrateurs d'approuver un dossier
      */
     @Transactional
     public VisaDossier approveDossier(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Tentative d'approbation du dossier " + dossierId + " par l'agent " + agent.getEmail());
+        System.out.println("=== DEBUG: Tentative d'approbation du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
         System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
         
-        // Vérifier que le dossier est assigné à cet agent
-        if (dossier.getAssignedAgent() == null || !dossier.getAssignedAgent().getId().equals(agent.getId())) {
+        // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
+        boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
+        boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
+        
+        if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
         
@@ -294,18 +303,22 @@ public class AgentService {
 
     /**
      * Rejette un dossier avec une raison
+     * Permet aux agents assignés et aux administrateurs de rejeter un dossier
      */
     @Transactional
     public VisaDossier rejectDossier(Long dossierId, String reason, User agent) {
-        System.out.println("=== DEBUG: Tentative de rejet du dossier " + dossierId + " par l'agent " + agent.getEmail() + " avec raison: " + reason);
+        System.out.println("=== DEBUG: Tentative de rejet du dossier " + dossierId + " par l'utilisateur " + agent.getEmail() + " avec raison: " + reason);
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
         System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
         
-        // Vérifier que le dossier est assigné à cet agent
-        if (dossier.getAssignedAgent() == null || !dossier.getAssignedAgent().getId().equals(agent.getId())) {
+        // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
+        boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
+        boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
+        
+        if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
         
@@ -347,10 +360,11 @@ public class AgentService {
     /**
      * Récupère les détails d'un dossier
      * L'agent ne peut accéder qu'aux dossiers des étudiants qui lui sont assignés par l'admin via PremiumAssignment
+     * L'administrateur peut accéder à tous les dossiers, même ceux assignés à un agent
      */
     @Transactional(readOnly = true)
     public VisaDossier getDossierDetails(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Récupération des détails du dossier " + dossierId + " par l'agent " + agent.getEmail());
+        System.out.println("=== DEBUG: Récupération des détails du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
@@ -362,7 +376,14 @@ public class AgentService {
 
         System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + ", Propriétaire: " + dossier.getOwner().getEmail() + " ===");
 
-        // Vérifier que le propriétaire du dossier est un étudiant assigné à cet agent via PremiumAssignment
+        // Si l'utilisateur est un administrateur, autoriser l'accès à tous les dossiers
+        boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
+        if (isAdmin) {
+            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier " + dossierId + " (administrateur) ===");
+            return dossier;
+        }
+
+        // Pour les agents, vérifier que le propriétaire du dossier est un étudiant assigné à cet agent via PremiumAssignment
         User dossierOwner = dossier.getOwner();
         List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
         
