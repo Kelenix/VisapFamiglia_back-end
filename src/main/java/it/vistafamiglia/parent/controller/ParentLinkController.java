@@ -2,6 +2,7 @@ package it.vistafamiglia.parent.controller;
 
 import it.vistafamiglia.parent.dto.CreateParentLinkRequest;
 import it.vistafamiglia.parent.dto.ParentLinkDto;
+import it.vistafamiglia.parent.dto.ParentLinkEnrichedDto;
 import it.vistafamiglia.parent.entity.ParentLink;
 import it.vistafamiglia.parent.service.ParentLinkService;
 import it.vistafamiglia.user.dto.UserDto;
@@ -17,7 +18,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import it.vistafamiglia.parent.repository.ParentLinkRepository;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -59,6 +62,7 @@ public class ParentLinkController {
     private final ParentLinkService parentLinkService;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final ParentLinkRepository parentLinkRepository;
 
     /**
      * Crée un nouveau lien de parenté pour l'utilisateur parent connecté.
@@ -105,6 +109,49 @@ public class ParentLinkController {
     }
 
     /**
+     * Crée un lien parent-enfant en utilisant l'email de l'enfant.
+     */
+    @PostMapping("/by-email")
+    @PreAuthorize("hasRole('ROLE_PARENT')")
+    @Operation(summary = "Créer un lien parent-enfant par email", description = "Crée un lien de parenté en utilisant l'email de l'enfant")
+    public ResponseEntity<?> createByEmail(@AuthenticationPrincipal User parent, @RequestBody Map<String, String> request) {
+        System.out.println("=== DEBUG: Endpoint /by-email appelé ===");
+        System.out.println("=== DEBUG: Parent: " + (parent != null ? parent.getEmail() : "null") + " ===");
+        System.out.println("=== DEBUG: Request body: " + request + " ===");
+        try {
+            String childEmail = request.get("childEmail");
+            if (childEmail == null || childEmail.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "L'email de l'enfant est requis"));
+            }
+
+            User child = userRepository.findByEmail(childEmail.trim())
+                .orElseThrow(() -> new RuntimeException("Aucun étudiant trouvé avec l'email: " + childEmail));
+
+            // Vérifier que l'utilisateur a le rôle ETUDIANT
+            if (!child.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "L'utilisateur avec l'email " + childEmail + " n'est pas un étudiant"));
+            }
+
+            // Vérifier qu'un lien n'existe pas déjà
+            if (parentLinkRepository.existsByParentAndChildAndStatus(parent, child, it.vistafamiglia.parent.entity.VerificationStatus.PENDING) ||
+                parentLinkRepository.existsByParentAndChildAndStatus(parent, child, it.vistafamiglia.parent.entity.VerificationStatus.VERIFIED)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Un lien existe déjà avec cet enfant"));
+            }
+
+            ParentLink link = parentLinkService.create(parent, child.getId());
+            System.out.println("=== DEBUG: Lien créé avec succès - ID: " + link.getId() + ", Parent: " + parent.getEmail() + ", Enfant: " + child.getEmail() + " ===");
+            return ResponseEntity.ok(toDto(link));
+        } catch (RuntimeException e) {
+            System.out.println("=== DEBUG: Erreur lors de la création du lien: " + e.getMessage() + " ===");
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur inattendue: " + e.getMessage() + " ===");
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("error", "Erreur lors de la création du lien"));
+        }
+    }
+
+    /**
      * Récupère tous les liens de parenté où l'utilisateur connecté est le parent.
      *
      * <p>Cet endpoint permet aux utilisateurs avec le rôle PARENT de consulter
@@ -139,9 +186,9 @@ public class ParentLinkController {
      */
     @GetMapping("/parent/parent")
     @PreAuthorize("hasRole('ROLE_PARENT')")
-    @Operation(summary = "Lister mes liens en tant que parent", description = "Retourne tous les liens où je suis le parent")
-    public List<ParentLinkDto> myAsParent(@AuthenticationPrincipal User parent) {
-        return parentLinkService.listForParent(parent).stream().map(this::toDto).toList();
+    @Operation(summary = "Lister mes liens en tant que parent", description = "Retourne tous les liens où je suis le parent avec les informations de l'enfant")
+    public List<ParentLinkEnrichedDto> myAsParent(@AuthenticationPrincipal User parent) {
+        return parentLinkService.listForParent(parent).stream().map(this::toEnrichedDto).toList();
     }
 
     /**
@@ -278,8 +325,14 @@ public class ParentLinkController {
     @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
     @Operation(summary = "Vérifier un lien de parenté", description = "Approuve ou rejette un lien (AGENT/ADMIN)")
     public ResponseEntity<ParentLinkDto> verify(@PathVariable Long id, @RequestParam boolean approve) {
-        var link = parentLinkService.verify(id, approve);
-        return ResponseEntity.ok(toDto(link));
+        // Vérifier le lien (modifie le statut)
+        parentLinkService.verify(id, approve);
+        
+        // Recharger le lien avec ses relations dans une nouvelle transaction pour éviter les problèmes de lazy loading
+        var linkWithRelations = parentLinkRepository.findByIdWithRelations(id)
+            .orElseThrow(() -> new RuntimeException("Lien de parenté non trouvé après vérification"));
+        
+        return ResponseEntity.ok(toDto(linkWithRelations));
     }
 
     /**
@@ -311,6 +364,33 @@ public class ParentLinkController {
      * @return Le DTO ParentLinkDto correspondant avec les informations publiques
      */
     private ParentLinkDto toDto(ParentLink link) {
-        return new ParentLinkDto(link.getId(), link.getParent().getId(), link.getChild().getId(), link.getStatus(), link.getVerifiedAt());
+        // Les relations sont déjà chargées via findByIdWithRelations dans verify()
+        Long parentId = link.getParent() != null ? link.getParent().getId() : null;
+        Long childId = link.getChild() != null ? link.getChild().getId() : null;
+        return new ParentLinkDto(link.getId(), parentId, childId, link.getStatus(), link.getVerifiedAt());
+    }
+
+    /**
+     * Convertit une entité ParentLink en DTO enrichi avec les informations de l'enfant.
+     * Utilisé pour l'interface parent afin d'afficher les noms des enfants.
+     *
+     * @param link L'entité ParentLink à convertir
+     * @return Le DTO ParentLinkEnrichedDto avec les informations de l'enfant
+     */
+    private ParentLinkEnrichedDto toEnrichedDto(ParentLink link) {
+        User child = link.getChild();
+        return new ParentLinkEnrichedDto(
+            link.getId(),
+            link.getParent().getId(),
+            child.getId(),
+            new ParentLinkEnrichedDto.ChildInfo(
+                child.getId(),
+                child.getFirstName() != null ? child.getFirstName() : "",
+                child.getLastName() != null ? child.getLastName() : "",
+                child.getEmail() != null ? child.getEmail() : ""
+            ),
+            link.getStatus(),
+            link.getVerifiedAt()
+        );
     }
 }

@@ -6,6 +6,8 @@ import it.vistafamiglia.parent.service.ParentProfileService;
 import it.vistafamiglia.parent.entity.ParentProfile;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.dto.UserDto;
@@ -43,6 +45,7 @@ public class ParentDashboardController {
     private final ParentProfileService parentProfileService;
     private final ParentLinkService parentLinkService;
     private final VisaDossierRepository visaDossierRepository;
+    private final NotificationRepository notificationRepository;
     private final UserMapper userMapper;
 
     /**
@@ -64,8 +67,30 @@ public class ParentDashboardController {
         ParentProfile profile = profileOpt.get();
         UserDto userDto = userMapper.toDto(user);
         
-        // Récupérer les enfants liés
-        List<ParentLink> links = parentLinkService.listForParent(user);
+        // Récupérer tous les liens pour calculer les statistiques
+        List<ParentLink> allLinks = parentLinkService.listForParent(user);
+        List<ParentLink> verifiedLinks = parentLinkService.listVerifiedForParent(user);
+        List<ParentLink> pendingLinks = allLinks.stream()
+            .filter(link -> link.getStatus() == it.vistafamiglia.parent.entity.VerificationStatus.PENDING)
+            .collect(Collectors.toList());
+        
+        // Calculer le nombre total de dossiers de tous les enfants vérifiés
+        int totalDossiers = verifiedLinks.stream()
+            .mapToInt(link -> {
+                User child = link.getChild();
+                if (child == null) {
+                    return 0;
+                }
+                return visaDossierRepository.findByOwner(child).size();
+            })
+            .sum();
+        
+        // Logs pour déboguer
+        System.out.println("=== DEBUG Dashboard Statistics ===");
+        System.out.println("Total links: " + allLinks.size());
+        System.out.println("Verified links: " + verifiedLinks.size());
+        System.out.println("Pending links: " + pendingLinks.size());
+        System.out.println("Total dossiers: " + totalDossiers);
         
         // Construire la réponse
         Map<String, Object> response = new java.util.HashMap<>();
@@ -78,7 +103,19 @@ public class ParentDashboardController {
         parentInfo.put("phone", profile.getPhone() != null ? profile.getPhone() : "");
         response.put("parentInfo", parentInfo);
         
-        List<Map<String, Object>> children = links.stream().map(link -> {
+        // Statistiques
+        Map<String, Object> statistics = new java.util.HashMap<>();
+        statistics.put("totalChildren", allLinks.size());
+        statistics.put("verifiedLinks", verifiedLinks.size());
+        statistics.put("pendingLinks", pendingLinks.size());
+        statistics.put("totalDossiers", totalDossiers);
+        statistics.put("activeDossiers", totalDossiers); // Pour l'instant, tous les dossiers sont considérés actifs
+        response.put("statistics", statistics);
+        
+        System.out.println("Statistics map: " + statistics);
+        
+        // Enfants vérifiés avec leurs dossiers
+        List<Map<String, Object>> children = verifiedLinks.stream().map(link -> {
             User child = link.getChild();
             List<VisaDossier> dossiers = visaDossierRepository.findByOwner(child);
             
@@ -104,7 +141,20 @@ public class ParentDashboardController {
         }).collect(Collectors.toList());
         
         response.put("children", children);
-        response.put("notifications", List.of()); // TODO: Implémenter les notifications
+        
+        // Récupérer les notifications du parent
+        List<Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user);
+        List<Map<String, Object>> notificationsList = notifications.stream().map(notification -> {
+            Map<String, Object> notificationMap = new java.util.HashMap<>();
+            notificationMap.put("id", notification.getId());
+            notificationMap.put("title", notification.getTitle());
+            notificationMap.put("message", notification.getMessage());
+            notificationMap.put("type", notification.getType().name());
+            notificationMap.put("isRead", notification.getIsRead());
+            notificationMap.put("createdAt", notification.getCreatedAt().toString());
+            return notificationMap;
+        }).collect(Collectors.toList());
+        response.put("notifications", notificationsList);
         
         return ResponseEntity.ok(response);
     }
@@ -117,9 +167,9 @@ public class ParentDashboardController {
      */
     @GetMapping("/children")
     @PreAuthorize("hasRole('ROLE_PARENT')")
-    @Operation(summary = "Récupérer les enfants liés", description = "Récupère tous les enfants liés au parent")
+    @Operation(summary = "Récupérer les enfants liés", description = "Récupère uniquement les enfants VERIFIED liés au parent")
     public ResponseEntity<List<Map<String, Object>>> getChildren(@AuthenticationPrincipal User user) {
-        List<ParentLink> links = parentLinkService.listForParent(user);
+        List<ParentLink> links = parentLinkService.listVerifiedForParent(user);
         
         List<Map<String, Object>> children = links.stream().map(link -> {
             User child = link.getChild();
@@ -163,8 +213,8 @@ public class ParentDashboardController {
             @AuthenticationPrincipal User user,
             @PathVariable Long childId) {
         
-        // Vérifier que l'enfant est lié au parent
-        List<ParentLink> links = parentLinkService.listForParent(user);
+        // Vérifier que l'enfant est lié au parent avec statut VERIFIED
+        List<ParentLink> links = parentLinkService.listVerifiedForParent(user);
         boolean isLinked = links.stream()
             .anyMatch(link -> link.getChild().getId().equals(childId));
         

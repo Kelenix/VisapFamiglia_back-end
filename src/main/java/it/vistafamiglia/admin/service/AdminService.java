@@ -17,6 +17,9 @@ import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.user.service.UserService;
+import it.vistafamiglia.parent.entity.ParentLink;
+import it.vistafamiglia.parent.service.ParentLinkService;
+import it.vistafamiglia.parent.dto.ParentLinkAdminDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,6 +45,7 @@ public class AdminService {
     private final PremiumAssignmentRepository premiumAssignmentRepository;
     private final ConversationRepository conversationRepository;
     private final UserService userService;
+    private final ParentLinkService parentLinkService;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getGlobalStatistics() {
@@ -526,6 +530,70 @@ public class AdminService {
             System.out.println("=== DEBUG: Erreur dans getPremiumStudents(): " + e.getMessage() + " ===");
             e.printStackTrace();
             // Retourner une liste vide plutôt que de lever une exception
+            return List.of();
+        }
+    }
+
+    /**
+     * Récupère toutes les relations Parent-Enfant avec les informations complètes pour l'administration.
+     */
+    @Transactional(readOnly = true)
+    public List<ParentLinkAdminDto> getAllParentLinksForAdmin() {
+        try {
+            System.out.println("=== DEBUG: AdminService.getAllParentLinksForAdmin() - Début ===");
+            List<ParentLink> links = parentLinkService.getAll();
+            System.out.println("=== DEBUG: Nombre de liens trouvés: " + links.size() + " ===");
+            
+            if (links.isEmpty()) {
+                System.out.println("=== DEBUG: Aucun lien Parent-Enfant trouvé en base de données ===");
+                return List.of();
+            }
+            
+            List<ParentLinkAdminDto> result = links.stream().map(link -> {
+                try {
+                    // Initialiser les relations lazy pour éviter les erreurs
+                    User parent = link.getParent();
+                    User child = link.getChild();
+                    
+                    // Forcer l'initialisation des propriétés
+                    if (parent != null) {
+                        System.out.println("=== DEBUG: Parent - ID: " + parent.getId() + ", Email: " + parent.getEmail() + " ===");
+                    }
+                    if (child != null) {
+                        System.out.println("=== DEBUG: Child - ID: " + child.getId() + ", Email: " + child.getEmail() + " ===");
+                    }
+                    
+                    return new ParentLinkAdminDto(
+                        link.getId(),
+                        new ParentLinkAdminDto.ParentInfo(
+                            parent != null ? parent.getId() : null,
+                            parent != null && parent.getFirstName() != null ? parent.getFirstName() : "",
+                            parent != null && parent.getLastName() != null ? parent.getLastName() : "",
+                            parent != null && parent.getEmail() != null ? parent.getEmail() : ""
+                        ),
+                        new ParentLinkAdminDto.ChildInfo(
+                            child != null ? child.getId() : null,
+                            child != null && child.getFirstName() != null ? child.getFirstName() : "",
+                            child != null && child.getLastName() != null ? child.getLastName() : "",
+                            child != null && child.getEmail() != null ? child.getEmail() : ""
+                        ),
+                        link.getStatus(),
+                        link.getVerifiedAt()
+                    );
+                } catch (Exception e) {
+                    System.out.println("=== DEBUG: Erreur lors du mapping d'un lien (ID: " + link.getId() + "): " + e.getMessage() + " ===");
+                    e.printStackTrace();
+                    return null;
+                }
+            })
+            .filter(dto -> dto != null)
+            .toList();
+            
+            System.out.println("=== DEBUG: Nombre de DTOs créés: " + result.size() + " ===");
+            return result;
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Erreur dans getAllParentLinksForAdmin(): " + e.getMessage() + " ===");
+            e.printStackTrace();
             return List.of();
         }
     }

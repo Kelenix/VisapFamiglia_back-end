@@ -5,6 +5,7 @@ import it.vistafamiglia.parent.entity.ParentLink;
 import it.vistafamiglia.parent.entity.VerificationStatus;
 import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -65,6 +66,34 @@ public interface ParentLinkRepository extends JpaRepository<ParentLink, Long>{
      * @return Liste de tous les liens de parenté où l'utilisateur est le parent
      */
     List<ParentLink> findByParent(User parent);
+
+    /**
+     * Recherche tous les liens de parenté où l'utilisateur spécifié est le parent
+     * avec les relations parent et child chargées (fetch join).
+     */
+    @Query("SELECT pl FROM ParentLink pl LEFT JOIN FETCH pl.parent LEFT JOIN FETCH pl.child WHERE pl.parent = ?1")
+    List<ParentLink> findByParentWithRelations(User parent);
+
+    /**
+     * Recherche tous les liens de parenté où l'utilisateur spécifié est le parent
+     * et où le statut correspond au statut donné.
+     *
+     * @param parent L'utilisateur parent pour lequel rechercher les liens
+     * @param status Le statut de vérification à filtrer
+     * @return Liste des liens de parenté correspondant aux critères
+     */
+    List<ParentLink> findByParentAndStatus(User parent, VerificationStatus status);
+
+    /**
+     * Recherche tous les liens de parenté où l'utilisateur spécifié est le parent
+     * et où le statut correspond au statut donné, avec les relations chargées (fetch join).
+     *
+     * @param parent L'utilisateur parent pour lequel rechercher les liens
+     * @param status Le statut de vérification à filtrer
+     * @return Liste des liens de parenté correspondant aux critères avec relations chargées
+     */
+    @Query("SELECT pl FROM ParentLink pl LEFT JOIN FETCH pl.parent LEFT JOIN FETCH pl.child WHERE pl.parent = ?1 AND pl.status = ?2")
+    List<ParentLink> findByParentAndStatusWithRelations(User parent, VerificationStatus status);
 
     /**
      * Recherche tous les liens de parenté où l'utilisateur spécifié est l'enfant.
@@ -156,4 +185,18 @@ public interface ParentLinkRepository extends JpaRepository<ParentLink, Long>{
      * @return {@code true} si un lien existe avec les critères spécifiés, {@code false} sinon
      */
     boolean existsByParentAndChildAndStatus(User parent, User child, VerificationStatus status);
+
+    /**
+     * Récupère tous les liens de parenté avec les relations parent et child chargées (fetch join).
+     * Cette méthode évite les problèmes de lazy loading.
+     */
+    @Query("SELECT pl FROM ParentLink pl LEFT JOIN FETCH pl.parent LEFT JOIN FETCH pl.child")
+    List<ParentLink> findAllWithRelations();
+    
+    /**
+     * Récupère un lien de parenté par ID avec les relations parent et child chargées (fetch join).
+     * Cette méthode évite les problèmes de lazy loading.
+     */
+    @Query("SELECT DISTINCT pl FROM ParentLink pl LEFT JOIN FETCH pl.parent LEFT JOIN FETCH pl.child WHERE pl.id = :id")
+    java.util.Optional<ParentLink> findByIdWithRelations(@org.springframework.data.repository.query.Param("id") Long id);
 }

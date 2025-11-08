@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -366,14 +367,66 @@ public class AdminController {
     @GetMapping("/premium-assignments")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Lister les assignations premium", description = "Récupère toutes les assignations premium actives")
-    public ResponseEntity<List<PremiumAssignment>> getPremiumAssignments(@AuthenticationPrincipal User admin) {
+    public ResponseEntity<List<Map<String, Object>>> getPremiumAssignments(@AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Récupération des assignations premium par l'admin " + admin.getEmail() + " ===");
-            List<PremiumAssignment> assignments = notificationService.getAgentAssignments(admin.getId());
-            System.out.println("=== DEBUG: " + assignments.size() + " assignations trouvées ===");
-            return ResponseEntity.ok(assignments);
+            System.out.println("=== DEBUG: Récupération de toutes les assignations premium par l'admin " + admin.getEmail() + " ===");
+            List<PremiumAssignment> assignments = notificationService.getAllActiveAssignments();
+            System.out.println("=== DEBUG: " + assignments.size() + " assignations actives trouvées ===");
+            
+            // Utiliser un Set pour garantir l'unicité basée sur l'ID avant la conversion
+            java.util.Set<Long> seenIds = new java.util.HashSet<>();
+            
+            // Convertir les entités en Maps pour éviter les problèmes de sérialisation JSON
+            List<Map<String, Object>> assignmentsList = assignments.stream()
+                .filter(assignment -> {
+                    // Filtrer les doublons basés sur l'ID
+                    Long id = assignment.getId();
+                    if (seenIds.contains(id)) {
+                        System.out.println("=== DEBUG: Doublon détecté et ignoré - ID: " + id + " ===");
+                        return false;
+                    }
+                    seenIds.add(id);
+                    return true;
+                })
+                .map(assignment -> {
+                Map<String, Object> assignmentMap = new java.util.HashMap<>();
+                assignmentMap.put("id", assignment.getId());
+                assignmentMap.put("status", assignment.getStatus().name());
+                assignmentMap.put("assignmentReason", assignment.getAssignmentReason() != null ? assignment.getAssignmentReason() : "");
+                assignmentMap.put("adminNotes", assignment.getAdminNotes() != null ? assignment.getAdminNotes() : "");
+                assignmentMap.put("createdAt", assignment.getCreatedAt() != null ? assignment.getCreatedAt().toString() : null);
+                assignmentMap.put("updatedAt", assignment.getUpdatedAt() != null ? assignment.getUpdatedAt().toString() : null);
+                assignmentMap.put("endedAt", assignment.getEndedAt() != null ? assignment.getEndedAt().toString() : null);
+                
+                // Informations de l'étudiant
+                if (assignment.getStudent() != null) {
+                    Map<String, Object> studentMap = new java.util.HashMap<>();
+                    studentMap.put("id", assignment.getStudent().getId());
+                    studentMap.put("firstName", assignment.getStudent().getFirstName() != null ? assignment.getStudent().getFirstName() : "");
+                    studentMap.put("lastName", assignment.getStudent().getLastName() != null ? assignment.getStudent().getLastName() : "");
+                    studentMap.put("email", assignment.getStudent().getEmail() != null ? assignment.getStudent().getEmail() : "");
+                    assignmentMap.put("student", studentMap);
+                }
+                
+                // Informations de l'agent
+                if (assignment.getAgent() != null) {
+                    Map<String, Object> agentMap = new java.util.HashMap<>();
+                    agentMap.put("id", assignment.getAgent().getId());
+                    agentMap.put("firstName", assignment.getAgent().getFirstName() != null ? assignment.getAgent().getFirstName() : "");
+                    agentMap.put("lastName", assignment.getAgent().getLastName() != null ? assignment.getAgent().getLastName() : "");
+                    agentMap.put("email", assignment.getAgent().getEmail() != null ? assignment.getAgent().getEmail() : "");
+                    assignmentMap.put("agent", agentMap);
+                }
+                
+                return assignmentMap;
+                })
+                .collect(Collectors.toList());
+            
+            System.out.println("=== DEBUG: " + assignmentsList.size() + " assignations uniques retournées ===");
+            return ResponseEntity.ok(assignmentsList);
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la récupération des assignations: " + e.getMessage() + " ===");
+            e.printStackTrace();
             return ResponseEntity.badRequest().build();
         }
     }
@@ -394,21 +447,50 @@ public class AdminController {
             String reason = request.getOrDefault("reason", "Assignation terminée par l'administrateur");
             PremiumAssignment assignment = notificationService.endAssignment(assignmentId, reason);
             
-            Map<String, Object> response = Map.of(
-                "message", "Assignation terminée avec succès",
-                "assignment", assignment,
-                "success", true
-            );
+            // Convertir l'entité en Map pour éviter les problèmes de sérialisation JSON
+            Map<String, Object> assignmentMap = new java.util.HashMap<>();
+            assignmentMap.put("id", assignment.getId());
+            assignmentMap.put("status", assignment.getStatus().name());
+            assignmentMap.put("assignmentReason", assignment.getAssignmentReason() != null ? assignment.getAssignmentReason() : "");
+            assignmentMap.put("adminNotes", assignment.getAdminNotes() != null ? assignment.getAdminNotes() : "");
+            assignmentMap.put("createdAt", assignment.getCreatedAt() != null ? assignment.getCreatedAt().toString() : null);
+            assignmentMap.put("updatedAt", assignment.getUpdatedAt() != null ? assignment.getUpdatedAt().toString() : null);
+            assignmentMap.put("endedAt", assignment.getEndedAt() != null ? assignment.getEndedAt().toString() : null);
+            
+            // Informations de l'étudiant
+            if (assignment.getStudent() != null) {
+                Map<String, Object> studentMap = new java.util.HashMap<>();
+                studentMap.put("id", assignment.getStudent().getId());
+                studentMap.put("firstName", assignment.getStudent().getFirstName() != null ? assignment.getStudent().getFirstName() : "");
+                studentMap.put("lastName", assignment.getStudent().getLastName() != null ? assignment.getStudent().getLastName() : "");
+                studentMap.put("email", assignment.getStudent().getEmail() != null ? assignment.getStudent().getEmail() : "");
+                assignmentMap.put("student", studentMap);
+            }
+            
+            // Informations de l'agent
+            if (assignment.getAgent() != null) {
+                Map<String, Object> agentMap = new java.util.HashMap<>();
+                agentMap.put("id", assignment.getAgent().getId());
+                agentMap.put("firstName", assignment.getAgent().getFirstName() != null ? assignment.getAgent().getFirstName() : "");
+                agentMap.put("lastName", assignment.getAgent().getLastName() != null ? assignment.getAgent().getLastName() : "");
+                agentMap.put("email", assignment.getAgent().getEmail() != null ? assignment.getAgent().getEmail() : "");
+                assignmentMap.put("agent", agentMap);
+            }
+            
+            Map<String, Object> response = new java.util.HashMap<>();
+            response.put("message", "Assignation terminée avec succès");
+            response.put("assignment", assignmentMap);
+            response.put("success", true);
             
             System.out.println("=== DEBUG: Assignation " + assignmentId + " terminée avec succès ===");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             System.out.println("=== DEBUG: Erreur lors de la fin d'assignation: " + e.getMessage() + " ===");
-            Map<String, Object> errorResponse = Map.of(
-                "error", "Erreur lors de la fin d'assignation",
-                "message", e.getMessage(),
-                "success", false
-            );
+            e.printStackTrace();
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur lors de la fin d'assignation");
+            errorResponse.put("message", e.getMessage());
+            errorResponse.put("success", false);
             return ResponseEntity.badRequest().body(errorResponse);
         }
     }
@@ -446,6 +528,20 @@ public class AdminController {
                 "success", false
             );
             return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Liste toutes les relations Parent-Enfant avec les informations complètes pour l'administration.
+     */
+    @GetMapping("/parent-links")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Lister toutes les relations Parent-Enfant", description = "Retourne toutes les relations avec les informations du parent et de l'enfant")
+    public ResponseEntity<List<it.vistafamiglia.parent.dto.ParentLinkAdminDto>> getAllParentLinks(@AuthenticationPrincipal User admin) {
+        try {
+            return ResponseEntity.ok(adminService.getAllParentLinksForAdmin());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of());
         }
     }
 }

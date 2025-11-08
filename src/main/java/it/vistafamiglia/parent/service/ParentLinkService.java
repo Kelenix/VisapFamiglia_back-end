@@ -1,11 +1,14 @@
 package it.vistafamiglia.parent.service;
 
+import it.vistafamiglia.notification.entity.Notification;
+import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.parent.entity.ParentLink;
 import it.vistafamiglia.parent.entity.VerificationStatus;
 import it.vistafamiglia.parent.repository.ParentLinkRepository;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +47,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ParentLinkService {
 
     /** Repository pour l'accès aux données des liens de parenté */
@@ -51,6 +55,9 @@ public class ParentLinkService {
 
     /** Repository pour l'accès aux données des utilisateurs */
     private final UserRepository userRepository;
+
+    /** Service pour la gestion des notifications */
+    private final NotificationService notificationService;
 
     /**
      * Crée un nouveau lien de parenté entre un parent et un enfant.
@@ -123,9 +130,62 @@ public class ParentLinkService {
     @Transactional
     public ParentLink verify(Long linkId, boolean approve) {
         ParentLink link = parentLinkRepository.findById(linkId).orElseThrow();
+        
+        // Forcer l'initialisation des relations lazy AVANT de modifier le lien
+        // Cela garantit que les relations sont chargées dans la transaction
+        User parent = link.getParent();
+        User child = link.getChild();
+        
+        // Initialiser les propriétés nécessaires pour éviter les problèmes de lazy loading
+        if (parent != null) {
+            parent.getId();
+            parent.getEmail();
+        }
+        if (child != null) {
+            child.getId();
+            child.getFirstName();
+            child.getLastName();
+            child.getEmail();
+        }
+        
         link.setStatus(approve ? VerificationStatus.VERIFIED : VerificationStatus.REJECTED);
         link.setVerifiedAt(OffsetDateTime.now());
-        return parentLinkRepository.save(link);
+        ParentLink savedLink = parentLinkRepository.save(link);
+        
+        // Créer une notification pour le parent
+        if (approve && parent != null && child != null) {
+            try {
+                String childName = child.getFirstName() + " " + child.getLastName();
+                
+                // S'assurer que l'utilisateur parent a un ID valide
+                if (parent.getId() == null) {
+                    log.error("=== DEBUG: L'utilisateur parent n'a pas d'ID ===");
+                } else {
+                    notificationService.createNotification(
+                        parent,
+                        Notification.NotificationType.SYSTEM_ANNOUNCEMENT,
+                        "Lien de parenté vérifié",
+                        "Votre lien avec " + childName + " a été vérifié et approuvé. Vous pouvez maintenant accéder à ses informations.",
+                        "{\"linkId\":" + savedLink.getId() + ",\"childId\":" + child.getId() + "}"
+                    );
+                }
+            } catch (Exception e) {
+                log.error("=== DEBUG: Erreur lors de la création de la notification: {} ===", e.getMessage(), e);
+                // Ne pas bloquer l'approbation si la notification échoue
+            }
+        }
+        
+        // S'assurer que les relations sont bien initialisées avant de retourner
+        // En accédant aux IDs dans la transaction, on force Hibernate à charger les relations
+        if (savedLink.getParent() != null) {
+            savedLink.getParent().getId(); // Force le chargement
+        }
+        if (savedLink.getChild() != null) {
+            savedLink.getChild().getId(); // Force le chargement
+        }
+        
+        // Retourner le lien sauvegardé - les relations sont maintenant initialisées
+        return savedLink;
     }
 
     /**
@@ -148,11 +208,25 @@ public class ParentLinkService {
      * ou d'un filtrage par statut de vérification.</p>
      *
      * @param parent L'utilisateur parent pour lequel récupérer les liens
-     * @return Liste de tous les liens de parenté où l'utilisateur est le parent
+     * @return Liste de tous les liens de parenté où l'utilisateur est le parent avec les relations chargées
      */
     @Transactional(readOnly = true)
     public List<ParentLink> listForParent(User parent) {
-        return parentLinkRepository.findByParent(parent);
+        return parentLinkRepository.findByParentWithRelations(parent);
+    }
+
+    /**
+     * Récupère tous les liens de parenté VERIFIED où l'utilisateur spécifié est le parent.
+     * 
+     * <p>Cette méthode liste uniquement les enfants vérifiés et approuvés pour un parent.
+     * Seuls les liens avec le statut VERIFIED sont retournés.</p>
+     *
+     * @param parent L'utilisateur parent pour lequel récupérer les liens vérifiés
+     * @return Liste des liens de parenté VERIFIED où l'utilisateur est le parent
+     */
+    @Transactional(readOnly = true)
+    public List<ParentLink> listVerifiedForParent(User parent) {
+        return parentLinkRepository.findByParentAndStatusWithRelations(parent, VerificationStatus.VERIFIED);
     }
 
     /**
@@ -185,10 +259,10 @@ public class ParentLinkService {
     /**
      * Récupère tous les liens de parenté.
      *
-     * @return liste de tous les ParentLink
+     * @return liste de tous les ParentLink avec les relations parent et child chargées
      */
     @Transactional(readOnly = true)
     public List<ParentLink> getAll() {
-        return parentLinkRepository.findAll();
+        return parentLinkRepository.findAllWithRelations();
     }
 }
