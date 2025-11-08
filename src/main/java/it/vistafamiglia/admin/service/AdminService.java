@@ -19,9 +19,13 @@ import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.parent.entity.ParentLink;
 import it.vistafamiglia.parent.service.ParentLinkService;
+import it.vistafamiglia.parent.service.ParentProfileService;
+import it.vistafamiglia.parent.repository.ParentLinkRepository;
+import it.vistafamiglia.parent.repository.ParentProfileRepository;
 import it.vistafamiglia.parent.dto.ParentLinkAdminDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +33,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,6 +51,10 @@ public class AdminService {
     private final ConversationRepository conversationRepository;
     private final UserService userService;
     private final ParentLinkService parentLinkService;
+    private final ParentProfileService parentProfileService;
+    private final ParentLinkRepository parentLinkRepository;
+    private final ParentProfileRepository parentProfileRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getGlobalStatistics() {
@@ -596,5 +605,144 @@ public class AdminService {
             e.printStackTrace();
             return List.of();
         }
+    }
+
+    /**
+     * Récupère tous les parents
+     */
+    @Transactional(readOnly = true)
+    public List<User> getAllParents() {
+        try {
+            List<User> parents = userRepository.findByRolesContaining(RoleName.ROLE_PARENT);
+            return parents != null ? parents : List.of();
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des parents", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * Récupère les détails d'un parent
+     */
+    @Transactional(readOnly = true)
+    public User getParentDetails(Long parentId) {
+        User parent = userRepository.findById(parentId)
+                .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un parent
+        if (!parent.getRoles().contains(RoleName.ROLE_PARENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un parent");
+        }
+        
+        return parent;
+    }
+
+    /**
+     * Crée un nouveau parent
+     */
+    @Transactional
+    public User createParent(String email, String password, String firstName, String lastName, String phone) {
+        // Vérifier que l'email n'est pas déjà utilisé
+        if (userRepository.existsByEmail(email)) {
+            throw new RuntimeException("Cet email est déjà utilisé");
+        }
+
+        // Créer l'utilisateur parent
+        User parent = User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(password))
+                .firstName(firstName)
+                .lastName(lastName)
+                .roles(Set.of(RoleName.ROLE_PARENT))
+                .build();
+        
+        parent = userRepository.save(parent);
+
+        // Créer le profil parent
+        String relationship = "Parent"; // Valeur par défaut
+        parentProfileService.createProfile(parent, firstName, lastName, phone, relationship);
+
+        return parent;
+    }
+
+    /**
+     * Met à jour les informations d'un parent
+     */
+    @Transactional
+    public void updateParent(Long parentId, Map<String, String> updateData) {
+        User parent = userRepository.findById(parentId)
+                .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un parent
+        if (!parent.getRoles().contains(RoleName.ROLE_PARENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un parent");
+        }
+        
+        // Mettre à jour les champs fournis
+        if (updateData.containsKey("firstName")) {
+            parent.setFirstName(updateData.get("firstName"));
+        }
+        if (updateData.containsKey("lastName")) {
+            parent.setLastName(updateData.get("lastName"));
+        }
+        if (updateData.containsKey("email")) {
+            // Vérifier que l'email n'est pas déjà utilisé
+            String newEmail = updateData.get("email");
+            if (!newEmail.equals(parent.getEmail())) {
+                if (userRepository.existsByEmail(newEmail)) {
+                    throw new RuntimeException("Cet email est déjà utilisé");
+                }
+                parent.setEmail(newEmail);
+            }
+        }
+        if (updateData.containsKey("password")) {
+            parent.setPasswordHash(passwordEncoder.encode(updateData.get("password")));
+        }
+        
+        // Mettre à jour le timestamp
+        parent.setUpdatedAt(java.time.Instant.now());
+        
+        userRepository.save(parent);
+    }
+
+    /**
+     * Supprime un parent et toutes ses données associées
+     */
+    @Transactional
+    public void deleteParent(Long parentId) {
+        log.info("=== DEBUG: AdminService - Tentative de suppression du parent {} ===", parentId);
+        
+        User parent = userRepository.findById(parentId)
+                .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un parent
+        if (!parent.getRoles().contains(RoleName.ROLE_PARENT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un parent");
+        }
+        
+        // 1. Supprimer tous les liens parent-enfant
+        List<ParentLink> parentLinks = parentLinkRepository.findByParent(parent);
+        log.info("=== DEBUG: Suppression de {} liens parent-enfant pour le parent {} ===", parentLinks.size(), parentId);
+        parentLinkRepository.deleteAll(parentLinks);
+        
+        // 2. Supprimer le profil parent
+        parentProfileRepository.findByUser(parent).ifPresent(profile -> {
+            parentProfileRepository.delete(profile);
+            log.info("=== DEBUG: Profil parent supprimé pour le parent {} ===", parentId);
+        });
+        
+        // 3. Supprimer toutes les notifications liées au parent
+        List<Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(parent);
+        log.info("=== DEBUG: Suppression de {} notifications pour le parent {} ===", notifications.size(), parentId);
+        notificationRepository.deleteAll(notifications);
+        
+        // 4. Supprimer toutes les conversations où le parent est participant
+        List<Conversation> conversations = conversationRepository.findByParticipant(parentId);
+        log.info("=== DEBUG: Suppression de {} conversations pour le parent {} ===", conversations.size(), parentId);
+        conversationRepository.deleteAll(conversations);
+        
+        // 5. Supprimer le parent lui-même
+        userService.deleteUser(parentId);
+        log.info("=== DEBUG: AdminService - Parent {} supprimé avec succès ===", parentId);
     }
 }

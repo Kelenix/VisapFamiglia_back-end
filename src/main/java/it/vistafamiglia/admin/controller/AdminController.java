@@ -544,4 +544,141 @@ public class AdminController {
             return ResponseEntity.ok(List.of());
         }
     }
+
+    /**
+     * Récupère tous les parents
+     */
+    @GetMapping("/parents")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir tous les parents", description = "Retourne la liste de tous les utilisateurs avec le rôle parent")
+    public ResponseEntity<List<User>> getAllParents() {
+        try {
+            List<User> parents = adminService.getAllParents();
+            return ResponseEntity.ok(parents != null ? parents : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of());
+        }
+    }
+
+    /**
+     * Récupère les détails d'un parent
+     */
+    @GetMapping("/parents/{parentId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir les détails d'un parent", description = "Retourne les détails d'un parent spécifique")
+    public ResponseEntity<User> getParentDetails(@PathVariable Long parentId) {
+        try {
+            User parent = adminService.getParentDetails(parentId);
+            return ResponseEntity.ok(parent);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
+     * Crée un nouveau parent
+     */
+    @PostMapping("/parents")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Créer un compte parent", description = "Crée un nouveau compte parent")
+    public ResponseEntity<Map<String, Object>> createParent(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            String password = request.get("password");
+            String firstName = request.get("firstName");
+            String lastName = request.get("lastName");
+            String phone = request.getOrDefault("phone", "");
+
+            if (email == null || password == null || firstName == null || lastName == null) {
+                Map<String, Object> errorResponse = Map.of(
+                    "error", "Données manquantes",
+                    "message", "Email, mot de passe, prénom et nom sont requis"
+                );
+                return ResponseEntity.badRequest().body(errorResponse);
+            }
+
+            User parent = adminService.createParent(email, password, firstName, lastName, phone);
+            
+            Map<String, Object> response = new java.util.HashMap<>();
+            response.put("message", "Parent créé avec succès");
+            response.put("userId", parent.getId());
+            response.put("email", parent.getEmail());
+            response.put("firstName", parent.getFirstName());
+            response.put("lastName", parent.getLastName());
+            
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur lors de la création du parent");
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur inattendue");
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Met à jour un parent
+     */
+    @PutMapping("/parents/{parentId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Modifier un parent", description = "Met à jour les informations d'un parent")
+    public ResponseEntity<Map<String, String>> updateParent(@PathVariable Long parentId, @RequestBody Map<String, String> updateData) {
+        try {
+            adminService.updateParent(parentId, updateData);
+            Map<String, String> response = Map.of(
+                "message", "Parent modifié avec succès",
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur lors de la modification du parent",
+                "message", e.getMessage(),
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur inattendue",
+                "message", e.getMessage(),
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Supprime un parent
+     */
+    @DeleteMapping("/parents/{parentId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Supprimer un parent", description = "Supprime un parent et toutes ses données associées")
+    public ResponseEntity<Map<String, String>> deleteParent(@PathVariable Long parentId) {
+        try {
+            adminService.deleteParent(parentId);
+            Map<String, String> response = Map.of(
+                "message", "Parent supprimé avec succès",
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur lors de la suppression du parent",
+                "message", e.getMessage(),
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur inattendue",
+                "message", e.getMessage(),
+                "parentId", parentId.toString()
+            );
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
 }
