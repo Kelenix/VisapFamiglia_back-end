@@ -7,11 +7,16 @@ import it.vistafamiglia.auth.dto.AgentCreationRequest;
 import it.vistafamiglia.auth.dto.AgentCreationResponse;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.guarent.entity.GuarantAssignment;
+import it.vistafamiglia.guarent.entity.AssignmentStatus;
+import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
 import it.vistafamiglia.messaging.entity.MessagingActivationCode;
 import it.vistafamiglia.messaging.service.MessagingActivationService;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.service.NotificationService;
+import it.vistafamiglia.user.entity.RoleName;
 import lombok.extern.slf4j.Slf4j;
 import it.vistafamiglia.student.entity.StudentProfile;
 import it.vistafamiglia.student.mapper.StudentProfileMapper;
@@ -39,6 +44,8 @@ public class AdminController {
     private final UserService userService;
     private final NotificationService notificationService;
     private final MessagingActivationService messagingActivationService;
+    private final VisaDossierRepository visaDossierRepository;
+    private final GuarantAssignmentRepository guarantAssignmentRepository;
 
     @GetMapping("/statistics")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -757,6 +764,199 @@ public class AdminController {
             Map<String, Object> errorResponse = new java.util.HashMap<>();
             errorResponse.put("error", "Erreur inattendue");
             errorResponse.put("message", e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Assigne un étudiant à un garant
+     * L'assignation se fait via le dossier de l'étudiant
+     */
+    @PostMapping("/guarantors/assign-student")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Assigner un étudiant à un garant", description = "Assigne un étudiant à un garant pour le conseil et l'accompagnement. Le garant pourra communiquer avec l'étudiant via la messagerie, mais n'aura pas accès au dossier.")
+    public ResponseEntity<Map<String, Object>> assignStudentToGuarantor(
+            @RequestBody Map<String, Object> request,
+            @AuthenticationPrincipal User admin) {
+        try {
+            log.info("=== DEBUG: Tentative d'assignation étudiant-garant par l'admin {} ===", admin.getEmail());
+
+            Long studentId = Long.valueOf(request.get("studentId").toString());
+            Long guarantorId = Long.valueOf(request.get("guarantorId").toString());
+
+            // Vérifier que l'étudiant existe
+            User student = userService.getUserById(studentId);
+            if (student == null || !student.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
+                throw new RuntimeException("Étudiant non trouvé ou n'est pas un étudiant");
+            }
+
+            // Vérifier que le garant existe et est activé
+            User guarantor = userService.getUserById(guarantorId);
+            if (guarantor == null || !guarantor.getRoles().contains(RoleName.ROLE_GARANT)) {
+                throw new RuntimeException("Garant non trouvé ou n'est pas un garant");
+            }
+            if (guarantor.getAccountActivated() == null || !guarantor.getAccountActivated()) {
+                throw new RuntimeException("Le garant n'est pas encore activé");
+            }
+
+            // Trouver ou créer un dossier pour l'étudiant
+            List<VisaDossier> studentDossiers = visaDossierRepository.findByOwner(student);
+            VisaDossier dossier;
+            if (studentDossiers.isEmpty()) {
+                // Créer un dossier par défaut pour l'étudiant
+                dossier = VisaDossier.builder()
+                        .owner(student)
+                        .dossierStatus(DossierStatus.DRAFT)
+                        .visaCountry("Unknown")
+                        .build();
+                dossier = visaDossierRepository.save(dossier);
+                log.info("=== DEBUG: Dossier créé pour l'étudiant {} avec l'ID {} ===", student.getEmail(), dossier.getId());
+            } else {
+                // Utiliser le premier dossier de l'étudiant
+                dossier = studentDossiers.get(0);
+                log.info("=== DEBUG: Utilisation du dossier existant {} pour l'étudiant {} ===", dossier.getId(), student.getEmail());
+            }
+
+            // Vérifier qu'il n'y a pas déjà une assignation active pour ce dossier et ce garant
+            List<GuarantAssignment> existingAssignments = guarantAssignmentRepository.findByDossier(dossier);
+            boolean alreadyAssigned = existingAssignments.stream()
+                    .anyMatch(assignment -> assignment.getGuarant().getId().equals(guarantorId) 
+                            && (assignment.getStatus() == AssignmentStatus.ASSIGNED 
+                            || assignment.getStatus() == AssignmentStatus.ACCEPTED));
+            
+            if (alreadyAssigned) {
+                throw new RuntimeException("L'étudiant est déjà assigné à ce garant");
+            }
+
+            // Créer l'assignation garant-dossier
+            GuarantAssignment assignment = GuarantAssignment.builder()
+                    .dossier(dossier)
+                    .guarant(guarantor)
+                    .status(AssignmentStatus.ASSIGNED)
+                    .build();
+            assignment = guarantAssignmentRepository.save(assignment);
+
+            // Créer une notification pour le garant
+            try {
+                notificationService.createNotification(
+                    guarantor,
+                    Notification.NotificationType.SYSTEM_ANNOUNCEMENT,
+                    "Nouvel étudiant assigné",
+                    "Un nouvel étudiant (" + student.getFirstName() + " " + student.getLastName() + ") vous a été assigné. Vous pouvez maintenant communiquer avec lui via la messagerie.",
+                    "{\"assignmentId\":" + assignment.getId() + ",\"studentId\":" + student.getId() + "}"
+                );
+            } catch (Exception e) {
+                log.error("Erreur lors de la création de la notification pour le garant: {}", e.getMessage(), e);
+            }
+
+            // Créer une notification pour l'étudiant
+            try {
+                notificationService.createNotification(
+                    student,
+                    Notification.NotificationType.SYSTEM_ANNOUNCEMENT,
+                    "Garant assigné",
+                    "Un garant (" + guarantor.getFirstName() + " " + guarantor.getLastName() + ") vous a été assigné. Vous pouvez maintenant communiquer avec lui via la messagerie.",
+                    "{\"assignmentId\":" + assignment.getId() + ",\"guarantorId\":" + guarantor.getId() + "}"
+                );
+            } catch (Exception e) {
+                log.error("Erreur lors de la création de la notification pour l'étudiant: {}", e.getMessage(), e);
+            }
+
+            Map<String, Object> response = new java.util.HashMap<>();
+            response.put("message", "Étudiant assigné au garant avec succès");
+            response.put("assignmentId", assignment.getId());
+            response.put("studentId", student.getId());
+            response.put("studentFirstName", student.getFirstName());
+            response.put("studentLastName", student.getLastName());
+            response.put("guarantorId", guarantor.getId());
+            response.put("guarantorFirstName", guarantor.getFirstName());
+            response.put("guarantorLastName", guarantor.getLastName());
+            response.put("success", true);
+
+            log.info("=== DEBUG: Assignation garant-étudiant créée avec l'ID {} ===", assignment.getId());
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            log.error("=== DEBUG: Erreur lors de l'assignation garant-étudiant: {} ===", e.getMessage(), e);
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur lors de l'assignation");
+            errorResponse.put("message", e.getMessage());
+            errorResponse.put("success", false);
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            log.error("=== DEBUG: Erreur inattendue lors de l'assignation garant-étudiant: {} ===", e.getMessage(), e);
+            Map<String, Object> errorResponse = new java.util.HashMap<>();
+            errorResponse.put("error", "Erreur inattendue");
+            errorResponse.put("message", e.getMessage());
+            errorResponse.put("success", false);
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Récupère toutes les assignations garant-étudiant
+     */
+    @GetMapping("/guarantors/assignments")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Lister les assignations garant-étudiant", description = "Récupère la liste de toutes les assignations garant-étudiant actives")
+    public ResponseEntity<List<Map<String, Object>>> getGuarantorAssignments(@AuthenticationPrincipal User admin) {
+        try {
+            List<GuarantAssignment> assignments = guarantAssignmentRepository.findAll();
+
+            List<Map<String, Object>> assignmentsList = assignments.stream()
+                    .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED 
+                            || assignment.getStatus() == AssignmentStatus.ACCEPTED)
+                    .map(assignment -> {
+                        Map<String, Object> assignmentMap = new java.util.HashMap<>();
+                        assignmentMap.put("id", assignment.getId());
+                        User student = assignment.getDossier().getOwner();
+                        assignmentMap.put("studentId", student.getId());
+                        assignmentMap.put("studentFirstName", student.getFirstName());
+                        assignmentMap.put("studentLastName", student.getLastName());
+                        assignmentMap.put("studentEmail", student.getEmail());
+                        assignmentMap.put("guarantorId", assignment.getGuarant().getId());
+                        assignmentMap.put("guarantorFirstName", assignment.getGuarant().getFirstName());
+                        assignmentMap.put("guarantorLastName", assignment.getGuarant().getLastName());
+                        assignmentMap.put("guarantorEmail", assignment.getGuarant().getEmail());
+                        assignmentMap.put("status", assignment.getStatus().name());
+                        assignmentMap.put("assignedAt", assignment.getAssignedAt() != null ? assignment.getAssignedAt().toString() : null);
+                        return assignmentMap;
+                    })
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(assignmentsList);
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des assignations garant-étudiant", e);
+            return ResponseEntity.ok(List.of());
+        }
+    }
+
+    /**
+     * Supprime un garant
+     */
+    @DeleteMapping("/guarantors/{guarantorId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Supprimer un garant", description = "Supprime un garant et toutes ses données associées")
+    public ResponseEntity<Map<String, String>> deleteGuarantor(@PathVariable Long guarantorId) {
+        try {
+            adminService.deleteGuarantor(guarantorId);
+            Map<String, String> response = Map.of(
+                "message", "Garant supprimé avec succès",
+                "guarantorId", guarantorId.toString()
+            );
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur lors de la suppression du garant",
+                "message", e.getMessage(),
+                "guarantorId", guarantorId.toString()
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        } catch (Exception e) {
+            Map<String, String> errorResponse = Map.of(
+                "error", "Erreur inattendue",
+                "message", e.getMessage(),
+                "guarantorId", guarantorId.toString()
+            );
             return ResponseEntity.status(500).body(errorResponse);
         }
     }

@@ -23,6 +23,8 @@ import it.vistafamiglia.parent.service.ParentProfileService;
 import it.vistafamiglia.parent.repository.ParentLinkRepository;
 import it.vistafamiglia.parent.repository.ParentProfileRepository;
 import it.vistafamiglia.parent.dto.ParentLinkAdminDto;
+import it.vistafamiglia.guarent.entity.GuarantAssignment;
+import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -54,6 +56,7 @@ public class AdminService {
     private final ParentProfileService parentProfileService;
     private final ParentLinkRepository parentLinkRepository;
     private final ParentProfileRepository parentProfileRepository;
+    private final GuarantAssignmentRepository guarantAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
@@ -744,6 +747,41 @@ public class AdminService {
         // 5. Supprimer le parent lui-même
         userService.deleteUser(parentId);
         log.info("=== DEBUG: AdminService - Parent {} supprimé avec succès ===", parentId);
+    }
+
+    /**
+     * Supprime un garant et toutes ses données associées
+     */
+    @Transactional
+    public void deleteGuarantor(Long guarantorId) {
+        log.info("=== DEBUG: AdminService - Tentative de suppression du garant {} ===", guarantorId);
+        
+        User guarantor = userRepository.findById(guarantorId)
+                .orElseThrow(() -> new RuntimeException("Garant non trouvé"));
+        
+        // Vérifier que l'utilisateur est bien un garant
+        if (!guarantor.getRoles().contains(RoleName.ROLE_GARANT)) {
+            throw new RuntimeException("L'utilisateur n'est pas un garant");
+        }
+        
+        // 1. Supprimer toutes les assignations de garant
+        List<GuarantAssignment> assignments = guarantAssignmentRepository.findByGuarant(guarantor);
+        log.info("=== DEBUG: Suppression de {} assignations pour le garant {} ===", assignments.size(), guarantorId);
+        guarantAssignmentRepository.deleteAll(assignments);
+        
+        // 2. Supprimer toutes les notifications liées au garant
+        List<Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(guarantor);
+        log.info("=== DEBUG: Suppression de {} notifications pour le garant {} ===", notifications.size(), guarantorId);
+        notificationRepository.deleteAll(notifications);
+        
+        // 3. Supprimer toutes les conversations où le garant est participant
+        List<Conversation> conversations = conversationRepository.findByParticipant(guarantorId);
+        log.info("=== DEBUG: Suppression de {} conversations pour le garant {} ===", conversations.size(), guarantorId);
+        conversationRepository.deleteAll(conversations);
+        
+        // 4. Supprimer le garant lui-même (cela supprimera aussi le rôle ROLE_GARANT)
+        userService.deleteUser(guarantorId);
+        log.info("=== DEBUG: AdminService - Garant {} supprimé avec succès ===", guarantorId);
     }
 
     /**

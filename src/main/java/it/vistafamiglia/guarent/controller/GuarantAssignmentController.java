@@ -10,6 +10,8 @@ import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.user.dto.UserDto;
 import it.vistafamiglia.user.entity.RoleName;
+import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,7 +27,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.Optional;
 
 /**
  * Contrôleur REST pour la gestion des assignations de garant dans le système VisApp Famiglia.
@@ -64,6 +68,8 @@ public class GuarantAssignmentController {
     private final GuarantAssignmentService service;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final VisaDossierRepository visaDossierRepository;
+    private final GuarantAssignmentRepository guarantAssignmentRepository;
 
     /**
      * Assigne un garant à un dossier de visa spécifique.
@@ -227,6 +233,7 @@ public class GuarantAssignmentController {
 
     /**
      * Récupère toutes les assignations de garant pour l'utilisateur connecté.
+     * Retourne les informations des étudiants assignés (sans accès au dossier).
      *
      * <p>Cet endpoint permet aux utilisateurs avec le rôle GARANT de consulter
      * toutes leurs assignations de garant existantes, quel que soit leur statut.
@@ -245,6 +252,7 @@ public class GuarantAssignmentController {
      *   <li>Rôle GARANT requis ({@code hasRole('GARANT')})</li>
      *   <li>Authentification obligatoire</li>
      *   <li>Accès limité aux assignations du garant connecté</li>
+     *   <li>Pas d'accès aux détails du dossier, seulement aux informations de l'étudiant</li>
      * </ul></p>
      *
      * <p><strong>Cas d'usage :</strong>
@@ -256,28 +264,21 @@ public class GuarantAssignmentController {
      * </ul></p>
      *
      * @param guarant L'utilisateur garant authentifié
-     * @return Liste de toutes les assignations de garant pour ce garant
+     * @return Liste de toutes les assignations de garant pour ce garant avec les informations des étudiants
      */
-    @GetMapping("/api/guarant-assignments/users-connecte")
+    @GetMapping("/api/guarant-assignments/my-students")
     @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(
-            summary = "Récupérer mes assignations de garant",
-            description = "Récupère toutes les assignations de garant pour l'utilisateur connecté. " +
+            summary = "Récupérer mes étudiants assignés",
+            description = "Récupère toutes les assignations de garant pour l'utilisateur connecté avec les informations des étudiants. " +
                     "Seuls les utilisateurs avec le rôle GARANT peuvent accéder à leurs assignations. " +
-                    "Retourne une liste complète des engagements et responsabilités.",
+                    "Retourne une liste complète des étudiants assignés (sans accès au dossier).",
             tags = {"Consultation des Assignations"}
     )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
-                    description = "Liste des assignations récupérée avec succès",
-                    content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(
-                                    type = "array",
-                                    implementation = GuarantAssigmentDto.class
-                            )
-                    )
+                    description = "Liste des étudiants assignés récupérée avec succès"
             ),
             @ApiResponse(
                     responseCode = "403",
@@ -288,10 +289,95 @@ public class GuarantAssignmentController {
                     description = "Non authentifié"
             )
     })
-    public List<GuarantAssigmentDto> myAssignments(
+    public List<Map<String, Object>> myAssignedStudents(
             @Parameter(description = "Utilisateur garant authentifié", hidden = true)
             @AuthenticationPrincipal User guarant) {
-        return service.listForGuarant(guarant).stream().map(this::toDto).toList();
+        List<GuarantAssignment> assignments = service.listForGuarant(guarant);
+        return assignments.stream()
+                .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED 
+                        || assignment.getStatus() == AssignmentStatus.ACCEPTED)
+                .map(assignment -> {
+                    Map<String, Object> studentMap = new java.util.HashMap<>();
+                    User student = assignment.getDossier().getOwner();
+                    studentMap.put("assignmentId", assignment.getId());
+                    studentMap.put("studentId", student.getId());
+                    studentMap.put("studentFirstName", student.getFirstName());
+                    studentMap.put("studentLastName", student.getLastName());
+                    studentMap.put("studentEmail", student.getEmail());
+                    studentMap.put("status", assignment.getStatus().name());
+                    studentMap.put("assignedAt", assignment.getAssignedAt() != null ? assignment.getAssignedAt().toString() : null);
+                    return studentMap;
+                })
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * Récupère le garant assigné à l'étudiant connecté.
+     *
+     * <p>Cet endpoint permet aux étudiants de consulter leur garant assigné,
+     * s'il en existe un. Il recherche dans tous les dossiers de l'étudiant
+     * pour trouver une assignation active (ASSIGNED ou ACCEPTED).</p>
+     *
+     * <p><strong>Contrôles de sécurité :</strong>
+     * <ul>
+     *   <li>Rôle ETUDIANT requis ({@code hasRole('ROLE_ETUDIANT')})</li>
+     *   <li>Authentification obligatoire</li>
+     *   <li>Accès limité aux assignations de l'étudiant connecté</li>
+     * </ul></p>
+     *
+     * @param student L'étudiant authentifié
+     * @return ResponseEntity contenant les informations du garant assigné ou null si aucun
+     */
+    @GetMapping("/api/guarant-assignments/my-guarantor")
+    @PreAuthorize("hasRole('ROLE_ETUDIANT')")
+    @Operation(
+            summary = "Récupérer mon garant assigné",
+            description = "Récupère le garant assigné à l'étudiant connecté. " +
+                    "Seuls les étudiants peuvent accéder à cette information. " +
+                    "Retourne null si aucun garant n'est assigné.",
+            tags = {"Consultation des Assignations"}
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Garant assigné récupéré avec succès (peut être null)"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Accès refusé - Rôle ETUDIANT requis"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Non authentifié"
+            )
+    })
+    public ResponseEntity<Map<String, Object>> myAssignedGuarantor(
+            @Parameter(description = "Étudiant authentifié", hidden = true)
+            @AuthenticationPrincipal User student) {
+        // Trouver tous les dossiers de l'étudiant
+        List<it.vistafamiglia.dossier.entity.VisaDossier> dossiers = visaDossierRepository.findByOwner(student);
+        
+        // Chercher une assignation active dans les dossiers de l'étudiant
+        Optional<GuarantAssignment> activeAssignment = dossiers.stream()
+                .flatMap(dossier -> guarantAssignmentRepository.findByDossier(dossier).stream())
+                .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED 
+                        || assignment.getStatus() == AssignmentStatus.ACCEPTED)
+                .findFirst();
+        
+        if (activeAssignment.isPresent()) {
+            GuarantAssignment assignment = activeAssignment.get();
+            User guarantor = assignment.getGuarant();
+            Map<String, Object> guarantorMap = new java.util.HashMap<>();
+            guarantorMap.put("guarantorId", guarantor.getId());
+            guarantorMap.put("guarantorFirstName", guarantor.getFirstName());
+            guarantorMap.put("guarantorLastName", guarantor.getLastName());
+            guarantorMap.put("guarantorEmail", guarantor.getEmail());
+            guarantorMap.put("status", assignment.getStatus().name());
+            guarantorMap.put("assignedAt", assignment.getAssignedAt() != null ? assignment.getAssignedAt().toString() : null);
+            return ResponseEntity.ok(guarantorMap);
+        } else {
+            return ResponseEntity.ok(null);
+        }
     }
 
     /**

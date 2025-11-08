@@ -29,7 +29,7 @@ public class MessagingController {
      */
     @PostMapping("/conversations")
     @Operation(summary = "Créer une conversation", description = "Crée une nouvelle conversation avec un autre utilisateur")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<?> createConversation(
             @AuthenticationPrincipal User currentUser,
             @RequestBody CreateConversationRequest request) {
@@ -56,7 +56,7 @@ public class MessagingController {
      */
     @GetMapping("/conversations")
     @Operation(summary = "Liste des conversations", description = "Récupère toutes les conversations de l'utilisateur connecté")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<List<ConversationSummary>> getUserConversations(@AuthenticationPrincipal User currentUser) {
         try {
             List<ConversationSummary> conversations = messagingService.getUserConversations(currentUser);
@@ -72,7 +72,7 @@ public class MessagingController {
      */
     @GetMapping("/conversations/{conversationId}")
     @Operation(summary = "Détails d'une conversation", description = "Récupère les détails d'une conversation spécifique")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<ConversationResponse> getConversation(
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long conversationId) {
@@ -89,7 +89,7 @@ public class MessagingController {
      */
     @GetMapping("/conversations/{conversationId}/messages")
     @Operation(summary = "Messages d'une conversation", description = "Récupère tous les messages d'une conversation")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<List<MessageResponse>> getConversationMessages(
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long conversationId) {
@@ -106,7 +106,7 @@ public class MessagingController {
      */
     @PostMapping("/conversations/{conversationId}/messages")
     @Operation(summary = "Envoyer un message", description = "Envoie un nouveau message dans une conversation")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<MessageResponse> sendMessage(
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long conversationId,
@@ -124,7 +124,7 @@ public class MessagingController {
      */
     @PutMapping("/conversations/{conversationId}/read")
     @Operation(summary = "Marquer comme lu", description = "Marque tous les messages d'une conversation comme lus")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<Map<String, String>> markAsRead(
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long conversationId) {
@@ -141,7 +141,7 @@ public class MessagingController {
      */
     @PutMapping("/conversations/{conversationId}/archive")
     @Operation(summary = "Archiver une conversation", description = "Archive une conversation")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<Map<String, String>> archiveConversation(
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long conversationId) {
@@ -158,7 +158,7 @@ public class MessagingController {
      */
     @GetMapping("/conversations/unread/count")
     @Operation(summary = "Nombre de conversations non lues", description = "Récupère le nombre de conversations avec des messages non lus")
-    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<Map<String, Long>> getUnreadCount(@AuthenticationPrincipal User currentUser) {
         try {
             Long count = messagingService.getUnreadConversationsCount(currentUser);
