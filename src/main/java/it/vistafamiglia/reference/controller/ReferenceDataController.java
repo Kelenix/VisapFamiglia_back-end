@@ -44,6 +44,7 @@ public class ReferenceDataController {
     private final RelationshipTypeRepository relationshipTypeRepository;
     private final InstitutionTypeRepository institutionTypeRepository;
     private final DepartmentTypeRepository departmentTypeRepository;
+    private final it.vistafamiglia.reference.service.InstitutionTypeService institutionTypeService;
 
     /**
      * Récupère tous les pays actifs.
@@ -196,23 +197,15 @@ public class ReferenceDataController {
     }
 
     /**
-     * Récupère tous les types d'institutions actifs.
+     * Récupère tous les types d'institutions actifs avec leurs images et sites web.
      *
      * @return Liste de tous les types d'institutions actifs
      */
     @GetMapping("/institution-types")
-    @Operation(summary = "Lister tous les types d'institutions", description = "Retourne tous les types d'institutions actifs")
-    public ResponseEntity<List<InstitutionTypeDto>> getInstitutionTypes() {
-        List<InstitutionType> institutions = institutionTypeRepository.findAllActiveOrderByDisplayOrder();
-        List<InstitutionTypeDto> institutionDtos = institutions.stream()
-                .map(inst -> new InstitutionTypeDto(
-                        inst.getId(),
-                        inst.getCode(),
-                        inst.getName(),
-                        inst.getDescription()
-                ))
-                .toList();
-        return ResponseEntity.ok(institutionDtos);
+    @Operation(summary = "Lister tous les types d'institutions", description = "Retourne tous les types d'institutions actifs avec leurs images et sites web")
+    public ResponseEntity<List<it.vistafamiglia.reference.dto.InstitutionTypeResponse>> getInstitutionTypes() {
+        List<it.vistafamiglia.reference.dto.InstitutionTypeResponse> institutionTypes = institutionTypeService.getActiveInstitutionTypes();
+        return ResponseEntity.ok(institutionTypes);
     }
 
     /**

@@ -373,6 +373,20 @@ public class AdminService {
     }
 
     /**
+     * Récupère tous les administrateurs
+     */
+    @Transactional(readOnly = true)
+    public List<User> getAllAdmins() {
+        try {
+            List<User> admins = userRepository.findByRolesContaining(RoleName.ROLE_ADMIN);
+            return admins != null ? admins : List.of();
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des administrateurs", e);
+            return List.of(); // Retourner une liste vide plutôt que de lever une exception
+        }
+    }
+
+    /**
      * Récupère les détails d'un agent
      */
     @Transactional(readOnly = true)
@@ -666,6 +680,40 @@ public class AdminService {
         parentProfileService.createProfile(parent, firstName, lastName, phone, relationship);
 
         return parent;
+    }
+
+    /**
+     * Crée un nouveau compte administrateur
+     * 
+     * Cette méthode permet à un administrateur de créer un autre compte administrateur.
+     * L'email est automatiquement vérifié et l'utilisateur est créé avec le rôle ROLE_ADMIN.
+     * 
+     * @param email Email unique de l'administrateur
+     * @param password Mot de passe en clair (sera haché)
+     * @param firstName Prénom de l'administrateur
+     * @param lastName Nom de famille de l'administrateur
+     * @param phone Numéro de téléphone (optionnel)
+     * @return L'utilisateur administrateur créé
+     * @throws RuntimeException Si l'email est déjà utilisé
+     */
+    @Transactional
+    public User createAdmin(String email, String password, String firstName, String lastName, String phone) {
+        // Vérifier que l'email n'est pas déjà utilisé
+        if (userRepository.existsByEmail(email)) {
+            throw new RuntimeException("Cet email est déjà utilisé");
+        }
+
+        // Créer l'utilisateur administrateur
+        User admin = User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(password))
+                .firstName(firstName)
+                .lastName(lastName)
+                .roles(Set.of(RoleName.ROLE_ADMIN))
+                .emailVerified(true) // Les admins créés par un autre admin sont automatiquement vérifiés
+                .build();
+        
+        return userRepository.save(admin);
     }
 
     /**

@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.admin.service.AdminService;
 import it.vistafamiglia.auth.dto.AgentCreationRequest;
 import it.vistafamiglia.auth.dto.AgentCreationResponse;
+import it.vistafamiglia.auth.dto.AdminCreationRequest;
+import it.vistafamiglia.auth.dto.AdminCreationResponse;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
@@ -149,6 +151,37 @@ public class AdminController {
         }
     }
 
+    @PostMapping("/admins")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Créer un compte administrateur", description = "Crée un nouveau compte administrateur. Seuls les administrateurs peuvent créer d'autres administrateurs.")
+    public ResponseEntity<AdminCreationResponse> createAdmin(@RequestBody AdminCreationRequest request) {
+        try {
+            User admin = adminService.createAdmin(
+                    request.getEmail(),
+                    request.getPassword(),
+                    request.getFirstName(),
+                    request.getLastName(),
+                    request.getPhone()
+            );
+            
+            AdminCreationResponse response = AdminCreationResponse.builder()
+                    .userId(admin.getId())
+                    .email(admin.getEmail())
+                    .firstName(admin.getFirstName())
+                    .lastName(admin.getLastName())
+                    .message("Compte administrateur créé avec succès.")
+                    .build();
+            
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                AdminCreationResponse.builder()
+                    .message("Erreur: " + e.getMessage())
+                    .build()
+            );
+        }
+    }
+
     @PostMapping("/dossiers/{dossierId}/assign/{agentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Assigner un dossier à un agent", description = "Assigne un dossier spécifique à un agent pour traitement")
@@ -218,6 +251,18 @@ public class AdminController {
         try {
             List<User> agents = adminService.getAllAgents();
             return ResponseEntity.ok(agents != null ? agents : List.of());
+        } catch (Exception e) {
+            return ResponseEntity.ok(List.of()); // Retourner une liste vide plutôt qu'une erreur
+        }
+    }
+
+    @GetMapping("/admins")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir tous les administrateurs", description = "Retourne la liste de tous les administrateurs")
+    public ResponseEntity<List<User>> getAllAdmins() {
+        try {
+            List<User> admins = adminService.getAllAdmins();
+            return ResponseEntity.ok(admins != null ? admins : List.of());
         } catch (Exception e) {
             return ResponseEntity.ok(List.of()); // Retourner une liste vide plutôt qu'une erreur
         }

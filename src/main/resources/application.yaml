@@ -61,6 +61,14 @@ spring:
         await-termination: true
         await-termination-period: 30s
 
+  # Configuration pour les uploads de fichiers (multipart)
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB  # Taille maximale d'un fichier (10 MB)
+      max-request-size: 10MB  # Taille maximale d'une requête complète (10 MB)
+      file-size-threshold: 2KB  # Seuil pour écrire sur disque au lieu de mémoire
+
 # Configuration du serveur
 server:
   port: 8087

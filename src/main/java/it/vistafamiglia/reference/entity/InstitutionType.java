@@ -3,6 +3,8 @@ package it.vistafamiglia.reference.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
+
 
 /**
  * Entité représentant un type d'institution dans le système VisApp Famiglia.
@@ -88,4 +90,44 @@ public class InstitutionType {
      */
     @Column(name = "display_order")
     private Integer displayOrder = 0;
+
+    /**
+     * URL de l'image du type d'institution.
+     *
+     * <p>Chemin vers l'image représentant le type d'institution.
+     * Stocké dans le répertoire uploads/institution-types/</p>
+     */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    /**
+     * URL du site web du type d'institution.
+     *
+     * <p>Lien vers le site web officiel du type d'institution.</p>
+     */
+    @Column(name = "website_url", length = 500)
+    private String websiteUrl;
+
+    /**
+     * Date de création du type d'institution.
+     */
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    /**
+     * Date de dernière mise à jour du type d'institution.
+     */
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = Instant.now();
+        updatedAt = Instant.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
 }
