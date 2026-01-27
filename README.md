@@ -1191,7 +1191,8 @@ Voir le fichier [LICENSE](LICENSE) pour plus de détails.
 ## Équipe
 
 **Développeur Principal** :
-- Leo Dev (@leodev6)
+- Djouaka Kelefack Lionel (@leodev6)
+- Toyem Ryan
 
 **Équipe VisApp** :
 - Contact : supportvisapp@gmail.com
@@ -1273,4 +1274,3 @@ Pour les problèmes ou questions :
 
 ---
 
-**Happy Coding! **
