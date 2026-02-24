@@ -95,7 +95,7 @@
 
 ```
 ┌─────────────────────────────────────────────────┐
-│         API REST (Controllers)                   │
+│         API REST (Controllers)                  │
 │  ├─ AuthController                              │
 │  ├─ StudentController                           │
 │  ├─ DossierController                           │
@@ -103,7 +103,7 @@
 │  ├─ AdminController                             │
 │  └─ ...                                         │
 ├─────────────────────────────────────────────────┤
-│         Couche Services (Métier)                 │
+│         Couche Services (Métier)                │
 │  ├─ StudentService                              │
 │  ├─ DossierService                              │
 │  ├─ DocumentService                             │
@@ -125,7 +125,7 @@
 │  ├─ Notification                                │
 │  └─ ...                                         │
 ├─────────────────────────────────────────────────┤
-│      Configuration & Infrastructure              │
+│      Configuration & Infrastructure             │
 │  ├─ SecurityConfig                              │
 │  ├─ ConfigurationOpenApi (Swagger/OpenAPI)      │
 │  ├─ ConfigurationDataBase (HikariCP)            │
@@ -261,7 +261,7 @@ VistaFamiglia_back-end/
 │   │   │   │   ├── entity/Message.java
 │   │   │   │   ├── repository/ConversationRepository.java
 │   │   │   │   ├── service/MessagingService.java
-│   │   │   │   ��── dto/MessageDto.java
+│   │   │   │   |── dto/MessageDto.java
 │   │   │   │
 │   │   │   ├── admin/                                 # Module Administration
 │   │   │   │   ├── service/AdminService.java
@@ -305,13 +305,13 @@ VistaFamiglia_back-end/
 │   │           └── migration/                         # Scripts Flyway (optionnel)
 │   │
 │   └── test/
-│       └── java/it/vistafamiglia/                    # Tests unitaires & intégration
+│       └── java/it/vistafamiglia/                     # Tests unitaires & intégration
 │
 ├── pom.xml                                            # Configuration Maven
 ├── mvnw & mvnw.cmd                                    # Maven Wrapper
 ├── README.md                                          # Ce fichier
-├── GUIDE_DE_TEST_POSTMAN.md                          # Guide de test API
-├── Fonctionalitées a implementé.md                   # Checklist des fonctionnalités
+├── GUIDE_DE_TEST_POSTMAN.md                           # Guide de test API
+├── Fonctionalitées a implementé.md                    # Checklist des fonctionnalités
 └── .gitignore                                         # Fichiers ignorés Git
 ```
 
@@ -1273,4 +1273,5 @@ Pour les problèmes ou questions :
 - [ ] Données de test importées (optionnel)
 
 ---
+
 
