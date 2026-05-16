@@ -2,6 +2,7 @@ package it.vistafamiglia.parent.dto;
 
 import it.vistafamiglia.parent.entity.VerificationStatus;
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 /**
  * DTO enrichi pour l'administration des liens parent-enfant.
@@ -9,30 +10,29 @@ import java.time.OffsetDateTime;
  */
 public record ParentLinkAdminDto(
         /** Identifiant unique du lien de parenté */
-        Long id,
-        
+        UUID id,
+
         /** Informations du parent */
         ParentInfo parent,
-        
+
         /** Informations de l'enfant */
         ChildInfo child,
-        
+
         /** Statut actuel de vérification du lien (PENDING, VERIFIED, REJECTED) */
         VerificationStatus status,
-        
-        
+
         /** Date et heure de vérification du lien (null si non vérifié) */
         OffsetDateTime verifiedAt
 ) {
     public record ParentInfo(
-            Long id,
+            UUID id,
             String firstName,
             String lastName,
             String email
     ) {}
-    
+
     public record ChildInfo(
-            Long id,
+            UUID id,
             String firstName,
             String lastName,
             String email

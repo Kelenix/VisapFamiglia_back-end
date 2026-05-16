@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 
 /**
@@ -52,8 +53,9 @@ public class Document {
      * et les performances des requêtes sur les bases de données MySQL.</p>
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     // Pas de persistance: association via la table document_assignments
     @Transient

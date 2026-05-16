@@ -92,7 +92,7 @@ public class ParentLinkService {
      * @throws RuntimeException si l'enfant n'est pas trouvé (via orElseThrow)
      */
     @Transactional
-    public ParentLink create(User parent, Long childUserId) {
+    public ParentLink create(User parent, UUID childUserId) {
         User child = userRepository.findById(childUserId).orElseThrow();
         ParentLink link = ParentLink.builder().parent(parent).child(child).status(VerificationStatus.PENDING).build();
         return parentLinkRepository.save(link);
@@ -128,7 +128,7 @@ public class ParentLinkService {
      * @throws RuntimeException si le lien n'est pas trouvé (via orElseThrow)
      */
     @Transactional
-    public ParentLink verify(Long linkId, boolean approve) {
+    public ParentLink verify(UUID linkId, boolean approve) {
         ParentLink link = parentLinkRepository.findById(linkId).orElseThrow();
         
         // Forcer l'initialisation des relations lazy AVANT de modifier le lien

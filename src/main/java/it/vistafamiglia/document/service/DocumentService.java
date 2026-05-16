@@ -238,7 +238,7 @@ public class DocumentService {
      * @throws RuntimeException si le document n'est pas trouvé (via orElseThrow)
      */
     @Transactional(readOnly = true)
-    public Document getById(Long id) {
+    public Document getById(UUID id) {
         return documentRepository.findById(id).orElseThrow();
     }
 
@@ -264,7 +264,7 @@ public class DocumentService {
      * Met à jour les méta-données d'un document (originalFilename, contentType).
      */
     @Transactional
-    public Document update(Long id, String originalFilename, String contentType) {
+    public Document update(UUID id, String originalFilename, String contentType) {
         Document doc = getById(id);
         if (originalFilename != null) doc.setOriginalFilename(originalFilename);
         if (contentType != null) doc.setContentType(contentType);
@@ -276,7 +276,7 @@ public class DocumentService {
      * Supprime un document et enlève le fichier du stockage.
      */
     @Transactional
-    public void delete(Long id) throws java.io.IOException {
+    public void delete(UUID id) throws java.io.IOException {
         Document doc = getById(id);
         if (doc.getFilename() != null) {
             Path path = Path.of("uploads").resolve(doc.getFilename());
@@ -300,8 +300,8 @@ public class DocumentService {
     public void deleteByDossier(VisaDossier dossier) {
         log.debug("Suppression des documents du dossier {}", dossier.getId());
 
-        // Récupére les documents via l'ancienne méthode qui fonctionne
-        List<Document> documents = documentRepository.findByDossierId(dossier.getId());
+        // Récupére les documents via la méthode qui fonctionne
+        List<Document> documents = findByDossierId(dossier.getId());
         log.debug("Nombre de documents trouvés pour suppression: {}", documents.size());
 
         // Supprime les fichiers physiques
@@ -320,7 +320,7 @@ public class DocumentService {
 
         // Supprime les assignations
         log.debug("Suppression des assignations pour le dossier {}", dossier.getId());
-        documentAssignmentRepository.deleteByDossier_Id(dossier.getId());
+        documentAssignmentRepository.deleteByDossier(dossier);
 
         // Supprime les documents
         log.debug("Suppression des documents du dossier {}", dossier.getId());
@@ -339,8 +339,8 @@ public class DocumentService {
      * @return Liste des documents associés au dossier
      */
     @Transactional(readOnly = true)
-    public List<Document> findByDossierId(Long dossierId) {
-        // Utiliser l'ancienne méthode qui fonctionne pour récupérer les documents
+    public List<Document> findByDossierId(UUID dossierId) {
+        // Utiliser la méthode qui fonctionne pour récupérer les documents
         List<Document> documents = documentRepository.findByDossierId(dossierId);
         log.debug("Documents trouvés via l'ancienne méthode pour le dossier {}: {}", dossierId, documents.size());
 

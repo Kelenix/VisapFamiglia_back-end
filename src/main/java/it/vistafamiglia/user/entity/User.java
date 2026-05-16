@@ -51,8 +51,9 @@ public class User implements UserDetails {
      */
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Email de l'utilisateur - obligatoire et unique

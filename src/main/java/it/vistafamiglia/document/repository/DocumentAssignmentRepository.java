@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Repository pour la gestion des assignations de documents aux dossiers.
@@ -22,7 +23,7 @@ import java.util.List;
  * @see VisaDossier
  */
 @Repository
-public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssignment, Long> {
+public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssignment, UUID> {
 
     /**
      * Trouve toutes les assignations pour un dossier spécifique.
@@ -30,8 +31,8 @@ public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssi
      * @param dossierId L'ID du dossier
      * @return Liste des assignations pour le dossier
      */
-    @Query(value = "SELECT da.* FROM document_assignments da WHERE da.dossier_id = ?1", nativeQuery = true)
-    List<DocumentAssignment> findByDossier_Id(Long dossierId);
+    @Query("SELECT da FROM DocumentAssignment da WHERE da.dossier.id = :dossierId")
+    List<DocumentAssignment> findByDossier_Id(UUID dossierId);
 
     /**
      * Trouve toutes les assignations pour un dossier.
@@ -49,7 +50,7 @@ public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssi
      * @return Liste des assignations pour le document
      */
     @Query("SELECT da FROM DocumentAssignment da WHERE da.document.id = :documentId")
-    List<DocumentAssignment> findByDocumentId(Long documentId);
+    List<DocumentAssignment> findByDocumentId(UUID documentId);
 
     /**
      * Trouve une assignation spécifique par document et dossier.
@@ -59,16 +60,16 @@ public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssi
      * @return L'assignation trouvée ou null
      */
     @Query("SELECT da FROM DocumentAssignment da WHERE da.document.id = :documentId AND da.dossier.id = :dossierId")
-    DocumentAssignment findByDocumentIdAndDossierId(Long documentId, Long dossierId);
+    DocumentAssignment findByDocumentIdAndDossierId(UUID documentId, UUID dossierId);
 
     /**
      * Supprime toutes les assignations pour un dossier.
      *
-     * @param dossierId L'ID du dossier
+     * @param dossier Le dossier
      */
     @Modifying
-    @Query(value = "DELETE FROM document_assignments WHERE dossier_id = ?1", nativeQuery = true)
-    void deleteByDossier_Id(Long dossierId);
+    @Query("DELETE FROM DocumentAssignment da WHERE da.dossier = :dossier")
+    void deleteByDossier(VisaDossier dossier);
 
     /**
      * Supprime toutes les assignations pour un document.
@@ -76,5 +77,5 @@ public interface DocumentAssignmentRepository extends JpaRepository<DocumentAssi
      * @param documentId L'ID du document
      */
     @Query("DELETE FROM DocumentAssignment da WHERE da.document.id = :documentId")
-    void deleteByDocumentId(Long documentId);
+    void deleteByDocumentId(UUID documentId);
 }

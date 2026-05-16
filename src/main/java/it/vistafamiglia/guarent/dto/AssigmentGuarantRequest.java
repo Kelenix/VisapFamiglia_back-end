@@ -72,5 +72,5 @@ public class AssigmentGuarantRequest {
      * </ul></p>
      */
     @NotNull
-    private Long guarantId;
+    private java.util.UUID guarantId;
 }

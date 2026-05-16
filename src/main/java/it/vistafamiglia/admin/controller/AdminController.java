@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
@@ -87,7 +88,7 @@ public class AdminController {
     @GetMapping("/students/{studentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les détails d'un étudiant", description = "Retourne les détails d'un étudiant spécifique")
-    public ResponseEntity<User> getStudentDetails(@PathVariable Long studentId) {
+    public ResponseEntity<User> getStudentDetails(@PathVariable UUID studentId) {
         try {
             User student = adminService.getStudentDetails(studentId);
             return ResponseEntity.ok(student);
@@ -121,7 +122,7 @@ public class AdminController {
     @GetMapping("/dossiers/{id}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir un dossier par ID", description = "Retourne les détails d'un dossier spécifique")
-    public ResponseEntity<VisaDossier> getDossierById(@PathVariable Long id) {
+    public ResponseEntity<VisaDossier> getDossierById(@PathVariable UUID id) {
         return adminService.getDossierById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -194,7 +195,7 @@ public class AdminController {
     @PostMapping("/dossiers/{dossierId}/assign/{agentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Assigner un dossier à un agent", description = "Assigne un dossier spécifique à un agent pour traitement")
-    public ResponseEntity<VisaDossier> assignDossierToAgent(@PathVariable Long dossierId, @PathVariable Long agentId) {
+    public ResponseEntity<VisaDossier> assignDossierToAgent(@PathVariable UUID dossierId, @PathVariable UUID agentId) {
         try {
             VisaDossier dossier = adminService.assignDossierToAgent(dossierId, agentId);
             return ResponseEntity.ok(dossier);
@@ -206,7 +207,7 @@ public class AdminController {
     @PostMapping("/dossiers/{dossierId}/review")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Mettre un dossier en révision", description = "Met un dossier en révision par l'administrateur")
-    public ResponseEntity<VisaDossier> reviewDossier(@PathVariable Long dossierId) {
+    public ResponseEntity<VisaDossier> reviewDossier(@PathVariable UUID dossierId) {
         try {
             VisaDossier dossier = adminService.reviewDossier(dossierId);
             return ResponseEntity.ok(dossier);
@@ -218,7 +219,7 @@ public class AdminController {
     @PostMapping("/dossiers/{dossierId}/approve")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Approuver un dossier", description = "Approuve un dossier par l'administrateur")
-    public ResponseEntity<VisaDossier> approveDossier(@PathVariable Long dossierId) {
+    public ResponseEntity<VisaDossier> approveDossier(@PathVariable UUID dossierId) {
         try {
             VisaDossier dossier = adminService.approveDossier(dossierId);
             return ResponseEntity.ok(dossier);
@@ -230,7 +231,7 @@ public class AdminController {
     @PostMapping("/dossiers/{dossierId}/reject")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier avec une raison par l'administrateur")
-    public ResponseEntity<VisaDossier> rejectDossier(@PathVariable Long dossierId, @RequestBody Map<String, String> request) {
+    public ResponseEntity<VisaDossier> rejectDossier(@PathVariable UUID dossierId, @RequestBody Map<String, String> request) {
         try {
             String reason = request.get("reason");
             VisaDossier dossier = adminService.rejectDossier(dossierId, reason);
@@ -280,14 +281,14 @@ public class AdminController {
     @GetMapping("/agents/{agentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les détails d'un agent", description = "Retourne les détails d'un agent spécifique")
-    public ResponseEntity<User> getAgentDetails(@PathVariable Long agentId) {
+    public ResponseEntity<User> getAgentDetails(@PathVariable UUID agentId) {
         return ResponseEntity.ok(adminService.getAgentDetails(agentId));
     }
 
     @PutMapping("/agents/{agentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Modifier un agent", description = "Met à jour les informations d'un agent")
-    public ResponseEntity<Map<String, String>> updateAgent(@PathVariable Long agentId, @RequestBody Map<String, String> updateData) {
+    public ResponseEntity<Map<String, String>> updateAgent(@PathVariable UUID agentId, @RequestBody Map<String, String> updateData) {
         try {
             adminService.updateAgent(agentId, updateData);
             Map<String, String> response = Map.of(
@@ -308,7 +309,7 @@ public class AdminController {
     @DeleteMapping("/agents/{agentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un agent", description = "Supprime un agent et toutes ses données associées")
-    public ResponseEntity<Map<String, String>> deleteAgent(@PathVariable Long agentId) {
+    public ResponseEntity<Map<String, String>> deleteAgent(@PathVariable UUID agentId) {
         try {
             adminService.deleteAgent(agentId);
             Map<String, String> response = Map.of(
@@ -329,7 +330,7 @@ public class AdminController {
     @DeleteMapping("/dossiers/{dossierId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier et tous ses documents associés (Admin uniquement)")
-    public ResponseEntity<Map<String, String>> deleteDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User admin) {
+    public ResponseEntity<Map<String, String>> deleteDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User admin) {
         try {
             log.debug("Tentative de suppression du dossier {} par l'admin {}", dossierId, admin.getEmail());
             log.debug("Rôles de l'admin: {}", admin.getRoles());
@@ -378,11 +379,11 @@ public class AdminController {
         try {
             log.debug("Tentative d'assignation premium par l'admin {}", admin.getEmail());
             
-            Long studentId = Long.valueOf(request.get("studentId").toString());
-            Long agentId = Long.valueOf(request.get("agentId").toString());
+            UUID studentId = UUID.fromString(request.get("studentId").toString());
+            UUID agentId = UUID.fromString(request.get("agentId").toString());
             String assignmentReason = request.getOrDefault("assignmentReason", "Assignation premium par l'administrateur").toString();
             String adminNotes = request.getOrDefault("adminNotes", "").toString();
-            
+
             PremiumAssignment assignment = notificationService.assignPremiumStudent(
                 studentId, agentId, assignmentReason, adminNotes);
             
@@ -437,13 +438,13 @@ public class AdminController {
             log.debug("{} assignations actives trouvées", assignments.size());
             
             // Utiliser un Set pour garantir l'unicité basée sur l'ID avant la conversion
-            java.util.Set<Long> seenIds = new java.util.HashSet<>();
-            
+            java.util.Set<UUID> seenIds = new java.util.HashSet<>();
+
             // Convertir les entités en Maps pour éviter les problèmes de sérialisation JSON
             List<Map<String, Object>> assignmentsList = assignments.stream()
                 .filter(assignment -> {
                     // Filtrer les doublons basés sur l'ID
-                    Long id = assignment.getId();
+                    UUID id = assignment.getId();
                     if (seenIds.contains(id)) {
                         log.debug("Doublon détecté et ignoré - ID: {}", id);
                         return false;
@@ -500,7 +501,7 @@ public class AdminController {
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Terminer une assignation", description = "Termine une assignation premium")
     public ResponseEntity<Map<String, Object>> endPremiumAssignment(
-            @PathVariable Long assignmentId,
+            @PathVariable UUID assignmentId,
             @RequestBody Map<String, String> request,
             @AuthenticationPrincipal User admin) {
         try {
@@ -563,7 +564,7 @@ public class AdminController {
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Générer un code d'activation messagerie", description = "Génère un code d'activation pour permettre à un étudiant d'accéder à la messagerie")
     public ResponseEntity<Map<String, Object>> generateMessagingActivationCode(
-            @PathVariable Long studentId,
+            @PathVariable UUID studentId,
             @AuthenticationPrincipal User admin) {
         try {
             MessagingActivationCode code = messagingActivationService.generateActivationCode(studentId, admin);
@@ -598,7 +599,7 @@ public class AdminController {
     @GetMapping("/students/{studentId}/messaging-code")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Récupérer le dernier code messagerie", description = "Retourne le dernier code d'activation messagerie généré pour un étudiant, qu'il ait été utilisé ou non")
-    public ResponseEntity<Map<String, Object>> getMessagingCode(@PathVariable Long studentId) {
+    public ResponseEntity<Map<String, Object>> getMessagingCode(@PathVariable UUID studentId) {
         try {
             java.util.List<MessagingActivationCode> codes = messagingActivationService.getActivationCodesForStudent(studentId);
             Map<String, Object> response = new java.util.HashMap<>();
@@ -655,7 +656,7 @@ public class AdminController {
     @GetMapping("/parents/{parentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les détails d'un parent", description = "Retourne les détails d'un parent spécifique")
-    public ResponseEntity<User> getParentDetails(@PathVariable Long parentId) {
+    public ResponseEntity<User> getParentDetails(@PathVariable UUID parentId) {
         try {
             User parent = adminService.getParentDetails(parentId);
             return ResponseEntity.ok(parent);
@@ -715,7 +716,7 @@ public class AdminController {
     @PutMapping("/parents/{parentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Modifier un parent", description = "Met à jour les informations d'un parent")
-    public ResponseEntity<Map<String, String>> updateParent(@PathVariable Long parentId, @RequestBody Map<String, String> updateData) {
+    public ResponseEntity<Map<String, String>> updateParent(@PathVariable UUID parentId, @RequestBody Map<String, String> updateData) {
         try {
             adminService.updateParent(parentId, updateData);
             Map<String, String> response = Map.of(
@@ -746,7 +747,7 @@ public class AdminController {
     @DeleteMapping("/parents/{parentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un parent", description = "Supprime un parent et toutes ses données associées")
-    public ResponseEntity<Map<String, String>> deleteParent(@PathVariable Long parentId) {
+    public ResponseEntity<Map<String, String>> deleteParent(@PathVariable UUID parentId) {
         try {
             adminService.deleteParent(parentId);
             Map<String, String> response = Map.of(
@@ -807,7 +808,7 @@ public class AdminController {
     @PostMapping("/guarantors/{guarantorId}/activate")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Activer un compte garant", description = "Active le compte d'un garant et envoie une notification de confirmation")
-    public ResponseEntity<Map<String, Object>> activateGuarantor(@PathVariable Long guarantorId, @AuthenticationPrincipal User admin) {
+    public ResponseEntity<Map<String, Object>> activateGuarantor(@PathVariable UUID guarantorId, @AuthenticationPrincipal User admin) {
         try {
             User guarantor = adminService.activateGuarantor(guarantorId);
             
@@ -860,8 +861,8 @@ public class AdminController {
         try {
             log.info("=== DEBUG: Tentative d'assignation étudiant-garant par l'admin {} ===", admin.getEmail());
 
-            Long studentId = Long.valueOf(request.get("studentId").toString());
-            Long guarantorId = Long.valueOf(request.get("guarantorId").toString());
+            UUID studentId = UUID.fromString(request.get("studentId").toString());
+            UUID guarantorId = UUID.fromString(request.get("guarantorId").toString());
 
             // Vérifier que l'étudiant existe
             User student = userService.getUserById(studentId);
@@ -1017,7 +1018,7 @@ public class AdminController {
     @DeleteMapping("/students/{studentId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un étudiant", description = "Supprime définitivement un compte étudiant")
-    public ResponseEntity<Map<String, String>> deleteStudent(@PathVariable Long studentId) {
+    public ResponseEntity<Map<String, String>> deleteStudent(@PathVariable UUID studentId) {
         try {
             userService.deleteUser(studentId);
             return ResponseEntity.ok(Map.of("message", "Étudiant supprimé avec succès", "studentId", studentId.toString()));
@@ -1030,7 +1031,7 @@ public class AdminController {
     @DeleteMapping("/admins/{adminId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un administrateur")
-    public ResponseEntity<Map<String, String>> deleteAdmin(@PathVariable Long adminId, @AuthenticationPrincipal User currentAdmin) {
+    public ResponseEntity<Map<String, String>> deleteAdmin(@PathVariable UUID adminId, @AuthenticationPrincipal User currentAdmin) {
         if (currentAdmin.getId().equals(adminId)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Vous ne pouvez pas supprimer votre propre compte admin"));
         }
@@ -1046,7 +1047,7 @@ public class AdminController {
     @PostMapping("/users/{userId}/soft-delete")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Suppression logique", description = "Désactive le compte sans supprimer les données")
-    public ResponseEntity<Map<String, String>> softDeleteUser(@PathVariable Long userId, @RequestBody(required = false) Map<String, String> body) {
+    public ResponseEntity<Map<String, String>> softDeleteUser(@PathVariable UUID userId, @RequestBody(required = false) Map<String, String> body) {
         try {
             String reason = body != null ? body.get("reason") : null;
             userService.softDeleteUser(userId, reason);
@@ -1060,7 +1061,7 @@ public class AdminController {
     @PostMapping("/users/{userId}/restore")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Restaurer un compte supprimé")
-    public ResponseEntity<Map<String, String>> restoreUser(@PathVariable Long userId) {
+    public ResponseEntity<Map<String, String>> restoreUser(@PathVariable UUID userId) {
         try {
             userService.restoreUser(userId);
             return ResponseEntity.ok(Map.of("message", "Compte restauré avec succès"));
@@ -1083,7 +1084,7 @@ public class AdminController {
     @DeleteMapping("/guarantors/{guarantorId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Supprimer un garant", description = "Supprime un garant et toutes ses données associées")
-    public ResponseEntity<Map<String, String>> deleteGuarantor(@PathVariable Long guarantorId) {
+    public ResponseEntity<Map<String, String>> deleteGuarantor(@PathVariable UUID guarantorId) {
         try {
             adminService.deleteGuarantor(guarantorId);
             Map<String, String> response = Map.of(

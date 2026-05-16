@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -108,7 +109,7 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public User getStudentDetails(Long studentId) {
+    public User getStudentDetails(UUID studentId) {
         return userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Étudiant non trouvé avec l'ID: " + studentId));
     }
@@ -181,7 +182,7 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public java.util.Optional<VisaDossier> getDossierById(Long id) {
+    public java.util.Optional<VisaDossier> getDossierById(UUID id) {
         return visaDossierRepository.findById(id);
     }
 
@@ -208,10 +209,10 @@ public class AdminService {
     }
 
     @Transactional
-    public VisaDossier assignDossierToAgent(Long dossierId, Long agentId) {
+    public VisaDossier assignDossierToAgent(UUID dossierId, UUID agentId) {
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
+
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
         
@@ -240,7 +241,7 @@ public class AdminService {
     }
 
     @Transactional
-    public VisaDossier reviewDossier(Long dossierId) {
+    public VisaDossier reviewDossier(UUID dossierId) {
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
@@ -273,9 +274,9 @@ public class AdminService {
     }
 
     @Transactional
-    public VisaDossier approveDossier(Long dossierId) {
+    public VisaDossier approveDossier(UUID dossierId) {
         log.debug("Début de l'approbation du dossier {}", dossierId);
-        
+
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
@@ -337,7 +338,7 @@ public class AdminService {
     }
 
     @Transactional
-    public VisaDossier rejectDossier(Long dossierId, String reason) {
+    public VisaDossier rejectDossier(UUID dossierId, String reason) {
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
@@ -388,7 +389,7 @@ public class AdminService {
      * Supprime un dossier et tous ses documents associés (Admin uniquement)
      */
     @Transactional
-    public void deleteDossier(Long dossierId) {
+    public void deleteDossier(UUID dossierId) {
         log.debug("AdminService - Tentative de suppression du dossier {}", dossierId);
 
         // Utiliser le service de dossier existant qui gère déjà la suppression complète
@@ -429,7 +430,7 @@ public class AdminService {
      * Récupère les détails d'un agent
      */
     @Transactional(readOnly = true)
-    public User getAgentDetails(Long agentId) {
+    public User getAgentDetails(UUID agentId) {
         log.debug("AdminService - Récupération des détails de l'agent {}", agentId);
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
@@ -446,9 +447,9 @@ public class AdminService {
      * Met à jour les informations d'un agent
      */
     @Transactional
-    public void updateAgent(Long agentId, Map<String, String> updateData) {
+    public void updateAgent(UUID agentId, Map<String, String> updateData) {
         log.debug("AdminService - Mise à jour de l'agent {}", agentId);
-        
+
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
         
@@ -497,9 +498,9 @@ public class AdminService {
      * - Supprime l'agent lui-même
      */
     @Transactional
-    public void deleteAgent(Long agentId) {
+    public void deleteAgent(UUID agentId) {
         log.info("=== DEBUG: AdminService - Tentative de suppression de l'agent {} ===", agentId);
-        
+
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
         
@@ -678,7 +679,7 @@ public class AdminService {
      * Récupère les détails d'un parent
      */
     @Transactional(readOnly = true)
-    public User getParentDetails(Long parentId) {
+    public User getParentDetails(UUID parentId) {
         User parent = userRepository.findById(parentId)
                 .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
         
@@ -756,7 +757,7 @@ public class AdminService {
      * Met à jour les informations d'un parent
      */
     @Transactional
-    public void updateParent(Long parentId, Map<String, String> updateData) {
+    public void updateParent(UUID parentId, Map<String, String> updateData) {
         User parent = userRepository.findById(parentId)
                 .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
         
@@ -796,9 +797,9 @@ public class AdminService {
      * Supprime un parent et toutes ses données associées
      */
     @Transactional
-    public void deleteParent(Long parentId) {
+    public void deleteParent(UUID parentId) {
         log.info("=== DEBUG: AdminService - Tentative de suppression du parent {} ===", parentId);
-        
+
         User parent = userRepository.findById(parentId)
                 .orElseThrow(() -> new RuntimeException("Parent non trouvé"));
         
@@ -837,9 +838,9 @@ public class AdminService {
      * Supprime un garant et toutes ses données associées
      */
     @Transactional
-    public void deleteGuarantor(Long guarantorId) {
+    public void deleteGuarantor(UUID guarantorId) {
         log.info("=== DEBUG: AdminService - Tentative de suppression du garant {} ===", guarantorId);
-        
+
         User guarantor = userRepository.findById(guarantorId)
                 .orElseThrow(() -> new RuntimeException("Garant non trouvé"));
         
@@ -902,7 +903,7 @@ public class AdminService {
      * Active un compte garant
      */
     @Transactional
-    public User activateGuarantor(Long guarantorId) {
+    public User activateGuarantor(UUID guarantorId) {
         User guarantor = userRepository.findById(guarantorId)
                 .orElseThrow(() -> new RuntimeException("Garant non trouvé"));
         

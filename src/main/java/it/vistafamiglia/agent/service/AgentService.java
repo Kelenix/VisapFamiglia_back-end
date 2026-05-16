@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -112,7 +113,7 @@ public class AgentService {
         }
 
         // Fusionner les deux sources sans doublons
-        Map<Long, VisaDossier> merged = new HashMap<>();
+        Map<UUID, VisaDossier> merged = new HashMap<>();
         for (VisaDossier d : directlyAssigned) {
             if (d.getOwner() != null)        Hibernate.initialize(d.getOwner());
             if (d.getAssignedAgent() != null) Hibernate.initialize(d.getAssignedAgent());
@@ -181,7 +182,7 @@ public class AgentService {
      * Les dossiers sont automatiquement assignés à l'agent lors de l'assignation premium.
      */
     @Transactional
-    public VisaDossier assignDossierToAgent(Long dossierId, User agent) {
+    public VisaDossier assignDossierToAgent(UUID dossierId, User agent) {
         throw new RuntimeException("L'auto-assignation de dossiers n'est plus autorisée. Seul l'administrateur peut assigner un étudiant à un agent.");
     }
 
@@ -190,7 +191,7 @@ public class AgentService {
      * Permet aux agents assignés et aux administrateurs de mettre un dossier en révision
      */
     @Transactional
-    public VisaDossier reviewDossier(Long dossierId, User agent) {
+    public VisaDossier reviewDossier(UUID dossierId, User agent) {
         log.debug("Tentative de mise en révision du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
@@ -245,7 +246,7 @@ public class AgentService {
      * Permet aux agents assignés et aux administrateurs d'approuver un dossier
      */
     @Transactional
-    public VisaDossier approveDossier(Long dossierId, User agent) {
+    public VisaDossier approveDossier(UUID dossierId, User agent) {
         log.debug("Tentative d'approbation du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
@@ -305,7 +306,7 @@ public class AgentService {
      * Permet aux agents assignés et aux administrateurs de rejeter un dossier
      */
     @Transactional
-    public VisaDossier rejectDossier(Long dossierId, String reason, User agent) {
+    public VisaDossier rejectDossier(UUID dossierId, String reason, User agent) {
         log.debug("Tentative de rejet du dossier {} par l'utilisateur {} avec raison: {}", dossierId, agent.getEmail(), reason);
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
@@ -362,7 +363,7 @@ public class AgentService {
      * L'administrateur peut accéder à tous les dossiers, même ceux assignés à un agent
      */
     @Transactional(readOnly = true)
-    public VisaDossier getDossierDetails(Long dossierId, User agent) {
+    public VisaDossier getDossierDetails(UUID dossierId, User agent) {
         log.debug("Récupération des détails du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)

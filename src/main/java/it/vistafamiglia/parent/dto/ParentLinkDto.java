@@ -3,16 +3,17 @@ package it.vistafamiglia.parent.dto;
 import it.vistafamiglia.parent.entity.VerificationStatus;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 public record ParentLinkDto(
         /** Identifiant unique du lien de parenté */
-        Long id,
+        UUID id,
 
         /** Identifiant de l'utilisateur parent dans la relation */
-        Long parentId,
+        UUID parentId,
 
         /** Identifiant de l'utilisateur enfant (étudiant) dans la relation */
-        Long childId,
+        UUID childId,
 
         /** Statut actuel de vérification du lien (PENDING, VERIFIED, REJECTED) */
         VerificationStatus status,

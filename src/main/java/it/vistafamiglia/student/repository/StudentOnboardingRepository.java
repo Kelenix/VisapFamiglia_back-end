@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour la gestion des processus d'onboarding des étudiants
@@ -18,7 +19,7 @@ import java.util.Optional;
  */
 
 @Repository
-public interface StudentOnboardingRepository extends JpaRepository<StudentOnboarding, Long>{
+public interface StudentOnboardingRepository extends JpaRepository<StudentOnboarding, UUID>{
     /**
      * Trouve le processus d'onboarding d'un utilisateur
      *
@@ -34,7 +35,7 @@ public interface StudentOnboardingRepository extends JpaRepository<StudentOnboar
      * @return Le processus d'onboarding s'il existe
      */
     @Query("SELECT so FROM StudentOnboarding so WHERE so.user.id = :userId")
-    Optional<StudentOnboarding> findByUserId(@Param("userId") Long userId);
+    Optional<StudentOnboarding> findByUserId(@Param("userId") UUID userId);
 
     /**
      * Trouve tous les processus d'onboarding en attente de validation B2
@@ -66,7 +67,7 @@ public interface StudentOnboardingRepository extends JpaRepository<StudentOnboar
      * @param userId L'ID de l'utilisateur
      * @return true si l'utilisateur a un processus d'onboarding
      */
-    boolean existsByUserId(Long userId);
+    boolean existsByUserId(UUID userId);
 
     /**
      * Compte le nombre d'étudiants en attente de validation B2

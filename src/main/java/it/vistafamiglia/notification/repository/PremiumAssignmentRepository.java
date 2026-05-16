@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour la gestion des assignations premium en base de données
@@ -22,7 +23,7 @@ import java.util.Optional;
  * @since 2025
  */
 @Repository
-public interface PremiumAssignmentRepository extends JpaRepository<PremiumAssignment, Long> {
+public interface PremiumAssignmentRepository extends JpaRepository<PremiumAssignment, UUID> {
 
     /**
      * Récupère l'assignation active d'un étudiant
@@ -83,7 +84,7 @@ public interface PremiumAssignmentRepository extends JpaRepository<PremiumAssign
      * @return L'assignation avec relations chargées
      */
     @Query("SELECT pa FROM PremiumAssignment pa LEFT JOIN FETCH pa.student LEFT JOIN FETCH pa.agent WHERE pa.id = :id")
-    java.util.Optional<PremiumAssignment> findByIdWithRelations(@Param("id") Long id);
+    java.util.Optional<PremiumAssignment> findByIdWithRelations(@Param("id") java.util.UUID id);
 
     /**
      * Compte le nombre d'assignations actives d'un agent

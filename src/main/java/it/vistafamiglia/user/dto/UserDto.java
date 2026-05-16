@@ -3,6 +3,7 @@ package it.vistafamiglia.user.dto;
 import it.vistafamiglia.user.entity.RoleName;
 
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * DTO (Data Transfer Object) pour la représentation des utilisateurs
@@ -34,7 +35,7 @@ import java.util.Set;
  */
 
 public record UserDto(
-        Long id,
+        UUID id,
         String firstName,
         String lastName,
 

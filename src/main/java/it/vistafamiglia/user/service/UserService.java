@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Set;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service de gestion des utilisateurs
@@ -117,7 +118,7 @@ public class UserService implements UserDetailsService {
      * @return L'utilisateur trouvé ou null si non trouvé
      */
     @Transactional(readOnly = true)
-    public User getUserById(Long userId) {
+    public User getUserById(UUID userId) {
         return userRepository.findById(userId).orElse(null);
     }
 
@@ -466,7 +467,7 @@ public class UserService implements UserDetailsService {
      * @throws IllegalArgumentException Si l'utilisateur n'existe pas
      */
     @Transactional
-    public void deleteUser(Long userId) {
+    public void deleteUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
 
@@ -502,7 +503,7 @@ public class UserService implements UserDetailsService {
         Optional<it.vistafamiglia.parent.entity.ParentProfile> parentProfileOpt = parentProfileRepository.findByUser(user);
         if (parentProfileOpt.isPresent()) {
             it.vistafamiglia.parent.entity.ParentProfile parentProfile = parentProfileOpt.get();
-            Long parentProfileId = parentProfile.getId();
+            UUID parentProfileId = parentProfile.getId();
             parentProfileRepository.deleteById(parentProfileId);
             parentProfileRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
         }
@@ -586,7 +587,7 @@ public class UserService implements UserDetailsService {
      * @param reason Raison de la suppression (audit trail)
      */
     @Transactional
-    public void softDeleteUser(Long userId, String reason) {
+    public void softDeleteUser(UUID userId, String reason) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
 
@@ -604,7 +605,7 @@ public class UserService implements UserDetailsService {
      * Restaure un compte soft-deleted (admin uniquement).
      */
     @Transactional
-    public void restoreUser(Long userId) {
+    public void restoreUser(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
 

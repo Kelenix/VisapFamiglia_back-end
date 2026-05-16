@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service pour la gestion du processus d'onboarding des étudiants
@@ -67,7 +68,7 @@ public class StudentOnboardingService {
      * @param score Le score obtenu (optionnel)
      * @return Le processus d'onboarding mis à jour
      */
-    public StudentOnboarding submitB2Certificate(Long userId, String filename, String certificateType, String score) {
+    public StudentOnboarding submitB2Certificate(UUID userId, String filename, String certificateType, String score) {
         log.info("Soumission du diplôme B2 pour l'utilisateur: {}", userId);
 
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
@@ -102,7 +103,7 @@ public class StudentOnboardingService {
      * @param validationNotes Notes de validation
      * @return Le processus d'onboarding mis à jour
      */
-    public StudentOnboarding validateB2Certificate(Long userId, String validationNotes) {
+    public StudentOnboarding validateB2Certificate(UUID userId, String validationNotes) {
         log.info("Validation du diplôme B2 pour l'utilisateur: {}", userId);
 
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
@@ -161,7 +162,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @return true si l'étudiant peut accéder au dashboard complet
      */
-    public boolean canAccessFullDashboard(Long userId) {
+    public boolean canAccessFullDashboard(UUID userId) {
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Processus d'onboarding non trouvé"));
 
@@ -174,7 +175,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @return true si l'étudiant est bloqué
      */
-    public boolean isBlockedWaitingForB2Certificate(Long userId) {
+    public boolean isBlockedWaitingForB2Certificate(UUID userId) {
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Processus d'onboarding non trouvé"));
 
@@ -187,7 +188,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @return Le statut d'onboarding
      */
-    public StudentOnboarding getOnboardingStatus(Long userId) {
+    public StudentOnboarding getOnboardingStatus(UUID userId) {
         return getOnboardingByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Processus d'onboarding non trouvé"));
     }
@@ -198,7 +199,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @return Le message d'état approprié
      */
-    public String getOnboardingStatusMessage(Long userId) {
+    public String getOnboardingStatusMessage(UUID userId) {
         StudentOnboarding onboarding = getOnboardingStatus(userId);
 
         switch (onboarding.getCurrentStep()) {
@@ -226,7 +227,7 @@ public class StudentOnboardingService {
      * @param userId L'ID de l'utilisateur
      * @return Le processus d'onboarding s'il existe
      */
-    private Optional<StudentOnboarding> getOnboardingByUserId(Long userId) {
+    private Optional<StudentOnboarding> getOnboardingByUserId(UUID userId) {
         return onboardingRepository.findByUserId(userId);
     }
 
@@ -306,7 +307,7 @@ public class StudentOnboardingService {
      * @return Les détails de l'étudiant avec son statut d'onboarding
      */
     @Transactional(readOnly = true)
-    public java.util.Map<String, Object> getStudentDetails(Long userId) {
+    public java.util.Map<String, Object> getStudentDetails(UUID userId) {
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Processus d'onboarding non trouvé"));
         
@@ -360,7 +361,7 @@ public class StudentOnboardingService {
      * @return Le processus d'onboarding mis à jour
      */
     @Transactional
-    public StudentOnboarding rejectB2Certificate(Long userId, String rejectionNotes) {
+    public StudentOnboarding rejectB2Certificate(UUID userId, String rejectionNotes) {
         log.info("Rejet du diplôme B2 pour l'utilisateur: {}", userId);
 
         StudentOnboarding onboarding = getOnboardingByUserId(userId)

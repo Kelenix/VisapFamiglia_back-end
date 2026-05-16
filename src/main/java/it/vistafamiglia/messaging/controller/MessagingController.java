@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/messaging")
@@ -75,7 +76,7 @@ public class MessagingController {
     @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<ConversationResponse> getConversation(
             @AuthenticationPrincipal User currentUser,
-            @PathVariable Long conversationId) {
+            @PathVariable UUID conversationId) {
         try {
             ConversationResponse conversation = messagingService.getConversation(currentUser, conversationId);
             return ResponseEntity.ok(conversation);
@@ -92,7 +93,7 @@ public class MessagingController {
     @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<List<MessageResponse>> getConversationMessages(
             @AuthenticationPrincipal User currentUser,
-            @PathVariable Long conversationId) {
+            @PathVariable UUID conversationId) {
         try {
             List<MessageResponse> messages = messagingService.getConversationMessages(currentUser, conversationId);
             return ResponseEntity.ok(messages);
@@ -109,7 +110,7 @@ public class MessagingController {
     @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<MessageResponse> sendMessage(
             @AuthenticationPrincipal User currentUser,
-            @PathVariable Long conversationId,
+            @PathVariable UUID conversationId,
             @RequestBody CreateMessageRequest request) {
         try {
             MessageResponse message = messagingService.sendMessage(currentUser, conversationId, request);
@@ -127,7 +128,7 @@ public class MessagingController {
     @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<Map<String, String>> markAsRead(
             @AuthenticationPrincipal User currentUser,
-            @PathVariable Long conversationId) {
+            @PathVariable UUID conversationId) {
         try {
             messagingService.markConversationAsRead(currentUser, conversationId);
             return ResponseEntity.ok(Map.of("message", "Conversation marquée comme lue"));
@@ -144,7 +145,7 @@ public class MessagingController {
     @PreAuthorize("hasAnyRole('ROLE_ETUDIANT', 'ROLE_AGENT', 'ROLE_ADMIN', 'ROLE_GARANT')")
     public ResponseEntity<Map<String, String>> archiveConversation(
             @AuthenticationPrincipal User currentUser,
-            @PathVariable Long conversationId) {
+            @PathVariable UUID conversationId) {
         try {
             messagingService.archiveConversation(currentUser, conversationId);
             return ResponseEntity.ok(Map.of("message", "Conversation archivée"));

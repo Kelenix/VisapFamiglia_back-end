@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service pour gérer les codes d'activation de la messagerie
@@ -37,7 +38,7 @@ public class MessagingActivationService {
      * @return Le code d'activation généré
      */
     @Transactional
-    public MessagingActivationCode generateActivationCode(Long studentId, User admin) {
+    public MessagingActivationCode generateActivationCode(UUID studentId, User admin) {
         log.info("Génération d'un code d'activation pour l'étudiant {} par l'admin {}", studentId, admin.getEmail());
         
         User student = userRepository.findById(studentId)
@@ -122,7 +123,7 @@ public class MessagingActivationService {
      * @return Liste des codes d'activation
      */
     @Transactional(readOnly = true)
-    public List<MessagingActivationCode> getActivationCodesForStudent(Long studentId) {
+    public List<MessagingActivationCode> getActivationCodesForStudent(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Étudiant non trouvé"));
         
@@ -136,7 +137,7 @@ public class MessagingActivationService {
      * @return true si la messagerie est activée
      */
     @Transactional(readOnly = true)
-    public boolean isMessagingActivated(Long studentId) {
+    public boolean isMessagingActivated(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Étudiant non trouvé"));
         
@@ -150,7 +151,7 @@ public class MessagingActivationService {
      * @return Map contenant le statut d'activation
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getMessagingStatus(Long studentId) {
+    public Map<String, Object> getMessagingStatus(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Étudiant non trouvé"));
         

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des assignations de garant dans le système VisApp Famiglia.
@@ -36,7 +37,7 @@ import java.util.List;
  * @see GuarantAssignmentService
  */
 @Repository
-public interface GuarantAssignmentRepository extends JpaRepository<GuarantAssignment, Long>{
+public interface GuarantAssignmentRepository extends JpaRepository<GuarantAssignment, UUID>{
     /**
      * Recherche toutes les assignations de garant pour un dossier de visa spécifique.
      *

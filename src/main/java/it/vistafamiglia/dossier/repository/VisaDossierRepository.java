@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des dossiers de visa dans le système VisApp Famiglia.
@@ -33,7 +34,7 @@ import java.util.Optional;
  * @see User
  * @see DossierService
  */
-public interface VisaDossierRepository extends JpaRepository<VisaDossier, Long>{
+public interface VisaDossierRepository extends JpaRepository<VisaDossier, UUID>{
     /**
      * Recherche tous les dossiers de visa appartenant à un utilisateur spécifique.
      *

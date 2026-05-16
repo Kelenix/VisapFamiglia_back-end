@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Contrôleur REST pour la gestion des notifications
@@ -102,7 +103,7 @@ public class NotificationController {
     @PatchMapping("/{notificationId}/read")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Marquer comme lue", description = "Marque une notification comme lue")
-    public ResponseEntity<Map<String, String>> markAsRead(@PathVariable Long notificationId, 
+    public ResponseEntity<Map<String, String>> markAsRead(@PathVariable UUID notificationId,
                                                          @AuthenticationPrincipal User user) {
         try {
             log.info("=== DEBUG: Marquage de la notification {} comme lue par l'utilisateur {} ===", notificationId, user.getEmail());

@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Repository pour la gestion des notifications en base de données
@@ -21,7 +22,7 @@ import java.util.List;
  * @since 2025
  */
 @Repository
-public interface NotificationRepository extends JpaRepository<Notification, Long> {
+public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
     /**
      * Récupère toutes les notifications d'un utilisateur
@@ -67,7 +68,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @return Nombre de notifications mises à jour
      */
     @Query("UPDATE Notification n SET n.isRead = true, n.readAt = CURRENT_TIMESTAMP WHERE n.user.id = :userId AND n.isRead = false")
-    int markAllAsReadByUserId(@Param("userId") Long userId);
+    int markAllAsReadByUserId(@Param("userId") java.util.UUID userId);
 
     /**
      * Supprime les notifications anciennes d'un utilisateur (plus de 30 jours)
@@ -76,5 +77,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @return Nombre de notifications supprimées
      */
     @Query("DELETE FROM Notification n WHERE n.user.id = :userId AND n.createdAt < :cutoffDate")
-    int deleteOldNotificationsByUserId(@Param("userId") Long userId, @Param("cutoffDate") java.time.LocalDateTime cutoffDate);
+    int deleteOldNotificationsByUserId(@Param("userId") java.util.UUID userId, @Param("cutoffDate") java.time.LocalDateTime cutoffDate);
 }

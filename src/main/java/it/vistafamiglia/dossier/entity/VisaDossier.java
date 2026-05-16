@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entité représentant un dossier de visa dans le système VisApp Famiglia.
@@ -52,8 +53,9 @@ public class VisaDossier {
      * et les performances des requêtes sur les bases de données MySQL.</p>
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Relation avec l'utilisateur propriétaire du dossier.

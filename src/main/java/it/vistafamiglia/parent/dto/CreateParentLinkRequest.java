@@ -63,5 +63,5 @@ public class CreateParentLinkRequest {
      * sensibles qui pourraient être exposées dans les logs ou l'API.</p>
      */
     @NotNull
-    private Long childUserId;
+    private java.util.UUID childUserId;
 }

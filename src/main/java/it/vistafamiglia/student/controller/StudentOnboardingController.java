@@ -335,7 +335,7 @@ public class StudentOnboardingController {
     @GetMapping("/admin/students/{userId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Détails d'un étudiant", description = "Récupère les détails d'un étudiant spécifique (admin seulement)")
-    public ResponseEntity<Map<String, Object>> getStudentDetails(@PathVariable Long userId) {
+    public ResponseEntity<Map<String, Object>> getStudentDetails(@PathVariable UUID userId) {
         try {
             Map<String, Object> studentDetails = onboardingService.getStudentDetails(userId);
             return ResponseEntity.ok(studentDetails);
@@ -356,7 +356,7 @@ public class StudentOnboardingController {
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Rejeter un diplôme B2", description = "Rejette un diplôme de langue B2 (admin seulement)")
     public ResponseEntity<Map<String, Object>> rejectB2Certificate(
-            @PathVariable Long userId,
+            @PathVariable UUID userId,
             @RequestBody ValidationRequest request) {
 
         StudentOnboarding onboarding = onboardingService.rejectB2Certificate(
@@ -384,7 +384,7 @@ public class StudentOnboardingController {
     @GetMapping("/admin/download-b2-certificate/{userId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Télécharger le certificat B2", description = "Télécharge le fichier du certificat B2 d'un étudiant (admin seulement)")
-    public ResponseEntity<byte[]> downloadB2Certificate(@PathVariable Long userId) throws IOException {
+    public ResponseEntity<byte[]> downloadB2Certificate(@PathVariable UUID userId) throws IOException {
         // Récupérer les détails de l'étudiant
         Map<String, Object> studentDetails = onboardingService.getStudentDetails(userId);
         
@@ -450,7 +450,7 @@ public class StudentOnboardingController {
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Valider un diplôme B2", description = "Valide un diplôme de langue B2 (admin seulement)")
     public ResponseEntity<Map<String, Object>> validateB2Certificate(
-            @PathVariable Long userId,
+            @PathVariable UUID userId,
             @RequestBody ValidationRequest request) {
 
         try {

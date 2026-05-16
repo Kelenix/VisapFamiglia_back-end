@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des liens de parenté dans le système VisApp Famiglia.
@@ -37,7 +38,7 @@ import java.util.List;
  * @see ParentLinkService
  */
 @Repository
-public interface ParentLinkRepository extends JpaRepository<ParentLink, Long>{
+public interface ParentLinkRepository extends JpaRepository<ParentLink, UUID>{
 
     /**
      * Recherche tous les liens de parenté où l'utilisateur spécifié est le parent.
@@ -198,5 +199,5 @@ public interface ParentLinkRepository extends JpaRepository<ParentLink, Long>{
      * Cette méthode évite les problèmes de lazy loading.
      */
     @Query("SELECT DISTINCT pl FROM ParentLink pl LEFT JOIN FETCH pl.parent LEFT JOIN FETCH pl.child WHERE pl.id = :id")
-    java.util.Optional<ParentLink> findByIdWithRelations(@org.springframework.data.repository.query.Param("id") Long id);
+    java.util.Optional<ParentLink> findByIdWithRelations(@org.springframework.data.repository.query.Param("id") UUID id);
 }

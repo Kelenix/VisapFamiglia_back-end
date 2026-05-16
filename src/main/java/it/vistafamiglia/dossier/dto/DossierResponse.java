@@ -1,6 +1,7 @@
 package it.vistafamiglia.dossier.dto;
 
 import it.vistafamiglia.dossier.entity.VisaDossier;
+import java.util.UUID;
 
 
 /**
@@ -33,7 +34,7 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
  */
 public record DossierResponse(
         /** Identifiant unique du dossier de visa */
-        Long id,
+        UUID id,
 
         /** Numéro unique du dossier de visa */
         String dossierNumber,
@@ -70,7 +71,7 @@ public record DossierResponse(
      */
     public record OwnerInfo(
             /** Identifiant de l'utilisateur */
-            Long id,
+            UUID id,
             
             /** Email de l'utilisateur */
             String email,

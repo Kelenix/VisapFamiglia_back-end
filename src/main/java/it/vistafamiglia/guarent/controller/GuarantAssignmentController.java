@@ -140,7 +140,7 @@ public class GuarantAssignmentController {
     })
     public ResponseEntity<GuarantAssigmentDto> assign(
             @Parameter(description = "Identifiant du dossier de visa", required = true, example = "123e4567-e89b-12d3-a456-426614174000")
-            @PathVariable Long dossierId,
+            @PathVariable UUID dossierId,
             @Parameter(description = "Données d'assignation du garant", required = true)
             @RequestBody @Valid AssigmentGuarantRequest request) {
         GuarantAssignment guarantAssignment = service.assign(dossierId, request.getGuarantId());
@@ -221,7 +221,7 @@ public class GuarantAssignmentController {
     })
     public ResponseEntity<GuarantAssigmentDto> update(
             @Parameter(description = "Identifiant de l'assignation de garant", required = true, example = "123e4567-e89b-12d3-a456-426614174000")
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @Parameter(description = "Nouveau statut de l'assignation", required = true, schema = @Schema(allowableValues = {"ASSIGNED", "ACCEPTED", "REJECTED", "COMPLETED"}))
             @RequestParam AssignmentStatus status,
             @Parameter(description = "Utilisateur garant authentifié", hidden = true)

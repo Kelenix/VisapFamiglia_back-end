@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des documents dans le système VisApp Famiglia.
@@ -32,7 +33,7 @@ import java.util.List;
  * @see User
  * @see DocumentService
  */
-public interface DocumentRepository extends JpaRepository<Document, Long>{
+public interface DocumentRepository extends JpaRepository<Document, UUID>{
 
     /**
      * Recherche tous les documents uploadés par un utilisateur spécifique.
@@ -93,7 +94,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
     @Query(value = "SELECT d.* FROM documents d " +
                    "INNER JOIN document_assignments da ON d.id = da.document_id " +
                    "WHERE da.dossier_id = :dossierId", nativeQuery = true)
-    List<Document> findByDossierId(@Param("dossierId") Long dossierId);
+    List<Document> findByDossierId(@Param("dossierId") UUID dossierId);
 
     /**
      * Recherche tous les documents associés à un dossier de visa.
@@ -126,5 +127,5 @@ public interface DocumentRepository extends JpaRepository<Document, Long>{
     @Query(value = "DELETE FROM documents WHERE id IN (" +
                    "SELECT da.document_id FROM document_assignments da " +
                    "WHERE da.dossier_id = :dossierId)", nativeQuery = true)
-    void deleteByDossierId(@Param("dossierId") Long dossierId);
+    void deleteByDossierId(@Param("dossierId") UUID dossierId);
 }

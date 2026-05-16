@@ -9,9 +9,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
-public interface MessagingActivationCodeRepository extends JpaRepository<MessagingActivationCode, Long> {
+public interface MessagingActivationCodeRepository extends JpaRepository<MessagingActivationCode, UUID> {
     
     /**
      * Trouve un code d'activation par son code

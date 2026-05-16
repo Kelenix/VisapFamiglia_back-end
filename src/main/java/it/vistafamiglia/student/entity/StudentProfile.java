@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Entité représentant le profil étudiant dans le système VisApp.
@@ -41,8 +42,9 @@ public class StudentProfile {
      * Identifiant unique du profil étudiant.
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Relation avec l'utilisateur propriétaire du profil.

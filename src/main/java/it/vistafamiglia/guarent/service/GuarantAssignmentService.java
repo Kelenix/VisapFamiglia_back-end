@@ -91,7 +91,7 @@ public class GuarantAssignmentService {
      * @throws RuntimeException si le dossier ou le garant n'est pas trouvé (via orElseThrow)
      */
     @Transactional
-    public GuarantAssignment assign(Long dossierId, Long guarantId) {
+    public GuarantAssignment assign(UUID dossierId, UUID guarantId) {
         VisaDossier dossier = dossierService.get(dossierId);
         User guarant = userRepository.findById(guarantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guarant non trouvé"));
@@ -139,7 +139,7 @@ public class GuarantAssignmentService {
      * @throws RuntimeException si l'assignation n'est pas trouvée (via orElseThrow)
      */
     @Transactional
-    public GuarantAssignment updateStatus(Long id, AssignmentStatus status) {
+    public GuarantAssignment updateStatus(UUID id, AssignmentStatus status) {
         GuarantAssignment assignment = guarantAssignmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignation de garant non trouvée"));
         assignment.setStatus(status);
