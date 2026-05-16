@@ -2,6 +2,7 @@ package it.vistafamiglia.parent.entity;
 
 import it.vistafamiglia.user.entity.User;
 import jakarta.persistence.*;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,8 +36,9 @@ public class ParentProfile {
      * Identifiant unique du profil parent.
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Relation avec l'utilisateur propriétaire du profil.

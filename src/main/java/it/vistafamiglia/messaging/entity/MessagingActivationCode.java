@@ -4,6 +4,7 @@ import it.vistafamiglia.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entité représentant un code d'activation pour la messagerie
@@ -21,9 +22,10 @@ import java.time.Instant;
 public class MessagingActivationCode {
     
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
+
     /**
      * Code d'activation unique généré automatiquement
      */

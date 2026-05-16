@@ -172,7 +172,7 @@ public class DossierController {
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer un dossier de visa", description = "Récupère les détails d'un dossier de visa par son ID")
-    public ResponseEntity<DossierResponse> get(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<DossierResponse> get(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier visaDossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -240,7 +240,7 @@ public class DossierController {
      */
     @PostMapping("/{id}/submit")
     @Operation(summary = "Soumettre un dossier de visa", description = "Soumet un dossier de visa pour traitement")
-    public ResponseEntity<Map<String, Object>> submit(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<Map<String, Object>> submit(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier visaDossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -305,7 +305,7 @@ public class DossierController {
     @PatchMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Mettre à jour un dossier", description = "Met à jour les informations d'un dossier (visaCountry)")
-    public ResponseEntity<DossierResponse> update(@PathVariable Long id, @RequestBody Map<String, String> body, @AuthenticationPrincipal User user) {
+    public ResponseEntity<DossierResponse> update(@PathVariable UUID id, @RequestBody Map<String, String> body, @AuthenticationPrincipal User user) {
         VisaDossier dossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -337,7 +337,7 @@ public class DossierController {
     @GetMapping("/{id}/progress")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer la progression d'un dossier", description = "Retourne les informations de progression des documents d'un dossier")
-    public ResponseEntity<Map<String, Object>> getProgress(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<Map<String, Object>> getProgress(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier dossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -352,7 +352,7 @@ public class DossierController {
     @GetMapping("/{id}/missing-documents")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Récupérer les documents manquants", description = "Retourne la liste des types de documents manquants pour un dossier")
-    public ResponseEntity<List<String>> getMissingDocuments(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<List<String>> getMissingDocuments(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier dossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -368,7 +368,7 @@ public class DossierController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Contacter un agent Visa", description = "Crée une demande de contact avec un agent Visa pour un dossier spécifique")
     public ResponseEntity<ContactAgentResponse> contactAgent(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestBody @Valid ContactAgentRequest request) {
         
         // Vérifier que le dossier existe
@@ -396,7 +396,7 @@ public class DossierController {
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Approuver un dossier", description = "Approuve un dossier de visa soumis (Admin/Agent uniquement)")
-    public ResponseEntity<Map<String, String>> approve(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> approve(@PathVariable UUID id) {
         VisaDossier dossier = dossierService.get(id);
         dossierService.approve(id);
         
@@ -414,7 +414,7 @@ public class DossierController {
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier de visa avec une raison (Admin/Agent uniquement)")
-    public ResponseEntity<Map<String, String>> reject(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, String>> reject(@PathVariable UUID id, @RequestBody Map<String, String> body) {
         VisaDossier dossier = dossierService.get(id);
         String reason = body != null ? body.get("reason") : "Raison non spécifiée";
         dossierService.reject(id, reason);
@@ -434,7 +434,7 @@ public class DossierController {
     @PostMapping("/{id}/review")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Mettre en révision un dossier", description = "Met un dossier en révision pour examen détaillé (Admin/Agent uniquement)")
-    public ResponseEntity<Map<String, String>> review(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> review(@PathVariable UUID id) {
         VisaDossier dossier = dossierService.get(id);
         dossierService.review(id);
         
@@ -452,7 +452,7 @@ public class DossierController {
     @PostMapping("/{id}/renew")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Renouveler un dossier", description = "Renouvelle un dossier rejeté en le remettant en statut DRAFT")
-    public ResponseEntity<Map<String, String>> renew(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<Map<String, String>> renew(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier dossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier
@@ -490,7 +490,7 @@ public class DossierController {
     @DeleteMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier et tous ses documents associés")
-    public ResponseEntity<Map<String, String>> delete(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    public ResponseEntity<Map<String, String>> delete(@PathVariable UUID id, @AuthenticationPrincipal User user) {
         VisaDossier dossier = dossierService.get(id);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du dossier

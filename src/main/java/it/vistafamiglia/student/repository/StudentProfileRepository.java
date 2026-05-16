@@ -5,6 +5,7 @@ import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des profils étudiants.
@@ -22,7 +23,7 @@ import java.util.Optional;
  * @see StudentProfile
  * @see User
  */
-public interface StudentProfileRepository extends JpaRepository<StudentProfile, Long> {
+public interface StudentProfileRepository extends JpaRepository<StudentProfile, UUID> {
 
     /**
      * Recherche un profil étudiant par utilisateur.
@@ -46,6 +47,6 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
      * @return Un {@link Optional} contenant le profil étudiant s'il existe,
      *         ou un {@link Optional} vide sinon
      */
-    Optional<StudentProfile> findByUserId(Long userId);
+    Optional<StudentProfile> findByUserId(UUID userId);
 
 }

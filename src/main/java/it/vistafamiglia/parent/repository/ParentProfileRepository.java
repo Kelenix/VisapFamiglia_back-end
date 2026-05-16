@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour l'accès aux données des profils parent.
@@ -22,7 +23,7 @@ import java.util.Optional;
  * @since 2024
  */
 @Repository
-public interface ParentProfileRepository extends JpaRepository<ParentProfile, Long> {
+public interface ParentProfileRepository extends JpaRepository<ParentProfile, UUID> {
 
     /**
      * Recherche le profil parent d'un utilisateur spécifique.

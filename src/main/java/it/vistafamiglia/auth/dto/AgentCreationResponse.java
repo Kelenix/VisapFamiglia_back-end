@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import java.util.UUID;
 
 /**
  * DTO pour la réponse de création d'un compte agent
@@ -13,8 +14,8 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AgentCreationResponse {
-    
-    private Long userId;
+
+    private UUID userId;
     private String email;
     private String firstName;
     private String lastName;

@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -247,17 +248,17 @@ public class ParentDashboardController {
     @Operation(summary = "Récupérer les dossiers d'un enfant", description = "Récupère tous les dossiers d'un enfant spécifique")
     public ResponseEntity<List<Map<String, Object>>> getChildDossiers(
             @AuthenticationPrincipal User user,
-            @PathVariable Long childId) {
-        
+            @PathVariable UUID childId) {
+
         // Vérifier que l'enfant est lié au parent avec statut VERIFIED
         List<ParentLink> links = parentLinkService.listVerifiedForParent(user);
         boolean isLinked = links.stream()
             .anyMatch(link -> link.getChild().getId().equals(childId));
-        
+
         if (!isLinked) {
             return ResponseEntity.status(403).build();
         }
-        
+
         // Récupérer les dossiers de l'enfant
         User child = new User();
         child.setId(childId);

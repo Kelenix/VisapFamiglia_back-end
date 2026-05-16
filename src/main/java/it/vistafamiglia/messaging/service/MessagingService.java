@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -108,7 +109,7 @@ public class MessagingService {
      * Envoie un message dans une conversation
      */
     @Transactional
-    public MessageResponse sendMessage(User sender, Long conversationId, CreateMessageRequest request) {
+    public MessageResponse sendMessage(User sender, UUID conversationId, CreateMessageRequest request) {
         log.info("Envoi d'un message dans la conversation {} par {}", conversationId, sender.getId());
         
         // Vérifier que l'étudiant a activé la messagerie
@@ -151,7 +152,7 @@ public class MessagingService {
                     Notification.NotificationType.MESSAGE_RECEIVED,
                     "Nouveau message",
                     String.format("Vous avez reçu un nouveau message de %s", sender.getEmail()),
-                    String.format("{\"conversationId\": %d, \"messageId\": %d}", conversationId, message.getId())
+                    String.format("{\"conversationId\": \"%s\", \"messageId\": \"%s\"}", conversationId, message.getId())
             );
         } catch (Exception e) {
             log.warn("Erreur lors de la création de la notification : {}", e.getMessage());
@@ -188,7 +189,7 @@ public class MessagingService {
      * Récupère une conversation spécifique avec ses messages
      */
     @Transactional(readOnly = true)
-    public ConversationResponse getConversation(User user, Long conversationId) {
+    public ConversationResponse getConversation(User user, UUID conversationId) {
         log.info("Récupération de la conversation {} pour l'utilisateur {}", conversationId, user.getId());
         
         Conversation conversation = conversationRepository.findById(conversationId)
@@ -206,7 +207,7 @@ public class MessagingService {
      * Récupère tous les messages d'une conversation
      */
     @Transactional(readOnly = true)
-    public List<MessageResponse> getConversationMessages(User user, Long conversationId) {
+    public List<MessageResponse> getConversationMessages(User user, UUID conversationId) {
         log.info("Récupération des messages de la conversation {} pour l'utilisateur {}", conversationId, user.getId());
         
         Conversation conversation = conversationRepository.findById(conversationId)
@@ -228,7 +229,7 @@ public class MessagingService {
      * Marque tous les messages d'une conversation comme lus
      */
     @Transactional
-    public void markConversationAsRead(User user, Long conversationId) {
+    public void markConversationAsRead(User user, UUID conversationId) {
         log.info("Marquage de la conversation {} comme lue par l'utilisateur {}", conversationId, user.getId());
         
         Conversation conversation = conversationRepository.findById(conversationId)
@@ -250,7 +251,7 @@ public class MessagingService {
      * Archive une conversation
      */
     @Transactional
-    public void archiveConversation(User user, Long conversationId) {
+    public void archiveConversation(User user, UUID conversationId) {
         log.info("Archivage de la conversation {} par l'utilisateur {}", conversationId, user.getId());
         
         Conversation conversation = conversationRepository.findById(conversationId)

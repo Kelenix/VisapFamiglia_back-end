@@ -48,7 +48,7 @@ public class PolicyService {
 	 * @param dossierId identifiant du dossier ciblé
 	 * @return true si autorisé, false sinon
 	 */
-	public boolean isOwnerOrAgent(Authentication authentication, Long dossierId) {
+	public boolean isOwnerOrAgent(Authentication authentication, UUID dossierId) {
 		if (authentication == null || !authentication.isAuthenticated()) {
 			return false;
 		}
@@ -77,7 +77,7 @@ public class PolicyService {
 	 * @param dossierId identifiant du dossier
 	 * @return true si autorisé, false sinon
 	 */
-	public boolean canAccessDossier(Authentication authentication, Long dossierId) {
+	public boolean canAccessDossier(Authentication authentication, UUID dossierId) {
 		if (authentication == null || !authentication.isAuthenticated()) {
 			return false;
 		}
@@ -172,7 +172,7 @@ public class PolicyService {
 	/**
 	 * Vérifier si l’utilisateur peut gérer les liens parents
 	 */
-	public boolean canManageParentLinks(Authentication authentication, Long parentLinkId) {
+	public boolean canManageParentLinks(Authentication authentication, UUID parentLinkId) {
 		if (authentication == null || !authentication.isAuthenticated()) {
 			return false;
 		}

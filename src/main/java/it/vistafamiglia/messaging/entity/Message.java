@@ -4,6 +4,7 @@ import it.vistafamiglia.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entité représentant un message dans une conversation
@@ -18,9 +19,10 @@ import java.time.Instant;
 public class Message {
     
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
+
     /**
      * Conversation à laquelle appartient ce message
      */

@@ -1,6 +1,7 @@
 package it.vistafamiglia.document.dto;
 
 import it.vistafamiglia.document.entity.Document;
+import java.util.UUID;
 
 
 /**
@@ -30,7 +31,7 @@ import it.vistafamiglia.document.entity.Document;
  */
 public record DocumentResponse(
         /** Identifiant unique du document */
-        Long id,
+        UUID id,
 
         /** Type de document selon la classification métier */
         String type,

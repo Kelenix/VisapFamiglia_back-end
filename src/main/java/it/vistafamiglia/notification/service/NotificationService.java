@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Optional;
 
@@ -119,7 +120,7 @@ public class NotificationService {
      * @return L'assignation créée
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
-    public PremiumAssignment assignPremiumStudent(Long studentId, Long agentId, 
+    public PremiumAssignment assignPremiumStudent(UUID studentId, UUID agentId,
                                                 String assignmentReason, String adminNotes) {
         log.info("=== DEBUG: Assignation de l'étudiant {} à l'agent {} ===", studentId, agentId);
         
@@ -193,7 +194,7 @@ public class NotificationService {
      * Cette méthode est appelée lors de l'assignation premium d'un étudiant à un agent
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = {RuntimeException.class})
-    private void assignStudentDossiersToAgentInNewTransaction(Long studentId, Long agentId) {
+    private void assignStudentDossiersToAgentInNewTransaction(UUID studentId, UUID agentId) {
         try {
             log.info("=== DEBUG: Assignation automatique des dossiers de l'étudiant {} à l'agent {} (transaction séparée) ===", studentId, agentId);
             
@@ -293,7 +294,7 @@ public class NotificationService {
      * Crée les notifications pour l'assignation dans une transaction séparée
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = {RuntimeException.class})
-    private void createAssignmentNotificationsInNewTransaction(Long studentId, Long agentId, Long assignmentId) {
+    private void createAssignmentNotificationsInNewTransaction(UUID studentId, UUID agentId, UUID assignmentId) {
         try {
             log.info("=== DEBUG: Création des notifications d'assignation (transaction séparée) ===");
             
@@ -359,7 +360,7 @@ public class NotificationService {
      * @return Liste des notifications
      */
     @Transactional(readOnly = true)
-    public List<Notification> getUserNotifications(Long userId) {
+    public List<Notification> getUserNotifications(UUID userId) {
         try {
             User user = userRepository.findById(userId)
                     .orElse(null);
@@ -384,7 +385,7 @@ public class NotificationService {
      * @return Liste des notifications non lues
      */
     @Transactional(readOnly = true)
-    public List<Notification> getUnreadNotifications(Long userId) {
+    public List<Notification> getUnreadNotifications(UUID userId) {
         try {
             User user = userRepository.findById(userId)
                     .orElse(null);
@@ -410,7 +411,7 @@ public class NotificationService {
      * @return true si la notification a été marquée comme lue
      */
     @Transactional
-    public boolean markAsRead(Long notificationId, Long userId) {
+    public boolean markAsRead(UUID notificationId, UUID userId) {
         Optional<Notification> notificationOpt = notificationRepository.findById(notificationId);
         
         if (notificationOpt.isEmpty()) {
@@ -442,7 +443,7 @@ public class NotificationService {
      * @return Nombre de notifications marquées comme lues
      */
     @Transactional
-    public int markAllAsRead(Long userId) {
+    public int markAllAsRead(UUID userId) {
         int updatedCount = notificationRepository.markAllAsReadByUserId(userId);
         log.info("=== DEBUG: {} notifications marquées comme lues pour l'utilisateur {} ===", updatedCount, userId);
         return updatedCount;
@@ -455,7 +456,7 @@ public class NotificationService {
      * @return Nombre de notifications non lues
      */
     @Transactional(readOnly = true)
-    public long getUnreadCount(Long userId) {
+    public long getUnreadCount(UUID userId) {
         try {
             User user = userRepository.findById(userId)
                     .orElse(null);
@@ -479,7 +480,7 @@ public class NotificationService {
      * @return Liste des assignations actives
      */
     @Transactional(readOnly = true)
-    public List<PremiumAssignment> getAgentAssignments(Long agentId) {
+    public List<PremiumAssignment> getAgentAssignments(UUID agentId) {
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
         
@@ -499,11 +500,11 @@ public class NotificationService {
         log.info("=== DEBUG: findAllActive() a retourné {} assignations ===", assignments.size());
         
         // Utiliser un Set pour garantir l'unicité absolue basée sur l'ID
-        java.util.Set<Long> seenIds = new java.util.HashSet<>();
-        java.util.Map<Long, PremiumAssignment> uniqueMap = new java.util.LinkedHashMap<>();
-        
+        java.util.Set<UUID> seenIds = new java.util.HashSet<>();
+        java.util.Map<UUID, PremiumAssignment> uniqueMap = new java.util.LinkedHashMap<>();
+
         for (PremiumAssignment assignment : assignments) {
-            Long id = assignment.getId();
+            UUID id = assignment.getId();
             
             // Vérifier si on a déjà vu cet ID
             if (seenIds.contains(id)) {
@@ -539,7 +540,7 @@ public class NotificationService {
      * @return L'assignation active (s'il en existe une)
      */
     @Transactional(readOnly = true)
-    public Optional<PremiumAssignment> getStudentAssignment(Long studentId) {
+    public Optional<PremiumAssignment> getStudentAssignment(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Étudiant non trouvé"));
         
@@ -554,7 +555,7 @@ public class NotificationService {
      * @return L'assignation mise à jour
      */
     @Transactional
-    public PremiumAssignment endAssignment(Long assignmentId, String reason) {
+    public PremiumAssignment endAssignment(UUID assignmentId, String reason) {
         PremiumAssignment assignment = premiumAssignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new RuntimeException("Assignation non trouvée"));
         

@@ -1,13 +1,14 @@
 package it.vistafamiglia.messaging.dto;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * DTO pour la liste des conversations
  */
 public record ConversationSummary(
-    Long id,
-    Long otherParticipantId,
+    UUID id,
+    UUID otherParticipantId,
     String otherParticipantEmail,
     String otherParticipantName,
     String subject,

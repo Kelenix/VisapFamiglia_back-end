@@ -323,7 +323,7 @@ public class ParentLinkController {
     @PostMapping("/{id}/verify")
     @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
     @Operation(summary = "Vérifier un lien de parenté", description = "Approuve ou rejette un lien (AGENT/ADMIN)")
-    public ResponseEntity<ParentLinkDto> verify(@PathVariable Long id, @RequestParam boolean approve) {
+    public ResponseEntity<ParentLinkDto> verify(@PathVariable UUID id, @RequestParam boolean approve) {
         // Vérifier le lien (modifie le statut)
         parentLinkService.verify(id, approve);
         
@@ -364,8 +364,8 @@ public class ParentLinkController {
      */
     private ParentLinkDto toDto(ParentLink link) {
         // Les relations sont déjà chargées via findByIdWithRelations dans verify()
-        Long parentId = link.getParent() != null ? link.getParent().getId() : null;
-        Long childId = link.getChild() != null ? link.getChild().getId() : null;
+        UUID parentId = link.getParent() != null ? link.getParent().getId() : null;
+        UUID childId = link.getChild() != null ? link.getChild().getId() : null;
         return new ParentLinkDto(link.getId(), parentId, childId, link.getStatus(), link.getVerifiedAt());
     }
 

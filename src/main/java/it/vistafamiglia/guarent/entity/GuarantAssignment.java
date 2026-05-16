@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 /**
  * Entité représentant l'assignation d'un garant à un dossier de visa dans le système VisApp Famiglia.
@@ -54,8 +55,9 @@ public class GuarantAssignment {
      * et les performances des requêtes sur les bases de données MySQL.</p>
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Relation avec le dossier de visa auquel le garant est assigné.

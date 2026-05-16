@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import it.vistafamiglia.user.entity.User;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entité représentant l'assignation d'un étudiant premium à un agent.
@@ -31,8 +32,9 @@ public class PremiumAssignment {
      * Identifiant unique de l'assignation
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Étudiant premium assigné

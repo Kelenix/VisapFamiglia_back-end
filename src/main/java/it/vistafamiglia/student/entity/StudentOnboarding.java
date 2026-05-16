@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Entité représentant le processus d'onboarding d'un étudiant
@@ -37,8 +38,9 @@ public class StudentOnboarding {
      * Identifiant unique du processus d'onboarding
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Relation avec l'utilisateur étudiant

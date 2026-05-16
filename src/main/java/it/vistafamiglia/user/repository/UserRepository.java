@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Repository pour la gestion des utilisateurs en base de données
@@ -18,7 +19,7 @@ import java.util.Optional;
  *
  * Fonctionnalités fournies par JpaRepository :
  * - save() : Sauvegarde et mise à jour d'utilisateurs
- * - findById() : Recherche par identifiant Long
+ * - findById() : Recherche par identifiant UUID
  * - findAll() : Récupération de tous les utilisateurs
  * - delete() : Suppression d'utilisateurs
  * - count() : Comptage des utilisateurs
@@ -35,7 +36,7 @@ import java.util.Optional;
  * - Support des requêtes personnalisées
  */
 @Repository
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, UUID> {
 
 
     @Query("SELECT u FROM User u LEFT JOIN FETCH u.roles WHERE u.email = :email")

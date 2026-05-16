@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/agent")
@@ -75,7 +76,7 @@ public class AgentController {
     @PostMapping("/dossiers/{dossierId}/assign")
     @PreAuthorize("hasRole('ROLE_AGENT')")
     @Operation(summary = "S'assigner un dossier", description = "Permet à l'agent de s'assigner un dossier disponible")
-    public ResponseEntity<?> assignDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    public ResponseEntity<?> assignDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
         log.debug("Tentative d'assignation du dossier {} par l'agent {}", dossierId, agent.getEmail());
         try {
             return ResponseEntity.ok(agentService.assignDossierToAgent(dossierId, agent));
@@ -98,14 +99,14 @@ public class AgentController {
     @PostMapping("/dossiers/{dossierId}/review")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Mettre en révision", description = "Met un dossier en révision par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
-    public ResponseEntity<VisaDossier> reviewDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    public ResponseEntity<VisaDossier> reviewDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
         return ResponseEntity.ok(agentService.reviewDossier(dossierId, agent));
     }
 
     @PostMapping("/dossiers/{dossierId}/approve")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Approuver un dossier", description = "Approuve un dossier par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
-    public ResponseEntity<VisaDossier> approveDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    public ResponseEntity<VisaDossier> approveDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
         return ResponseEntity.ok(agentService.approveDossier(dossierId, agent));
     }
 
@@ -113,7 +114,7 @@ public class AgentController {
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier avec une raison par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
     public ResponseEntity<VisaDossier> rejectDossier(
-            @PathVariable Long dossierId, 
+            @PathVariable UUID dossierId,
             @RequestBody Map<String, String> request,
             @AuthenticationPrincipal User agent) {
         String reason = request.get("reason");
@@ -187,7 +188,7 @@ public class AgentController {
     @GetMapping("/dossiers/{dossierId}")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Obtenir les détails d'un dossier", description = "Retourne les détails d'un dossier assigné à l'agent ou disponible pour assignation. Les administrateurs peuvent accéder à tous les dossiers.")
-    public ResponseEntity<?> getDossierDetails(@PathVariable Long dossierId, @AuthenticationPrincipal User agent) {
+    public ResponseEntity<?> getDossierDetails(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
         log.debug("Contrôleur - Récupération des détails du dossier {} par l'agent {}", dossierId, agent.getEmail());
         try {
             return ResponseEntity.ok(agentService.getDossierDetails(dossierId, agent));

@@ -4,6 +4,7 @@ import it.vistafamiglia.guarent.entity.AssignmentStatus;
 import it.vistafamiglia.guarent.entity.GuarantAssignment;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 /**
  * DTO (Data Transfer Object) pour la réponse des informations d'assignation de garant.
@@ -40,13 +41,13 @@ import java.time.OffsetDateTime;
 public record GuarantAssigmentDto(
 
         /** Identifiant unique de l'assignation de garant */
-        Long id,
+        UUID id,
 
         /** Identifiant du dossier de visa auquel le garant est assigné */
-        Long dossierId,
+        UUID dossierId,
 
         /** Identifiant de l'utilisateur garant assigné */
-        Long guarantId,
+        UUID guarantId,
 
         /** Statut actuel de l'assignation (ASSIGNED, ACCEPTED, REJECTED, COMPLETED) */
         AssignmentStatus status,

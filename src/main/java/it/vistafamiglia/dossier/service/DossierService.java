@@ -160,7 +160,7 @@ public class DossierService {
      * @return Le dossier de visa trouvé
      * @throws RuntimeException si le dossier n'est pas trouvé (via orElseThrow)
      */
-    public VisaDossier get(Long id) {
+    public VisaDossier get(UUID id) {
         return repo.findById(id).orElseThrow();
     }
 
@@ -186,7 +186,7 @@ public class DossierService {
      * Met à jour les informations d'un dossier (actuellement: visaCountry).
      */
     @Transactional
-    public VisaDossier update(Long id, String visaCountry) {
+    public VisaDossier update(UUID id, String visaCountry) {
         VisaDossier dossier = get(id);
         if (visaCountry != null && !visaCountry.isBlank()) {
             dossier.setVisaCountry(visaCountry);
@@ -222,7 +222,7 @@ public class DossierService {
      * @throws RuntimeException si le dossier ne peut pas être supprimé
      */
     @Transactional
-    public void delete(Long id) {
+    public void delete(UUID id) {
         VisaDossier dossier = get(id);
         log.info("Suppression du dossier {} (ID: {})", dossier.getDossierNumber(), id);
         documentService.deleteByDossier(dossier);
@@ -345,7 +345,7 @@ public class DossierService {
      * @return Liste des types de documents manquants
      */
     @Transactional(readOnly = true)
-    public List<String> getMissingDocuments(Long dossierId) {
+    public List<String> getMissingDocuments(UUID dossierId) {
         VisaDossier dossier = get(dossierId);
         List<Document> documents = documentService.findByDossierId(dossierId);
         
@@ -384,7 +384,7 @@ public class DossierService {
      * @return Map contenant les informations de progression
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getDossierProgress(Long dossierId) {
+    public Map<String, Object> getDossierProgress(UUID dossierId) {
         VisaDossier dossier = get(dossierId);
         List<Document> documents = documentService.findByDossierId(dossierId);
         
@@ -457,7 +457,7 @@ public class DossierService {
      * @param id L'identifiant du dossier à approuver
      */
     @Transactional
-    public void approve(Long id) {
+    public void approve(UUID id) {
         VisaDossier dossier = get(id);
         if (dossier.getDossierStatus() != DossierStatus.SUBMITTED &&
                 dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
@@ -481,7 +481,7 @@ public class DossierService {
      * @param reason La raison du rejet
      */
     @Transactional
-    public void reject(Long id, String reason) {
+    public void reject(UUID id, String reason) {
         VisaDossier dossier = get(id);
         if (dossier.getDossierStatus() != DossierStatus.SUBMITTED &&
                 dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
@@ -504,7 +504,7 @@ public class DossierService {
      * @param id L'identifiant du dossier à mettre en révision
      */
     @Transactional
-    public void review(Long id) {
+    public void review(UUID id) {
         VisaDossier dossier = get(id);
         dossier.setDossierStatus(DossierStatus.IN_REVIEW);
         dossier.setUpdatedAt(Instant.now());
@@ -526,7 +526,7 @@ public class DossierService {
      * @param id L'identifiant du dossier à renouveler
      */
     @Transactional
-    public void renew(Long id) {
+    public void renew(UUID id) {
         System.out.println("=== DEBUG: Tentative de renouvellement du dossier ID: " + id + " ===");
         
         try {

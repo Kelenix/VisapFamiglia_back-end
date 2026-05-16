@@ -116,7 +116,7 @@ public class DocumentController {
      */
     @PostMapping(path = "/{dossierId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Télécharger un document", description = "Télécharge un document pour un dossier de visa spécifique")
-    public ResponseEntity<DocumentResponse> upload(@PathVariable Long dossierId, @RequestParam("type")DocumentType type, @RequestParam("file")MultipartFile file, @AuthenticationPrincipal User user) throws IOException {
+    public ResponseEntity<DocumentResponse> upload(@PathVariable UUID dossierId, @RequestParam("type")DocumentType type, @RequestParam("file")MultipartFile file, @AuthenticationPrincipal User user) throws IOException {
         var dossier = dossierService.get(dossierId);
         Document document = documentService.store(dossier, type, file, user);
         return ResponseEntity.ok(documentMapper.toResponse(document));
@@ -154,7 +154,7 @@ public class DocumentController {
     @PreAuthorize("@policyService.canVerifyDocuments(authentication)")
     @PostMapping("/{documentId}/verify")
     @Operation(summary = "Vérifier un document", description = "Marque un document comme vérifié par un administrateur")
-    public ResponseEntity<DocumentResponse> verify(@PathVariable Long documentId, @RequestBody @Valid VerifyDocumentRequest request) {
+    public ResponseEntity<DocumentResponse> verify(@PathVariable UUID documentId, @RequestBody @Valid VerifyDocumentRequest request) {
         Document document = documentService.getById(documentId);
         document = documentService.verify(document, request.getStatus());
         return ResponseEntity.ok(documentMapper.toResponse(document));
@@ -194,7 +194,7 @@ public class DocumentController {
      */
     @GetMapping("/{documentId}/download")
     @Operation(summary = "Télécharger un document", description = "Télécharge un document depuis le serveur")
-    public ResponseEntity<byte[]> download(@PathVariable Long documentId,
+    public ResponseEntity<byte[]> download(@PathVariable UUID documentId,
                                            @AuthenticationPrincipal User user) throws IOException {
         Document document = documentService.getById(documentId);
         // ABAC: admin, agent, or uploader
@@ -225,7 +225,7 @@ public class DocumentController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lister mes documents", description = "Retourne tous les documents de l'utilisateur connecté")
-    public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) Long dossierId, @AuthenticationPrincipal User user) {
+    public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) UUID dossierId, @AuthenticationPrincipal User user) {
         log.debug("listAll appelé avec dossierId: {}", dossierId);
         
         List<Document> documents;
@@ -272,7 +272,7 @@ public class DocumentController {
     @PatchMapping("/{documentId}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Mettre à jour un document", description = "Met à jour originalFilename/contentType du document")
-    public ResponseEntity<DocumentResponse> update(@PathVariable Long documentId, @RequestBody java.util.Map<String, String> body, @AuthenticationPrincipal User user) {
+    public ResponseEntity<DocumentResponse> update(@PathVariable UUID documentId, @RequestBody java.util.Map<String, String> body, @AuthenticationPrincipal User user) {
         Document document = documentService.getById(documentId);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du document
@@ -298,7 +298,7 @@ public class DocumentController {
     @DeleteMapping("/{documentId}")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Supprimer un document", description = "Supprime un document et son fichier du stockage")
-    public ResponseEntity<Void> delete(@PathVariable Long documentId, @AuthenticationPrincipal User user) throws IOException {
+    public ResponseEntity<Void> delete(@PathVariable UUID documentId, @AuthenticationPrincipal User user) throws IOException {
         Document document = documentService.getById(documentId);
         
         // Vérification de sécurité : l'utilisateur doit être le propriétaire du document

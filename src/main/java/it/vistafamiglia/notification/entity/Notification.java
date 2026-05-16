@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import it.vistafamiglia.user.entity.User;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entité représentant une notification dans le système VisApp Famiglia.
@@ -35,8 +36,9 @@ public class Notification {
      * Identifiant unique de la notification
      */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     /**
      * Utilisateur destinataire de la notification

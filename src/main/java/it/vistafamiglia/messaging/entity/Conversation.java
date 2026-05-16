@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Entité représentant une conversation privée entre utilisateurs
@@ -29,9 +30,10 @@ import java.util.Set;
 public class Conversation {
     
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
+
     /**
      * Participant 1 de la conversation
      * Généralement l'étudiant ou l'initiateur
