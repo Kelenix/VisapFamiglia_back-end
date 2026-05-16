@@ -123,8 +123,20 @@ public class AdminService {
                     studentInfo.put("firstName", student.getFirstName());
                     studentInfo.put("lastName", student.getLastName());
                     studentInfo.put("email", student.getEmail());
-                    studentInfo.put("createdAt", student.getCreatedAt());
-                    
+                    studentInfo.put("messagingActivated", Boolean.TRUE.equals(student.getMessagingActivated()));
+                    // Indique si le compte a été supprimé (soft delete)
+                    studentInfo.put("deleted", Boolean.TRUE.equals(student.getDeleted()));
+
+                    // Phone depuis StudentProfile (seulement si contient des chiffres)
+                    try {
+                        StudentProfile sp = studentService.getByUser(student);
+                        String rawPhone = sp != null ? sp.getPhone() : null;
+                        boolean isRealPhone = rawPhone != null && rawPhone.matches(".*\\d.*");
+                        studentInfo.put("phone", isRealPhone ? rawPhone : null);
+                    } catch (Exception e) {
+                        studentInfo.put("phone", null);
+                    }
+
                     // Récupérer les informations d'onboarding
                     try {
                         StudentOnboarding onboarding = studentOnboardingService.getOnboardingStatus(student.getId());
@@ -139,8 +151,14 @@ public class AdminService {
                         studentInfo.put("validatedAt", onboarding.getB2CertificateValidatedAt());
                         studentInfo.put("validationNotes", onboarding.getValidationNotes());
                         studentInfo.put("updatedAt", onboarding.getUpdatedAt());
+                        // Date d'inscription : user.createdAt en priorité, fallback sur onboarding.createdAt
+                        String createdAt = student.getCreatedAt() != null
+                                ? student.getCreatedAt().toString()
+                                : (onboarding.getCreatedAt() != null ? onboarding.getCreatedAt().toString() : null);
+                        studentInfo.put("createdAt", createdAt);
                     } catch (Exception e) {
-                        // Si pas d'onboarding, valeurs par défaut
+                        // Si pas d'onboarding, utiliser uniquement user.createdAt
+                        studentInfo.put("createdAt", student.getCreatedAt() != null ? student.getCreatedAt().toString() : null);
                         studentInfo.put("currentStep", "ACCOUNT_CREATED");
                         studentInfo.put("stepDescription", "Compte créé - En attente du diplôme B2");
                         studentInfo.put("b2CertificateProvided", false);
@@ -160,6 +178,28 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<VisaDossier> getAllDossiers() {
         return visaDossierRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<VisaDossier> getDossierById(Long id) {
+        return visaDossierRepository.findById(id);
+    }
+
+    /** Statistiques utilisateurs incluant soft-deleted (pour l'audit admin) */
+    @Transactional(readOnly = true)
+    public Map<String, Object> getDetailedUserStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        long total   = userRepository.count();
+        long deleted = userRepository.countByDeletedTrue();
+        stats.put("total",      total);
+        stats.put("active",     total - deleted);
+        stats.put("deleted",    deleted);
+        stats.put("students",   userRepository.countByRolesContaining(it.vistafamiglia.user.entity.RoleName.ROLE_ETUDIANT));
+        stats.put("parents",    userRepository.countByRolesContaining(it.vistafamiglia.user.entity.RoleName.ROLE_PARENT));
+        stats.put("guarantors", userRepository.countByRolesContaining(it.vistafamiglia.user.entity.RoleName.ROLE_GARANT));
+        stats.put("agents",     userRepository.countByRolesContaining(it.vistafamiglia.user.entity.RoleName.ROLE_AGENT));
+        stats.put("admins",     userRepository.countByRolesContaining(it.vistafamiglia.user.entity.RoleName.ROLE_ADMIN));
+        return stats;
     }
 
     @Transactional(readOnly = true)
@@ -183,7 +223,7 @@ public class AdminService {
         // Permettre la réassignation : si le dossier est déjà assigné, on peut le réassigner à un autre agent
         // (utile pour réassigner après suppression d'un agent ou changement d'agent)
         if (dossier.getAssignedAgent() != null && !dossier.getAssignedAgent().getId().equals(agentId)) {
-            System.out.println("=== DEBUG: Réassignation du dossier " + dossierId + " de l'agent " + dossier.getAssignedAgent().getId() + " à l'agent " + agentId + " ===");
+            log.debug("Réassignation du dossier {} de l'agent {} à l'agent {}", dossierId, dossier.getAssignedAgent().getId(), agentId);
         }
         
         // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW (pour permettre la réassignation)
@@ -226,20 +266,20 @@ public class AdminService {
                 .build();
             notificationRepository.save(notification);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            log.warn("Erreur lors de la création de la notification: {}", e.getMessage());
         }
-        
+
         return savedDossier;
     }
 
     @Transactional
     public VisaDossier approveDossier(Long dossierId) {
-        System.out.println("=== DEBUG: Début de l'approbation du dossier " + dossierId + " ===");
+        log.debug("Début de l'approbation du dossier {}", dossierId);
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
-        System.out.println("=== DEBUG: Dossier trouvé - Statut actuel: " + dossier.getDossierStatus() + " ===");
+        log.debug("Dossier trouvé - Statut actuel: {}", dossier.getDossierStatus());
         
         // Vérifier que le dossier est en statut IN_REVIEW
         if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
@@ -249,12 +289,12 @@ public class AdminService {
         dossier.setDossierStatus(DossierStatus.APPROVED);
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
         
-        System.out.println("=== DEBUG: Dossier approuvé - Nouveau statut: " + savedDossier.getDossierStatus() + " ===");
+        log.debug("Dossier approuvé - Nouveau statut: {}", savedDossier.getDossierStatus());
         
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            System.out.println("=== DEBUG: Création de notification pour l'étudiant: " + student.getEmail() + " ===");
+            log.debug("Création de notification pour l'étudiant: {}", student.getEmail());
             
             Notification studentNotification = Notification.builder()
                 .user(student)
@@ -267,11 +307,11 @@ public class AdminService {
                 .build();
             notificationRepository.save(studentNotification);
             
-            System.out.println("=== DEBUG: Notification créée pour l'étudiant avec succès ===");
-            
+            log.debug("Notification créée pour l'étudiant avec succès");
+
             // Notifier l'agent si le dossier est assigné
             if (savedDossier.getAssignedAgent() != null) {
-                System.out.println("=== DEBUG: Création de notification pour l'agent: " + savedDossier.getAssignedAgent().getEmail() + " ===");
+                log.debug("Création de notification pour l'agent: {}", savedDossier.getAssignedAgent().getEmail());
                 
                 Notification agentNotification = Notification.builder()
                     .user(savedDossier.getAssignedAgent())
@@ -284,16 +324,15 @@ public class AdminService {
                     .build();
                 notificationRepository.save(agentNotification);
                 
-                System.out.println("=== DEBUG: Notification créée pour l'agent avec succès ===");
+                log.debug("Notification créée pour l'agent avec succès");
             } else {
-                System.out.println("=== DEBUG: Aucun agent assigné à ce dossier ===");
+                log.debug("Aucun agent assigné à ce dossier");
             }
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors de la création des notifications: {}", e.getMessage(), e);
         }
-        
-        System.out.println("=== DEBUG: Fin de l'approbation du dossier " + dossierId + " ===");
+
+        log.debug("Fin de l'approbation du dossier {}", dossierId);
         return savedDossier;
     }
 
@@ -339,9 +378,9 @@ public class AdminService {
                 notificationRepository.save(agentNotification);
             }
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création des notifications: " + e.getMessage() + " ===");
+            log.warn("Erreur lors de la création des notifications: {}", e.getMessage());
         }
-        
+
         return savedDossier;
     }
 
@@ -350,12 +389,12 @@ public class AdminService {
      */
     @Transactional
     public void deleteDossier(Long dossierId) {
-        System.out.println("=== DEBUG: AdminService - Tentative de suppression du dossier " + dossierId + " ===");
-        
+        log.debug("AdminService - Tentative de suppression du dossier {}", dossierId);
+
         // Utiliser le service de dossier existant qui gère déjà la suppression complète
         dossierService.delete(dossierId);
-        
-        System.out.println("=== DEBUG: AdminService - Dossier " + dossierId + " supprimé avec succès ===");
+
+        log.debug("AdminService - Dossier {} supprimé avec succès", dossierId);
     }
 
     /**
@@ -391,7 +430,7 @@ public class AdminService {
      */
     @Transactional(readOnly = true)
     public User getAgentDetails(Long agentId) {
-        System.out.println("=== DEBUG: AdminService - Récupération des détails de l'agent " + agentId + " ===");
+        log.debug("AdminService - Récupération des détails de l'agent {}", agentId);
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
         
@@ -408,7 +447,7 @@ public class AdminService {
      */
     @Transactional
     public void updateAgent(Long agentId, Map<String, String> updateData) {
-        System.out.println("=== DEBUG: AdminService - Mise à jour de l'agent " + agentId + " ===");
+        log.debug("AdminService - Mise à jour de l'agent {}", agentId);
         
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
@@ -444,7 +483,7 @@ public class AdminService {
         agent.setUpdatedAt(java.time.Instant.now());
         
         userRepository.save(agent);
-        System.out.println("=== DEBUG: AdminService - Agent " + agentId + " mis à jour avec succès ===");
+        log.debug("AdminService - Agent {} mis à jour avec succès", agentId);
     }
 
     /**
@@ -504,28 +543,28 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getPremiumStudents() {
         try {
-            System.out.println("=== DEBUG: AdminService - Récupération de tous les étudiants ===");
-            
+            log.debug("AdminService - Récupération de tous les étudiants");
+
             // Récupérer tous les étudiants (pas seulement premium)
             List<User> allStudents = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
-            System.out.println("=== DEBUG: AdminService - " + allStudents.size() + " étudiants trouvés au total ===");
-            
+            log.debug("AdminService - {} étudiants trouvés au total", allStudents.size());
+
             if (allStudents == null || allStudents.isEmpty()) {
-                System.out.println("=== DEBUG: AdminService - Aucun étudiant trouvé dans le système ===");
+                log.debug("AdminService - Aucun étudiant trouvé dans le système");
                 return List.of();
             }
-            
+
             // Filtrer les étudiants qui n'ont pas déjà une assignation active
             List<Map<String, Object>> result = allStudents.stream()
                     .filter(student -> {
                         try {
                             boolean hasActiveAssignment = premiumAssignmentRepository.existsActiveByStudent(student);
                             if (hasActiveAssignment) {
-                                System.out.println("=== DEBUG: Étudiant " + student.getEmail() + " a déjà une assignation active, exclu ===");
+                                log.debug("Étudiant {} a déjà une assignation active, exclu", student.getEmail());
                             }
                             return !hasActiveAssignment;
                         } catch (Exception e) {
-                            System.out.println("=== DEBUG: Erreur lors de la vérification de l'assignation pour l'étudiant " + student.getEmail() + ": " + e.getMessage() + " ===");
+                            log.warn("Erreur lors de la vérification de l'assignation pour l'étudiant {}: {}", student.getEmail(), e.getMessage());
                             // En cas d'erreur, inclure l'étudiant pour ne pas le perdre
                             return true;
                         }
@@ -540,21 +579,20 @@ public class AdminService {
                             studentMap.put("premiumActive", student.getPremiumActive() != null ? student.getPremiumActive() : false);
                             studentMap.put("createdAt", student.getCreatedAt() != null ? student.getCreatedAt().toString() : null);
                             studentMap.put("updatedAt", student.getUpdatedAt() != null ? student.getUpdatedAt().toString() : null);
-                            System.out.println("=== DEBUG: Étudiant ajouté: " + student.getEmail() + " (ID: " + student.getId() + ", Premium: " + student.getPremiumActive() + ") ===");
+                            log.debug("Étudiant ajouté: {} (ID: {}, Premium: {})", student.getEmail(), student.getId(), student.getPremiumActive());
                             return studentMap;
                         } catch (Exception e) {
-                            System.out.println("=== DEBUG: Erreur lors de la création du map pour l'étudiant " + (student != null ? student.getEmail() : "null") + ": " + e.getMessage() + " ===");
+                            log.warn("Erreur lors de la création du map pour l'étudiant {}: {}", student != null ? student.getEmail() : "null", e.getMessage());
                             return null;
                         }
                     })
                     .filter(map -> map != null)
                     .toList();
-            
-            System.out.println("=== DEBUG: AdminService - " + result.size() + " étudiants disponibles pour assignation ===");
+
+            log.debug("AdminService - {} étudiants disponibles pour assignation", result.size());
             return result;
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur dans getPremiumStudents(): " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur dans getPremiumStudents(): {}", e.getMessage(), e);
             // Retourner une liste vide plutôt que de lever une exception
             return List.of();
         }
@@ -566,27 +604,27 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<ParentLinkAdminDto> getAllParentLinksForAdmin() {
         try {
-            System.out.println("=== DEBUG: AdminService.getAllParentLinksForAdmin() - Début ===");
+            log.debug("AdminService.getAllParentLinksForAdmin() - Début");
             List<ParentLink> links = parentLinkService.getAll();
-            System.out.println("=== DEBUG: Nombre de liens trouvés: " + links.size() + " ===");
-            
+            log.debug("Nombre de liens trouvés: {}", links.size());
+
             if (links.isEmpty()) {
-                System.out.println("=== DEBUG: Aucun lien Parent-Enfant trouvé en base de données ===");
+                log.debug("Aucun lien Parent-Enfant trouvé en base de données");
                 return List.of();
             }
-            
+
             List<ParentLinkAdminDto> result = links.stream().map(link -> {
                 try {
                     // Initialiser les relations lazy pour éviter les erreurs
                     User parent = link.getParent();
                     User child = link.getChild();
-                    
+
                     // Forcer l'initialisation des propriétés
                     if (parent != null) {
-                        System.out.println("=== DEBUG: Parent - ID: " + parent.getId() + ", Email: " + parent.getEmail() + " ===");
+                        log.debug("Parent - ID: {}, Email: {}", parent.getId(), parent.getEmail());
                     }
                     if (child != null) {
-                        System.out.println("=== DEBUG: Child - ID: " + child.getId() + ", Email: " + child.getEmail() + " ===");
+                        log.debug("Child - ID: {}, Email: {}", child.getId(), child.getEmail());
                     }
                     
                     return new ParentLinkAdminDto(
@@ -607,19 +645,17 @@ public class AdminService {
                         link.getVerifiedAt()
                     );
                 } catch (Exception e) {
-                    System.out.println("=== DEBUG: Erreur lors du mapping d'un lien (ID: " + link.getId() + "): " + e.getMessage() + " ===");
-                    e.printStackTrace();
+                    log.error("Erreur lors du mapping d'un lien (ID: {}): {}", link.getId(), e.getMessage(), e);
                     return null;
                 }
             })
             .filter(dto -> dto != null)
             .toList();
-            
-            System.out.println("=== DEBUG: Nombre de DTOs créés: " + result.size() + " ===");
+
+            log.debug("Nombre de DTOs créés: {}", result.size());
             return result;
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur dans getAllParentLinksForAdmin(): " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur dans getAllParentLinksForAdmin(): {}", e.getMessage(), e);
             return List.of();
         }
     }

@@ -11,10 +11,12 @@ import it.vistafamiglia.document.service.DocumentService;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.configuration.MessageService;
+import it.vistafamiglia.securite.policy.PolicyService;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -59,6 +61,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Document Management", description = "Endpoints pour la gestion des documents de visa")
 public class DocumentController {
 
@@ -73,6 +76,9 @@ public class DocumentController {
 
     /** Service de gestion des messages personnalisés */
     private final MessageService messageService;
+
+    /** Service des politiques d'accès (parent, agent, admin) */
+    private final PolicyService policyService;
 
     /**
      * Upload d'un document pour un dossier de visa spécifique.
@@ -219,38 +225,41 @@ public class DocumentController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lister mes documents", description = "Retourne tous les documents de l'utilisateur connecté")
     public ResponseEntity<List<DocumentResponse>> listAll(@RequestParam(required = false) Long dossierId, @AuthenticationPrincipal User user) {
-        System.out.println("=== DEBUG: listAll appelé avec dossierId: " + dossierId + " ===");
+        log.debug("listAll appelé avec dossierId: {}", dossierId);
         
         List<Document> documents;
         if (dossierId != null) {
             // Vérifier que l'utilisateur a accès au dossier
             VisaDossier dossier = dossierService.get(dossierId);
             
-            // Vérifier l'accès : propriétaire, agent, ou admin
-            boolean hasAccess = dossier.getOwner().getId().equals(user.getId()) || // Propriétaire
-                               user.getRoles().stream().anyMatch(role -> 
-                                   role == RoleName.ROLE_ADMIN || 
-                                   role == RoleName.ROLE_AGENT); // Admin ou Agent
-            
-            if (!hasAccess) {
-                System.out.println("=== DEBUG: Accès refusé pour l'utilisateur " + user.getId() + " au dossier " + dossierId + " ===");
+            // Vérifier l'accès : propriétaire, agent, admin OU parent avec lien vérifié
+            boolean isOwner  = dossier.getOwner() != null && dossier.getOwner().getId().equals(user.getId());
+            boolean isPrivileged = user.getRoles().stream().anyMatch(role ->
+                                       role == RoleName.ROLE_ADMIN || role == RoleName.ROLE_AGENT);
+            boolean isParentWithLink = user.getRoles().contains(RoleName.ROLE_PARENT) &&
+                                       policyService.canAccessDossier(
+                                           org.springframework.security.core.context.SecurityContextHolder
+                                               .getContext().getAuthentication(), dossierId);
+
+            if (!isOwner && !isPrivileged && !isParentWithLink) {
+                log.warn("Accès refusé pour l'utilisateur {} au dossier {}", user.getId(), dossierId);
                 return ResponseEntity.status(403).build();
             }
             
             // Récupérer les documents d'un dossier spécifique
             documents = documentService.findByDossierId(dossierId);
-            System.out.println("Documents trouvés pour le dossier " + dossierId + ": " + documents.size());
+            log.debug("Documents trouvés pour le dossier {}: {}", dossierId, documents.size());
         } else {
             // Récupérer tous les documents de l'utilisateur connecté
             documents = documentService.findByUploadedBy(user);
-            System.out.println("Documents de l'utilisateur récupérés: " + documents.size());
+            log.debug("Documents de l'utilisateur récupérés: {}", documents.size());
         }
-        
+
         List<DocumentResponse> response = documents.stream().map(documentMapper::toResponse).toList();
-        
+
         // Debug: Vérifier le statut de chaque document dans la réponse
         for (DocumentResponse doc : response) {
-            System.out.println("Document ID: " + doc.id() + ", Status: " + doc.verificationStatus() + ", Type: " + doc.type());
+            log.debug("Document ID: {}, Status: {}, Type: {}", doc.id(), doc.verificationStatus(), doc.type());
         }
         
         return ResponseEntity.ok(response);

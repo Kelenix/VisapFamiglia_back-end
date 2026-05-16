@@ -9,6 +9,7 @@ import it.vistafamiglia.document.repository.DocumentRepository;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -54,6 +55,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentService {
 
     /** Repository pour l'accès aux données des documents */
@@ -62,8 +64,12 @@ public class DocumentService {
     /** Repository pour l'accès aux assignations de documents */
     private final DocumentAssignmentRepository documentAssignmentRepository;
 
-    /** Taille maximale des fichiers acceptés (1 MB) */
-    private static final long MAX_SIZE = 1_000_000; // 1 MB
+    /** Répertoire racine d'upload, configurable via app.upload.path */
+    @org.springframework.beans.factory.annotation.Value("${app.upload.path:uploads}")
+    private String uploadBasePath;
+
+    /** Taille maximale des fichiers acceptés (10 MB — aligné sur multipart.max-file-size) */
+    private static final long MAX_SIZE = 10_000_000; // 10 MB
 
     /**
      * Stocke un nouveau document dans le système.
@@ -112,7 +118,7 @@ public class DocumentService {
         }
         byte[] bytes = file.getBytes();
         String sha256 = hash(bytes);
-        Path uploadDir = Path.of("uploads");
+        Path uploadDir = Path.of(uploadBasePath);
         Files.createDirectories(uploadDir);
         String storageKey = dossier.getId() + "/" + java.util.UUID.randomUUID();
         Path target = uploadDir.resolve(storageKey);
@@ -138,7 +144,7 @@ public class DocumentService {
         if (dossier != null) {
             DocumentAssignment assignment = DocumentAssignment.create(savedDocument, dossier, "REQUIRED");
             documentAssignmentRepository.save(assignment);
-            System.out.println("=== DEBUG: Assignation créée pour le document " + savedDocument.getId() + " au dossier " + dossier.getId() + " ===");
+            log.debug("Assignation créée pour le document {} au dossier {}", savedDocument.getId(), dossier.getId());
         }
         
         return savedDocument;
@@ -292,38 +298,38 @@ public class DocumentService {
      */
     @Transactional
     public void deleteByDossier(VisaDossier dossier) {
-        System.out.println("=== DEBUG: Suppression des documents du dossier " + dossier.getId() + " ===");
-        
+        log.debug("Suppression des documents du dossier {}", dossier.getId());
+
         // Récupére les documents via l'ancienne méthode qui fonctionne
         List<Document> documents = documentRepository.findByDossierId(dossier.getId());
-        System.out.println("Nombre de documents trouvés pour suppression: " + documents.size());
-        
+        log.debug("Nombre de documents trouvés pour suppression: {}", documents.size());
+
         // Supprime les fichiers physiques
         for (Document doc : documents) {
-            System.out.println("Suppression du document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
+            log.debug("Suppression du document ID: {}, Type: {}, Filename: {}", doc.getId(), doc.getType(), doc.getFilename());
 
             // Supprime le fichier physique
             Path path = Path.of("uploads").resolve(doc.getFilename());
             try {
                 Files.deleteIfExists(path);
-                System.out.println("Fichier physique supprimé: " + path);
+                log.debug("Fichier physique supprimé: {}", path);
             } catch (Exception e) {
-                System.out.println("Erreur lors de la suppression du fichier physique: " + e.getMessage());
+                log.warn("Erreur lors de la suppression du fichier physique: {}", e.getMessage());
             }
         }
-        
+
         // Supprime les assignations
-        System.out.println("Suppression des assignations pour le dossier " + dossier.getId());
+        log.debug("Suppression des assignations pour le dossier {}", dossier.getId());
         documentAssignmentRepository.deleteByDossier_Id(dossier.getId());
-        
+
         // Supprime les documents
-        System.out.println("Suppression des documents du dossier " + dossier.getId());
+        log.debug("Suppression des documents du dossier {}", dossier.getId());
         for (Document doc : documents) {
             documentRepository.delete(doc);
-            System.out.println("Document supprimé ID: " + doc.getId());
+            log.debug("Document supprimé ID: {}", doc.getId());
         }
 
-        System.out.println("Suppression terminée pour le dossier " + dossier.getId());
+        log.debug("Suppression terminée pour le dossier {}", dossier.getId());
     }
 
     /**
@@ -336,10 +342,10 @@ public class DocumentService {
     public List<Document> findByDossierId(Long dossierId) {
         // Utiliser l'ancienne méthode qui fonctionne pour récupérer les documents
         List<Document> documents = documentRepository.findByDossierId(dossierId);
-        System.out.println("=== DEBUG: Documents trouvés via l'ancienne méthode pour le dossier " + dossierId + ": " + documents.size() + " ===");
-        
+        log.debug("Documents trouvés via l'ancienne méthode pour le dossier {}: {}", dossierId, documents.size());
+
         for (Document doc : documents) {
-            System.out.println("Document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
+            log.debug("Document ID: {}, Type: {}, Filename: {}", doc.getId(), doc.getType(), doc.getFilename());
         }
         
         return documents;

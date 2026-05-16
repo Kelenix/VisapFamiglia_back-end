@@ -317,6 +317,17 @@ public class StudentOnboardingService {
         studentDetails.put("email", user.getEmail());
         studentDetails.put("firstName", user.getFirstName());
         studentDetails.put("lastName", user.getLastName());
+        // Date d'inscription : priorité user.createdAt, fallback sur la date de création de l'onboarding
+        String createdAt = null;
+        if (user.getCreatedAt() != null) {
+            createdAt = user.getCreatedAt().toString();
+        } else if (onboarding.getCreatedAt() != null) {
+            createdAt = onboarding.getCreatedAt().toString();
+        }
+        studentDetails.put("createdAt", createdAt);
+        // Statuts utilisateur
+        studentDetails.put("deleted", Boolean.TRUE.equals(user.getDeleted()));
+        studentDetails.put("messagingActivated", Boolean.TRUE.equals(user.getMessagingActivated()));
         studentDetails.put("currentStep", onboarding.getCurrentStep());
         studentDetails.put("stepDescription", onboarding.getCurrentStep().getDescription());
         studentDetails.put("b2CertificateProvided", onboarding.getB2CertificateProvided());
@@ -327,9 +338,17 @@ public class StudentOnboardingService {
         studentDetails.put("submittedAt", onboarding.getB2CertificateSubmittedAt());
         studentDetails.put("validatedAt", onboarding.getB2CertificateValidatedAt());
         studentDetails.put("validationNotes", onboarding.getValidationNotes());
-        studentDetails.put("createdAt", onboarding.getCreatedAt());
         studentDetails.put("updatedAt", onboarding.getUpdatedAt());
-        
+
+        // Phone depuis StudentProfile (seulement si contient des chiffres)
+        try {
+            StudentProfile sp = studentProfileRepository.findByUserId(user.getId()).orElse(null);
+            String rawPhone = sp != null ? sp.getPhone() : null;
+            studentDetails.put("phone", (rawPhone != null && rawPhone.matches(".*\\d.*")) ? rawPhone : null);
+        } catch (Exception e) {
+            studentDetails.put("phone", null);
+        }
+
         return studentDetails;
     }
 
@@ -347,13 +366,14 @@ public class StudentOnboardingService {
         StudentOnboarding onboarding = getOnboardingByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Processus d'onboarding non trouvé"));
 
-        // Marquer le diplôme comme rejeté et remettre l'étudiant à l'étape précédente
+        // Marquer le diplôme comme rejeté : remettre l'étudiant à l'étape de soumission
+        onboarding.setB2CertificateProvided(false);      // ← débloque le formulaire de re-soumission
         onboarding.setB2CertificateValidated(false);
         onboarding.setB2CertificateValidatedAt(java.time.LocalDateTime.now());
         onboarding.setValidationNotes(rejectionNotes);
         onboarding.setCurrentStep(StudentOnboarding.OnboardingStep.ACCOUNT_CREATED);
         onboarding.setUpdatedAt(java.time.LocalDateTime.now());
-        
+
         onboarding = onboardingRepository.save(onboarding);
 
         // Mettre à jour le profil étudiant
@@ -361,6 +381,7 @@ public class StudentOnboardingService {
                 .orElseThrow(() -> new IllegalArgumentException("Profil étudiant non trouvé"));
 
         profile.setB2CertificateValidated(false);
+        profile.setB2CertificateProvided(false);         // ← cohérence avec l'onboarding
         studentProfileRepository.save(profile);
 
         // Créer une notification pour l'étudiant

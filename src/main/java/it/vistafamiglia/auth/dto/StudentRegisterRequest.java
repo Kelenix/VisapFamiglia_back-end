@@ -105,6 +105,11 @@ public class StudentRegisterRequest {
     private String currentStudyLevel;
 
     /**
+     * Numéro de téléphone de l'étudiant - optionnel
+     */
+    private String phone;
+
+    /**
      * Langue préférée de l'étudiant - optionnel, défaut "fr"
      * Utilisée pour la communication et l'interface utilisateur
      * Détermine la langue des notifications et documents

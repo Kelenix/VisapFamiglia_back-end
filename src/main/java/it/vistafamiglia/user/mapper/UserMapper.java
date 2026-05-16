@@ -52,7 +52,6 @@ public interface UserMapper {
      *
      * Champs exclus du mapping :
      * - passwordHash (sécurité)
-     - firstName et lastName (non présents dans UserDto)
      * - createdAt (non exposé via l'API)
      *
      * @param user L'entité User à convertir

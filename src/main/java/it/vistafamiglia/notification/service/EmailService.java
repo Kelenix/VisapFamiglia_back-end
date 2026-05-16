@@ -1,23 +1,16 @@
 package it.vistafamiglia.notification.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-// Imports désactivés temporairement
-// import org.springframework.mail.SimpleMailMessage;
-// import org.springframework.mail.javamail.JavaMailSender;
-// import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Service;
 
 /**
- * Service pour l'envoi d'e-mails de notification
+ * Service pour l'envoi d'e-mails de notification.
+ * L'envoi réel est conditionné à la présence de spring.mail.username dans la configuration.
  */
-// Service désactivé temporairement
-// @Service
-@RequiredArgsConstructor
+@Service
 @Slf4j
 public class EmailService {
-
-    // private final JavaMailSender mailSender; // Désactivé temporairement
 
     @Value("${spring.mail.username:}")
     private String fromEmail;

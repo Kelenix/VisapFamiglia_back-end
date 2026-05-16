@@ -10,11 +10,16 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.mapper.DossierMapper;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.user.entity.User;
+import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.configuration.MessageService;
+import it.vistafamiglia.securite.policy.PolicyService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
@@ -56,17 +61,14 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/dossiers")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Visa Dossier", description = "Endpoints pour la gestion des dossiers de visa")
 public class DossierController {
 
-    /** Service de gestion des dossiers de visa */
     private final DossierService dossierService;
-
-    /** Mapper pour convertir entre entités VisaDossier et DTOs DossierResponse */
     private final DossierMapper dossierMapper;
-
-    /** Service de gestion des messages personnalisés */
     private final MessageService messageService;
+    private final PolicyService policyService;
 
     /**
      * Vérifie que l'utilisateur est le propriétaire du dossier.
@@ -74,8 +76,28 @@ public class DossierController {
      * @param user L'utilisateur connecté
      * @return true si l'utilisateur est le propriétaire, false sinon
      */
+    /** Vérifie que l'utilisateur est le propriétaire, un agent/admin, ou un parent vérifié */
+    private boolean canAccess(VisaDossier dossier, User user) {
+        // Admin et Agent : accès total
+        if (user.getRoles().contains(RoleName.ROLE_ADMIN) ||
+            user.getRoles().contains(RoleName.ROLE_AGENT)) {
+            return true;
+        }
+        // Propriétaire (étudiant)
+        if (dossier.getOwner() != null && dossier.getOwner().getId().equals(user.getId())) {
+            return true;
+        }
+        // Parent avec lien vérifié : déléguer à PolicyService
+        if (user.getRoles().contains(RoleName.ROLE_PARENT)) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            return policyService.canAccessDossier(auth, dossier.getId());
+        }
+        return false;
+    }
+
+    // Alias pour la compatibilité avec le code existant
     private boolean isOwner(VisaDossier dossier, User user) {
-        return dossier.getOwner().getId().equals(user.getId());
+        return canAccess(dossier, user);
     }
 
     /**
@@ -439,20 +461,19 @@ public class DossierController {
         }
         
         try {
-            System.out.println("=== DEBUG: Contrôleur - Renouvellement du dossier ID: " + id + " ===");
+            log.debug("Contrôleur - Renouvellement du dossier ID: {}", id);
             dossierService.renew(id);
-            
+
             Map<String, String> response = new HashMap<>();
             response.put("message", messageService.getDossierRenewalMessage(user, dossier.getDossierNumber()));
             response.put("status", "RENEWED");
             response.put("dossierId", id.toString());
-            
-            System.out.println("=== DEBUG: Contrôleur - Renouvellement réussi ===");
+
+            log.debug("Contrôleur - Renouvellement réussi");
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Contrôleur - Erreur lors du renouvellement: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Contrôleur - Erreur lors du renouvellement: {}", e.getMessage(), e);
             
             Map<String, String> errorResponse = new HashMap<>();
             errorResponse.put("error", "Erreur lors du renouvellement du dossier");

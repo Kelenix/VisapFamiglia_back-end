@@ -13,6 +13,7 @@ import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DossierService {
 
     /** Repository pour l'accès aux données des dossiers de visa */
@@ -116,7 +118,7 @@ public class DossierService {
             try {
                 nextNumber = Integer.parseInt(parts[2]) + 1;
             } catch (Exception e) {
-                System.out.println("problème de parsing et de assignation de numero");// fallback si parsing échoue
+                log.warn("Problème de parsing du numéro de dossier: {}", lastDossierNumber);
                 nextNumber = 1;
             }
         }
@@ -221,20 +223,11 @@ public class DossierService {
      */
     @Transactional
     public void delete(Long id) {
-        System.out.println("=== DEBUG: Suppression du dossier " + id + " ===");
-        
-        // Récupérer le dossier pour vérifier qu'il existe
         VisaDossier dossier = get(id);
-        System.out.println("Dossier trouvé: " + dossier.getDossierNumber() + " (ID: " + dossier.getId() + ")");
-        
-        // Supprimer tous les documents associés
-        System.out.println("Suppression des documents associés...");
+        log.info("Suppression du dossier {} (ID: {})", dossier.getDossierNumber(), id);
         documentService.deleteByDossier(dossier);
-        
-        // Supprimer le dossier
-        System.out.println("Suppression du dossier...");
         repo.delete(dossier);
-        System.out.println("Dossier " + id + " supprimé avec succès");
+        log.info("Dossier {} supprimé avec succès", id);
     }
 
     /**
@@ -302,12 +295,9 @@ public class DossierService {
                 "{\"dossierId\": " + savedDossier.getId() + "}"
             );
         } catch (Exception e) {
-            // Les erreurs de notification ne doivent pas affecter la soumission du dossier
-            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.warn("Erreur lors de la création de la notification pour le dossier {}: {}", dossier.getId(), e.getMessage());
         }
-        
-        System.out.println("=== DEBUG: Dossier " + dossier.getId() + " soumis avec " + documents.size() + " documents ===");
+        log.info("Dossier {} soumis avec {} documents", dossier.getId(), documents.size());
     }
 
     /**
@@ -336,7 +326,8 @@ public class DossierService {
             DocumentType.FINANCIAL_PROOF,
             DocumentType.RESIDENCE_PROOF,
             DocumentType.MEDICAL_CERTIFICATE,
-            DocumentType.CRIMINAL_RECORD
+            DocumentType.CRIMINAL_RECORD,
+            DocumentType.VISA_SUPPORTING_DOC
         );
         
         // Vérifier que tous les types requis sont présents
@@ -372,7 +363,8 @@ public class DossierService {
             DocumentType.FINANCIAL_PROOF,
             DocumentType.RESIDENCE_PROOF,
             DocumentType.MEDICAL_CERTIFICATE,
-            DocumentType.CRIMINAL_RECORD
+            DocumentType.CRIMINAL_RECORD,
+            DocumentType.VISA_SUPPORTING_DOC
         );
         
         Set<DocumentType> uploadedTypes = documents.stream()
@@ -396,13 +388,8 @@ public class DossierService {
         VisaDossier dossier = get(dossierId);
         List<Document> documents = documentService.findByDossierId(dossierId);
         
-        // Log de débogage pour voir quels documents sont récupérés
-        System.out.println("=== DEBUG: Progression du dossier " + dossierId + " ===");
-        System.out.println("Nombre de documents trouvés: " + documents.size());
-        for (Document doc : documents) {
-            System.out.println("Document ID: " + doc.getId() + ", Type: " + doc.getType() + ", Filename: " + doc.getFilename());
-        }
-        
+        log.debug("Progression du dossier {} : {} documents trouvés", dossierId, documents.size());
+
         // Liste des types de documents requis
         // Basée sur les types existants dans l'énumération DocumentType
         Set<DocumentType> requiredTypes = Set.of(
@@ -418,7 +405,8 @@ public class DossierService {
             DocumentType.FINANCIAL_PROOF,
             DocumentType.RESIDENCE_PROOF,
             DocumentType.MEDICAL_CERTIFICATE,
-            DocumentType.CRIMINAL_RECORD
+            DocumentType.CRIMINAL_RECORD,
+            DocumentType.VISA_SUPPORTING_DOC
         );
         
         Set<DocumentType> uploadedTypes = documents.stream()
@@ -430,9 +418,7 @@ public class DossierService {
         int progressPercentage = requiredCount > 0 ? Math.round((uploadedCount * 100) / requiredCount) : 0;
         boolean isComplete = uploadedTypes.containsAll(requiredTypes);
         
-        System.out.println("=== DEBUG: Types requis: " + requiredTypes + " ===");
-        System.out.println("=== DEBUG: Types uploadés: " + uploadedTypes + " ===");
-        System.out.println("=== DEBUG: isComplete: " + isComplete + " ===");
+        log.debug("Dossier {} — types requis: {}, types uploadés: {}, complet: {}", dossierId, requiredTypes, uploadedTypes, isComplete);
         
         Map<String, Object> progress = new HashMap<>();
         progress.put("uploadedCount", uploadedCount);
@@ -473,15 +459,14 @@ public class DossierService {
     @Transactional
     public void approve(Long id) {
         VisaDossier dossier = get(id);
+        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED &&
+                dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
+            throw new IllegalStateException("Le dossier doit être en statut SUBMITTED ou IN_REVIEW pour être approuvé");
+        }
         dossier.setDossierStatus(DossierStatus.APPROVED);
         dossier.setUpdatedAt(Instant.now());
         repo.save(dossier);
-        
-        // Supprimer tous les documents du dossier (fichiers physiques + enregistrements BDD)
-        System.out.println("=== DEBUG: Suppression des documents du dossier approuvé " + id + " ===");
-        documentService.deleteByDossier(dossier);
-        
-        System.out.println("=== DEBUG: Dossier " + id + " approuvé et documents supprimés ===");
+        log.info("Dossier {} approuvé", id);
     }
 
     /**
@@ -497,25 +482,16 @@ public class DossierService {
      */
     @Transactional
     public void reject(Long id, String reason) {
-        System.out.println("=== DEBUG: Début du rejet du dossier " + id + " avec raison: " + reason + " ===");
-        
         VisaDossier dossier = get(id);
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
-        
+        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED &&
+                dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
+            throw new IllegalStateException("Le dossier doit être en statut SUBMITTED ou IN_REVIEW pour être rejeté");
+        }
         dossier.setDossierStatus(DossierStatus.REJECTED);
         dossier.setRejectionReason(reason);
         dossier.setUpdatedAt(Instant.now());
-        
-        System.out.println("=== DEBUG: Avant sauvegarde - Statut: " + dossier.getDossierStatus() + ", Raison: " + dossier.getRejectionReason() + " ===");
-        
-        VisaDossier savedDossier = repo.save(dossier);
-        System.out.println("=== DEBUG: Après sauvegarde - Statut: " + savedDossier.getDossierStatus() + ", Raison: " + savedDossier.getRejectionReason() + " ===");
-        
-        // Supprimer tous les documents du dossier (fichiers physiques + enregistrements BDD)
-        System.out.println("=== DEBUG: Suppression des documents du dossier rejeté " + id + " ===");
-        documentService.deleteByDossier(dossier);
-        
-        System.out.println("=== DEBUG: Dossier " + id + " rejeté avec raison: " + reason + " et documents supprimés ===");
+        repo.save(dossier);
+        log.info("Dossier {} rejeté. Raison: {}", id, reason);
     }
 
     /**

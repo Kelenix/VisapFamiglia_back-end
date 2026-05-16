@@ -92,7 +92,7 @@ public class AdminController {
             User student = adminService.getStudentDetails(studentId);
             return ResponseEntity.ok(student);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la récupération de l'étudiant " + studentId + ": " + e.getMessage() + " ===");
+            log.debug("Erreur lors de la récupération de l'étudiant {}: {}", studentId, e.getMessage());
             return ResponseEntity.notFound().build();
         }
     }
@@ -118,6 +118,15 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getAllDossiers());
     }
 
+    @GetMapping("/dossiers/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Obtenir un dossier par ID", description = "Retourne les détails d'un dossier spécifique")
+    public ResponseEntity<VisaDossier> getDossierById(@PathVariable Long id) {
+        return adminService.getDossierById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/dossiers/status/{status}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les dossiers par statut", description = "Retourne la liste des dossiers avec un statut spécifique")
@@ -137,7 +146,7 @@ public class AdminController {
                     .email(agent.getEmail())
                     .firstName(agent.getFirstName())
                     .lastName(agent.getLastName())
-                    .secretCode(agent.getSecretCode())
+                    .secretCode(agent.getClearSecretCode()) // code en clair, affiché une seule fois
                     .message("Compte agent créé avec succès. Le code secret a été généré automatiquement.")
                     .build();
             
@@ -322,12 +331,12 @@ public class AdminController {
     @Operation(summary = "Supprimer un dossier", description = "Supprime un dossier et tous ses documents associés (Admin uniquement)")
     public ResponseEntity<Map<String, String>> deleteDossier(@PathVariable Long dossierId, @AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Tentative de suppression du dossier " + dossierId + " par l'admin " + admin.getEmail() + " ===");
-            System.out.println("=== DEBUG: Rôles de l'admin: " + admin.getRoles() + " ===");
-            
+            log.debug("Tentative de suppression du dossier {} par l'admin {}", dossierId, admin.getEmail());
+            log.debug("Rôles de l'admin: {}", admin.getRoles());
+
             // Vérification supplémentaire du rôle admin
             if (!admin.getRoles().contains(it.vistafamiglia.user.entity.RoleName.ROLE_ADMIN)) {
-                System.out.println("=== DEBUG: L'utilisateur n'a pas le rôle ADMIN ===");
+                log.warn("L'utilisateur {} n'a pas le rôle ADMIN", admin.getEmail());
                 Map<String, String> errorResponse = Map.of(
                     "error", "Accès refusé",
                     "message", "Seuls les administrateurs peuvent supprimer des dossiers",
@@ -337,17 +346,17 @@ public class AdminController {
             }
             
             adminService.deleteDossier(dossierId);
-            
+
             Map<String, String> response = Map.of(
                 "message", "Dossier supprimé avec succès",
                 "status", "DELETED",
                 "dossierId", dossierId.toString()
             );
-            
-            System.out.println("=== DEBUG: Dossier " + dossierId + " supprimé avec succès par l'admin ===");
+
+            log.debug("Dossier {} supprimé avec succès par l'admin", dossierId);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la suppression du dossier " + dossierId + ": " + e.getMessage() + " ===");
+            log.error("Erreur lors de la suppression du dossier {}: {}", dossierId, e.getMessage());
             Map<String, String> errorResponse = Map.of(
                 "error", "Erreur lors de la suppression du dossier",
                 "message", e.getMessage(),
@@ -367,7 +376,7 @@ public class AdminController {
             @RequestBody Map<String, Object> request,
             @AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Tentative d'assignation premium par l'admin " + admin.getEmail() + " ===");
+            log.debug("Tentative d'assignation premium par l'admin {}", admin.getEmail());
             
             Long studentId = Long.valueOf(request.get("studentId").toString());
             Long agentId = Long.valueOf(request.get("agentId").toString());
@@ -383,10 +392,10 @@ public class AdminController {
                 "success", true
             );
             
-            System.out.println("=== DEBUG: Assignation premium créée avec l'ID " + assignment.getId() + " ===");
+            log.debug("Assignation premium créée avec l'ID {}", assignment.getId());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de l'assignation premium: " + e.getMessage() + " ===");
+            log.error("Erreur lors de l'assignation premium: {}", e.getMessage());
             Map<String, Object> errorResponse = Map.of(
                 "error", "Erreur lors de l'assignation premium",
                 "message", e.getMessage(),
@@ -404,13 +413,12 @@ public class AdminController {
     @Operation(summary = "Lister les étudiants premium", description = "Récupère la liste de tous les étudiants premium")
     public ResponseEntity<List<Map<String, Object>>> getPremiumStudents(@AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Récupération des étudiants premium par l'admin " + admin.getEmail() + " ===");
+            log.debug("Récupération des étudiants premium par l'admin {}", admin.getEmail());
             List<Map<String, Object>> premiumStudents = adminService.getPremiumStudents();
-            System.out.println("=== DEBUG: " + premiumStudents.size() + " étudiants premium trouvés ===");
+            log.debug("{} étudiants premium trouvés", premiumStudents.size());
             return ResponseEntity.ok(premiumStudents != null ? premiumStudents : List.of());
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la récupération des étudiants premium: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors de la récupération des étudiants premium: {}", e.getMessage(), e);
             // Retourner une liste vide plutôt qu'une erreur pour éviter d'afficher un message d'erreur au frontend
             return ResponseEntity.ok(List.of());
         }
@@ -424,9 +432,9 @@ public class AdminController {
     @Operation(summary = "Lister les assignations premium", description = "Récupère toutes les assignations premium actives")
     public ResponseEntity<List<Map<String, Object>>> getPremiumAssignments(@AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Récupération de toutes les assignations premium par l'admin " + admin.getEmail() + " ===");
+            log.debug("Récupération de toutes les assignations premium par l'admin {}", admin.getEmail());
             List<PremiumAssignment> assignments = notificationService.getAllActiveAssignments();
-            System.out.println("=== DEBUG: " + assignments.size() + " assignations actives trouvées ===");
+            log.debug("{} assignations actives trouvées", assignments.size());
             
             // Utiliser un Set pour garantir l'unicité basée sur l'ID avant la conversion
             java.util.Set<Long> seenIds = new java.util.HashSet<>();
@@ -437,7 +445,7 @@ public class AdminController {
                     // Filtrer les doublons basés sur l'ID
                     Long id = assignment.getId();
                     if (seenIds.contains(id)) {
-                        System.out.println("=== DEBUG: Doublon détecté et ignoré - ID: " + id + " ===");
+                        log.debug("Doublon détecté et ignoré - ID: {}", id);
                         return false;
                     }
                     seenIds.add(id);
@@ -477,11 +485,10 @@ public class AdminController {
                 })
                 .collect(Collectors.toList());
             
-            System.out.println("=== DEBUG: " + assignmentsList.size() + " assignations uniques retournées ===");
+            log.debug("{} assignations uniques retournées", assignmentsList.size());
             return ResponseEntity.ok(assignmentsList);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la récupération des assignations: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors de la récupération des assignations: {}", e.getMessage(), e);
             return ResponseEntity.badRequest().build();
         }
     }
@@ -497,7 +504,7 @@ public class AdminController {
             @RequestBody Map<String, String> request,
             @AuthenticationPrincipal User admin) {
         try {
-            System.out.println("=== DEBUG: Fin d'assignation " + assignmentId + " par l'admin " + admin.getEmail() + " ===");
+            log.debug("Fin d'assignation {} par l'admin {}", assignmentId, admin.getEmail());
             
             String reason = request.getOrDefault("reason", "Assignation terminée par l'administrateur");
             PremiumAssignment assignment = notificationService.endAssignment(assignmentId, reason);
@@ -537,11 +544,10 @@ public class AdminController {
             response.put("assignment", assignmentMap);
             response.put("success", true);
             
-            System.out.println("=== DEBUG: Assignation " + assignmentId + " terminée avec succès ===");
+            log.debug("Assignation {} terminée avec succès", assignmentId);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la fin d'assignation: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors de la fin d'assignation: {}", e.getMessage(), e);
             Map<String, Object> errorResponse = new java.util.HashMap<>();
             errorResponse.put("error", "Erreur lors de la fin d'assignation");
             errorResponse.put("message", e.getMessage());
@@ -583,6 +589,34 @@ public class AdminController {
                 "success", false
             );
             return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    /**
+     * Récupère le dernier code d'activation messagerie pour un étudiant (utilisé ou non)
+     */
+    @GetMapping("/students/{studentId}/messaging-code")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Récupérer le dernier code messagerie", description = "Retourne le dernier code d'activation messagerie généré pour un étudiant, qu'il ait été utilisé ou non")
+    public ResponseEntity<Map<String, Object>> getMessagingCode(@PathVariable Long studentId) {
+        try {
+            java.util.List<MessagingActivationCode> codes = messagingActivationService.getActivationCodesForStudent(studentId);
+            Map<String, Object> response = new java.util.HashMap<>();
+            if (!codes.isEmpty()) {
+                MessagingActivationCode last = codes.get(0); // trié par createdAt DESC
+                response.put("hasCode", true);
+                response.put("activationCode", last.getActivationCode());
+                response.put("used", Boolean.TRUE.equals(last.getUsed()));
+                response.put("createdAt", last.getCreatedAt() != null ? last.getCreatedAt().toString() : null);
+                response.put("usedAt", last.getUsedAt() != null ? last.getUsedAt().toString() : null);
+            } else {
+                response.put("hasCode", false);
+            }
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -973,6 +1007,74 @@ public class AdminController {
             log.error("Erreur lors de la récupération des assignations garant-étudiant", e);
             return ResponseEntity.ok(List.of());
         }
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    // CRUD ADMIN — Endpoints manquants : Étudiant, Admin, Soft-Delete
+    // ──────────────────────────────────────────────────────────────────
+
+    /** Supprime un étudiant (physique) */
+    @DeleteMapping("/students/{studentId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Supprimer un étudiant", description = "Supprime définitivement un compte étudiant")
+    public ResponseEntity<Map<String, String>> deleteStudent(@PathVariable Long studentId) {
+        try {
+            userService.deleteUser(studentId);
+            return ResponseEntity.ok(Map.of("message", "Étudiant supprimé avec succès", "studentId", studentId.toString()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** Supprime un admin (physique — protégé) */
+    @DeleteMapping("/admins/{adminId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Supprimer un administrateur")
+    public ResponseEntity<Map<String, String>> deleteAdmin(@PathVariable Long adminId, @AuthenticationPrincipal User currentAdmin) {
+        if (currentAdmin.getId().equals(adminId)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Vous ne pouvez pas supprimer votre propre compte admin"));
+        }
+        try {
+            userService.deleteUser(adminId);
+            return ResponseEntity.ok(Map.of("message", "Administrateur supprimé avec succès"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** Soft-delete d'un utilisateur (préserve les statistiques) */
+    @PostMapping("/users/{userId}/soft-delete")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Suppression logique", description = "Désactive le compte sans supprimer les données")
+    public ResponseEntity<Map<String, String>> softDeleteUser(@PathVariable Long userId, @RequestBody(required = false) Map<String, String> body) {
+        try {
+            String reason = body != null ? body.get("reason") : null;
+            userService.softDeleteUser(userId, reason);
+            return ResponseEntity.ok(Map.of("message", "Compte désactivé (soft delete)", "userId", userId.toString()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** Restauration d'un compte soft-deleted */
+    @PostMapping("/users/{userId}/restore")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Restaurer un compte supprimé")
+    public ResponseEntity<Map<String, String>> restoreUser(@PathVariable Long userId) {
+        try {
+            userService.restoreUser(userId);
+            return ResponseEntity.ok(Map.of("message", "Compte restauré avec succès"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** Statistiques incluant les comptes supprimés */
+    @GetMapping("/statistics/users/detailed")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Statistiques détaillées utilisateurs (actifs + supprimés)")
+    public ResponseEntity<Map<String, Object>> getDetailedUserStats() {
+        return ResponseEntity.ok(adminService.getDetailedUserStatistics());
     }
 
     /**

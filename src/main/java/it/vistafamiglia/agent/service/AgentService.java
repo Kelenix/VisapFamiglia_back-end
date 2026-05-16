@@ -9,6 +9,7 @@ import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AgentService {
 
     private final VisaDossierRepository visaDossierRepository;
@@ -97,36 +99,35 @@ public class AgentService {
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getAllDossiers(User agent) {
-        // Récupérer toutes les assignations actives de cet agent
-        List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
-        
-        if (assignments.isEmpty()) {
-            return new ArrayList<>();
-        }
-        
-        // Récupérer tous les dossiers de ces étudiants qui sont assignés à cet agent
-        // On filtre pour ne garder que les dossiers où l'agent assigné correspond
-        List<VisaDossier> allDossiers = new ArrayList<>();
-        for (PremiumAssignment assignment : assignments) {
+        // Source 1 : dossiers directement assignés à l'agent (champ assignedAgent)
+        List<VisaDossier> directlyAssigned = visaDossierRepository.findByAssignedAgent(agent);
+
+        // Source 2 : dossiers des étudiants liés à cet agent via PremiumAssignment
+        List<PremiumAssignment> premiumAssignments = premiumAssignmentRepository.findActiveByAgent(agent);
+        List<VisaDossier> premiumDossiers = new ArrayList<>();
+        for (PremiumAssignment assignment : premiumAssignments) {
             User student = assignment.getStudent();
-            List<VisaDossier> studentDossiers = visaDossierRepository.findByOwner(student);
-            // Filtrer pour ne garder que les dossiers assignés à cet agent
-            List<VisaDossier> assignedDossiers = studentDossiers.stream()
-                    .filter(d -> d.getAssignedAgent() != null && d.getAssignedAgent().getId().equals(agent.getId()))
-                    .collect(Collectors.toList());
-            
-            // Initialiser les relations lazy pour éviter les erreurs de sérialisation
-            for (VisaDossier dossier : assignedDossiers) {
-                // Forcer l'initialisation de la relation owner avec Hibernate
-                if (dossier.getOwner() != null) {
-                    Hibernate.initialize(dossier.getOwner());
-                }
-            }
-            
-            allDossiers.addAll(assignedDossiers);
+            if (student == null) continue;
+            premiumDossiers.addAll(visaDossierRepository.findByOwner(student));
         }
-        
-        return allDossiers;
+
+        // Fusionner les deux sources sans doublons
+        Map<Long, VisaDossier> merged = new HashMap<>();
+        for (VisaDossier d : directlyAssigned) {
+            if (d.getOwner() != null)        Hibernate.initialize(d.getOwner());
+            if (d.getAssignedAgent() != null) Hibernate.initialize(d.getAssignedAgent());
+            merged.put(d.getId(), d);
+        }
+        for (VisaDossier d : premiumDossiers) {
+            if (d.getOwner() != null)        Hibernate.initialize(d.getOwner());
+            if (d.getAssignedAgent() != null) Hibernate.initialize(d.getAssignedAgent());
+            merged.put(d.getId(), d);
+        }
+
+        log.debug("Agent {} — {} dossier(s) directs + {} via premium = {} total",
+                agent.getEmail(), directlyAssigned.size(), premiumDossiers.size(), merged.size());
+
+        return new ArrayList<>(merged.values());
     }
 
     /**
@@ -190,31 +191,31 @@ public class AgentService {
      */
     @Transactional
     public VisaDossier reviewDossier(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Tentative de mise en révision du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
+        log.debug("Tentative de mise en révision du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
-        
+        log.debug("Dossier trouvé - ID: {}, Statut actuel: {}", dossier.getId(), dossier.getDossierStatus());
+
         // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
         boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
-        
+
         if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
-        
+
         // Vérifier que le dossier est en statut SUBMITTED
         if (dossier.getDossierStatus() != DossierStatus.SUBMITTED) {
             throw new RuntimeException("Ce dossier ne peut pas être mis en révision dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
         }
-        
+
         dossier.setDossierStatus(DossierStatus.IN_REVIEW);
         dossier.setUpdatedAt(Instant.now());
-        
+
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        System.out.println("=== DEBUG: Dossier mis en révision avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
+        log.debug("Dossier mis en révision avec succès - Statut: {}", savedDossier.getDossierStatus());
         
         // Initialiser les relations lazy pour éviter les erreurs de sérialisation
         if (savedDossier.getOwner() != null) {
@@ -232,10 +233,10 @@ public class AgentService {
                 "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
             );
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            log.warn("Erreur lors de la création de la notification: {}", e.getMessage());
             // Ne pas bloquer la mise en révision si la notification échoue
         }
-        
+
         return savedDossier;
     }
 
@@ -245,31 +246,31 @@ public class AgentService {
      */
     @Transactional
     public VisaDossier approveDossier(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Tentative d'approbation du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
+        log.debug("Tentative d'approbation du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
-        
+        log.debug("Dossier trouvé - ID: {}, Statut actuel: {}", dossier.getId(), dossier.getDossierStatus());
+
         // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
         boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
-        
+
         if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
-        
+
         // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW
         if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
             throw new RuntimeException("Ce dossier ne peut pas être approuvé dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
         }
-        
+
         dossier.setDossierStatus(DossierStatus.APPROVED);
         dossier.setUpdatedAt(Instant.now());
-        
+
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        System.out.println("=== DEBUG: Dossier approuvé avec succès - Statut: " + savedDossier.getDossierStatus() + " ===");
+        log.debug("Dossier approuvé avec succès - Statut: {}", savedDossier.getDossierStatus());
         
         // Initialiser les relations lazy pour éviter les erreurs de sérialisation
         if (savedDossier.getOwner() != null) {
@@ -279,9 +280,8 @@ public class AgentService {
         // Créer une notification pour l'étudiant
         try {
             User student = savedDossier.getOwner();
-            System.out.println("=== DEBUG: Création de notification pour l'étudiant " + student.getEmail() + " (ID: " + student.getId() + ") ===");
-            System.out.println("=== DEBUG: Type de notification: DOSSIER_APPROVED ===");
-            System.out.println("=== DEBUG: Numéro de dossier: " + savedDossier.getDossierNumber() + " ===");
+            log.debug("Création de notification pour l'étudiant {} (ID: {}), type: DOSSIER_APPROVED, dossier: {}",
+                student.getEmail(), student.getId(), savedDossier.getDossierNumber());
             
             it.vistafamiglia.notification.entity.Notification notification = notificationService.createNotification(
                 student,
@@ -291,10 +291,9 @@ public class AgentService {
                 "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
             );
             
-            System.out.println("=== DEBUG: Notification créée avec succès - ID: " + notification.getId() + ", Type: " + notification.getType() + ", IsRead: " + notification.getIsRead() + " ===");
+            log.debug("Notification créée avec succès - ID: {}, Type: {}, IsRead: {}", notification.getId(), notification.getType(), notification.getIsRead());
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors de la création de la notification: {}", e.getMessage(), e);
             // Ne pas bloquer l'approbation si la notification échoue
         }
         
@@ -307,32 +306,32 @@ public class AgentService {
      */
     @Transactional
     public VisaDossier rejectDossier(Long dossierId, String reason, User agent) {
-        System.out.println("=== DEBUG: Tentative de rejet du dossier " + dossierId + " par l'utilisateur " + agent.getEmail() + " avec raison: " + reason);
+        log.debug("Tentative de rejet du dossier {} par l'utilisateur {} avec raison: {}", dossierId, agent.getEmail(), reason);
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
         
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut actuel: " + dossier.getDossierStatus() + " ===");
-        
+        log.debug("Dossier trouvé - ID: {}, Statut actuel: {}", dossier.getId(), dossier.getDossierStatus());
+
         // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
         boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
-        
+
         if (!isAdmin && !isAssignedToAgent) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
-        
+
         // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW
         if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
             throw new RuntimeException("Ce dossier ne peut pas être rejeté dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
         }
-        
+
         dossier.setDossierStatus(DossierStatus.REJECTED);
         dossier.setRejectionReason(reason);
         dossier.setUpdatedAt(Instant.now());
-        
+
         VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        System.out.println("=== DEBUG: Dossier rejeté avec succès - Statut: " + savedDossier.getDossierStatus() + ", Raison: " + savedDossier.getRejectionReason() + " ===");
+        log.debug("Dossier rejeté avec succès - Statut: {}, Raison: {}", savedDossier.getDossierStatus(), savedDossier.getRejectionReason());
         
         // Initialiser les relations lazy pour éviter les erreurs de sérialisation
         if (savedDossier.getOwner() != null) {
@@ -350,7 +349,7 @@ public class AgentService {
                 "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + ", \"reason\": \"" + reason + "\"}"
             );
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la création de la notification: " + e.getMessage() + " ===");
+            log.warn("Erreur lors de la création de la notification: {}", e.getMessage());
             // Ne pas bloquer le rejet si la notification échoue
         }
         
@@ -364,7 +363,7 @@ public class AgentService {
      */
     @Transactional(readOnly = true)
     public VisaDossier getDossierDetails(Long dossierId, User agent) {
-        System.out.println("=== DEBUG: Récupération des détails du dossier " + dossierId + " par l'utilisateur " + agent.getEmail());
+        log.debug("Récupération des détails du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
         
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
@@ -374,12 +373,12 @@ public class AgentService {
             Hibernate.initialize(dossier.getOwner());
         }
 
-        System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + ", Propriétaire: " + dossier.getOwner().getEmail() + " ===");
+        log.debug("Dossier trouvé - ID: {}, Statut: {}, Propriétaire: {}", dossier.getId(), dossier.getDossierStatus(), dossier.getOwner().getEmail());
 
         // Si l'utilisateur est un administrateur, autoriser l'accès à tous les dossiers
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
         if (isAdmin) {
-            System.out.println("=== DEBUG: Accès autorisé aux détails du dossier " + dossierId + " (administrateur) ===");
+            log.debug("Accès autorisé aux détails du dossier {} (administrateur)", dossierId);
             return dossier;
         }
 
@@ -400,7 +399,7 @@ public class AgentService {
         }
         
         // Accès autorisé
-        System.out.println("=== DEBUG: Accès autorisé aux détails du dossier " + dossierId + " ===");
+        log.debug("Accès autorisé aux détails du dossier {}", dossierId);
         return dossier;
     }
 }

@@ -11,6 +11,7 @@ import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.user.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -40,6 +41,7 @@ public class AuthController {
     private final UserMapper userMapper;
     private final StudentOnboardingService onboardingService;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     /**
      * INSCRIPTION GÉNÉRIQUE - Crée un compte utilisateur basique avec des rôles spécifiés
@@ -51,8 +53,14 @@ public class AuthController {
      * @return Token JWT pour l'authentification immédiate
      */
     @PostMapping("/register")
-    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur et retourne un token JWT d'authentification")
+    @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur (STRUCTURE uniquement via cet endpoint public)")
     public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req) {
+        // Empêcher la création de comptes privilégiés via cet endpoint public
+        if (req.getRoles() != null && (
+                req.getRoles().contains(RoleName.ROLE_ADMIN) ||
+                req.getRoles().contains(RoleName.ROLE_AGENT))) {
+            throw new IllegalArgumentException("La création de comptes ADMIN ou AGENT n'est pas autorisée via cet endpoint");
+        }
         User user = userService.register(req.getEmail(), req.getPassword(), req.getFirstName(), req.getLastName(), req.getPhone(), req.getRoles());
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
         return ResponseEntity.ok(new JwtResponse(token));
@@ -88,6 +96,7 @@ public class AuthController {
                 req.getVisaDepositCountry(),
                 req.getCurrentStudyLevel(),
                 req.getPreferredLanguage(),
+                req.getPhone(),
                 req.getLanguageCertificate()
         );
 
@@ -184,21 +193,23 @@ public class AuthController {
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req) {
         try {
-            // Vérifier d'abord si l'utilisateur existe et est un agent
             User user = userRepository.findByEmail(req.getEmail()).orElse(null);
+
+            // Refuser les agents (endpoint dédié)
             if (user != null && user.getRoles().contains(RoleName.ROLE_AGENT)) {
                 throw new BadCredentialsException("Les agents doivent utiliser l'endpoint /login/agent avec leur code d'accès");
             }
-            
+
+            // Garant non encore activé par l'admin → message explicite
+            if (user != null && user.getRoles().contains(RoleName.ROLE_GARANT)
+                    && Boolean.FALSE.equals(user.getAccountActivated())) {
+                throw new BadCredentialsException("ACCOUNT_PENDING_VALIDATION");
+            }
+
             Authentication auth = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
             user = (User) auth.getPrincipal();
-            
-            // Double vérification : si c'est un agent, refuser
-            if (user.getRoles().contains(RoleName.ROLE_AGENT)) {
-                throw new BadCredentialsException("Les agents doivent utiliser l'endpoint /login/agent avec leur code d'accès");
-            }
-            
+
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
             return ResponseEntity.ok(new JwtResponse(token));
         } catch (BadCredentialsException e) {
@@ -234,8 +245,8 @@ public class AuthController {
                 throw new BadCredentialsException("Ce compte n'est pas un compte agent");
             }
             
-            // Vérifier le code secret
-            if (!req.getSecretCode().equals(user.getSecretCode())) {
+            // Vérifier le code secret (comparaison BCrypt sécurisée)
+            if (user.getSecretCode() == null || !passwordEncoder.matches(req.getSecretCode(), user.getSecretCode())) {
                 throw new BadCredentialsException("Code secret incorrect");
             }
             

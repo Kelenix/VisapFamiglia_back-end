@@ -9,6 +9,7 @@ import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.securite.JwtService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -36,12 +37,16 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/student/onboarding")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Student Onboarding", description = "Gestion du processus d'onboarding des étudiants")
 public class StudentOnboardingController {
 
     private final StudentOnboardingService onboardingService;
     private final UserService userService;
     private final JwtService jwtService;
+
+    @org.springframework.beans.factory.annotation.Value("${app.upload.path:uploads}")
+    private String uploadBasePath;
 
     /**
      * Initialise le processus d'onboarding pour un étudiant existant
@@ -133,22 +138,18 @@ public class StudentOnboardingController {
         }
         
         // Logs de débogage
-        System.out.println("=== DEBUG ONBOARDING STATUS ===");
-        System.out.println("User ID: " + user.getId());
-        System.out.println("User Email: " + user.getEmail());
-        System.out.println("User Roles: " + user.getRoles());
-        System.out.println("===============================");
+        log.debug("Onboarding status - User ID: {}, Email: {}, Roles: {}", user.getId(), user.getEmail(), user.getRoles());
         
         // Crée l'onboarding s'il n'existe pas
         StudentOnboarding onboarding;
         try {
             onboarding = onboardingService.getOnboardingStatus(user.getId());
-            System.out.println("Onboarding existant trouvé pour l'utilisateur " + user.getId());
+            log.debug("Onboarding existant trouvé pour l'utilisateur {}", user.getId());
         } catch (Exception e) {
-            System.out.println("Onboarding n'existe pas pour l'utilisateur " + user.getId() + ", création...");
+            log.debug("Onboarding n'existe pas pour l'utilisateur {}, création...", user.getId());
             // Si l'onboarding n'existe pas, le créer
             onboarding = onboardingService.initializeOnboarding(user);
-            System.out.println("Onboarding créé avec succès pour l'utilisateur " + user.getId());
+            log.debug("Onboarding créé avec succès pour l'utilisateur {}", user.getId());
         }
         
         String message;
@@ -160,8 +161,7 @@ public class StudentOnboardingController {
             canAccessDashboard = onboardingService.canAccessFullDashboard(user.getId());
             isBlocked = onboardingService.isBlockedWaitingForB2Certificate(user.getId());
         } catch (Exception e) {
-            System.out.println("Erreur lors de la récupération des informations d'onboarding: " + e.getMessage());
-            e.printStackTrace(); // Log complet de l'erreur
+            log.error("Erreur lors de la récupération des informations d'onboarding: {}", e.getMessage(), e);
             // Valeurs par défaut en cas d'erreur
             message = "Soumettez votre diplôme B2 pour continuer";
             canAccessDashboard = false;
@@ -178,7 +178,9 @@ public class StudentOnboardingController {
         response.put("message", message);
         response.put("submittedAt", onboarding.getB2CertificateSubmittedAt());
         response.put("validatedAt", onboarding.getB2CertificateValidatedAt());
-        
+        // Motif de rejet si le certificat a été refusé
+        response.put("rejectionNotes", onboarding.getValidationNotes());
+
         // Ajoute les détails du diplôme B2 si fourni
         if (Boolean.TRUE.equals(onboarding.getB2CertificateProvided())) {
             response.put("b2CertificateType", onboarding.getB2CertificateType());
@@ -241,7 +243,7 @@ public class StudentOnboardingController {
         }
 
         // Créer le répertoire pour l'utilisateur
-        Path uploadDir = Path.of("uploads", "b2-certificates", user.getId().toString());
+        Path uploadDir = Path.of(uploadBasePath, "b2-certificates", user.getId().toString());
         Files.createDirectories(uploadDir);
 
         // Générer un nom de fichier unique pour le stockage
@@ -334,8 +336,13 @@ public class StudentOnboardingController {
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Détails d'un étudiant", description = "Récupère les détails d'un étudiant spécifique (admin seulement)")
     public ResponseEntity<Map<String, Object>> getStudentDetails(@PathVariable Long userId) {
-        Map<String, Object> studentDetails = onboardingService.getStudentDetails(userId);
-        return ResponseEntity.ok(studentDetails);
+        try {
+            Map<String, Object> studentDetails = onboardingService.getStudentDetails(userId);
+            return ResponseEntity.ok(studentDetails);
+        } catch (IllegalArgumentException e) {
+            // Étudiant introuvable ou supprimé — retourner 404 sans log d'erreur
+            return ResponseEntity.notFound().build();
+        }
     }
 
     /**
@@ -395,16 +402,16 @@ public class StudentOnboardingController {
             uniqueFilename = parts[1];
         }
         
-        // Chercher le fichier dans uploads/b2-certificates/{userId}/{uniqueFilename}
-        Path filePath = Path.of("uploads", "b2-certificates", userId.toString(), uniqueFilename);
-        
+        // Chercher le fichier dans {uploadBasePath}/b2-certificates/{userId}/{uniqueFilename}
+        Path filePath = Path.of(uploadBasePath, "b2-certificates", userId.toString(), uniqueFilename);
+
         // Si le fichier n'existe pas, chercher dans d'autres emplacements (pour compatibilité)
         if (!Files.exists(filePath)) {
-            Path userPath = Path.of("uploads", userId.toString(), uniqueFilename);
+            Path userPath = Path.of(uploadBasePath, userId.toString(), uniqueFilename);
             if (Files.exists(userPath)) {
                 filePath = userPath;
             } else {
-                Path directPath = Path.of("uploads", uniqueFilename);
+                Path directPath = Path.of(uploadBasePath, uniqueFilename);
                 if (Files.exists(directPath)) {
                     filePath = directPath;
                 } else {
@@ -447,27 +454,24 @@ public class StudentOnboardingController {
             @RequestBody ValidationRequest request) {
 
         try {
-            System.out.println("=== DEBUG: Validation B2 Certificate ===");
-            System.out.println("User ID: " + userId);
-            System.out.println("Notes: " + request.getNotes());
-            System.out.println("================================");
+            log.debug("Validation B2 Certificate - User ID: {}, Notes: {}", userId, request.getNotes());
 
             // Récupérer l'utilisateur cible par son ID
             User targetUser = userService.getUserById(userId);
             if (targetUser == null) {
                 throw new RuntimeException("Utilisateur non trouvé avec l'ID: " + userId);
             }
-            System.out.println("Utilisateur trouvé: " + targetUser.getFirstName() + " " + targetUser.getLastName());
-            
+            log.debug("Utilisateur trouvé: {} {}", targetUser.getFirstName(), targetUser.getLastName());
+
             // Créer l'onboarding s'il n'existe pas
             StudentOnboarding onboarding;
             try {
                 onboarding = onboardingService.getOnboardingStatus(userId);
-                System.out.println("Onboarding existant trouvé");
+                log.debug("Onboarding existant trouvé");
             } catch (Exception e) {
-                System.out.println("Onboarding n'existe pas, création automatique...");
+                log.debug("Onboarding n'existe pas, création automatique...");
                 onboarding = onboardingService.initializeOnboarding(targetUser);
-                System.out.println("Onboarding créé avec succès");
+                log.debug("Onboarding créé avec succès");
             }
 
             onboarding = onboardingService.validateB2Certificate(
@@ -484,10 +488,7 @@ public class StudentOnboardingController {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors de la validation ===");
-            System.out.println("Erreur: " + e.getMessage());
-            e.printStackTrace();
-            System.out.println("================================");
+            log.error("Erreur lors de la validation B2: {}", e.getMessage(), e);
             
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("success", false);
@@ -518,23 +519,6 @@ public class StudentOnboardingController {
     }
 */
 
-
-    /**
-     * Endpoint de debug pour vérifier l'utilisateur actuel
-     */
-    @GetMapping("/admin/debug/user")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
-    @Operation(summary = "Debug utilisateur", description = "Debug pour vérifier l'utilisateur actuel")
-    public ResponseEntity<Map<String, Object>> debugCurrentUser(@AuthenticationPrincipal User user) {
-        Map<String, Object> debug = new HashMap<>();
-        debug.put("userId", user.getId());
-        debug.put("email", user.getEmail());
-        debug.put("firstName", user.getFirstName());
-        debug.put("lastName", user.getLastName());
-        debug.put("roles", user.getRoles());
-        debug.put("passwordHash", user.getPasswordHash().substring(0, 10) + "...");
-        return ResponseEntity.ok(debug);
-    }
 
     /**
      * DTO pour la validation d'un diplôme B2

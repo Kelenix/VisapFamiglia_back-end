@@ -163,11 +163,26 @@ public class User implements UserDetails {
      *
      * Utilise Instant pour la précision temporelle
      */
+    @Builder.Default
     @Column(name = "created_at")
     private Instant createdAt = Instant.now();
 
+    @Builder.Default
     @Column(name = "updated_at")
     private Instant updatedAt = Instant.now();
+
+    // ── Soft Delete ──────────────────────────────────────────
+    /** true = compte supprimé de façon logique (soft delete) */
+    @Column(name = "deleted", nullable = false, columnDefinition = "boolean not null default false")
+    private Boolean deleted = false;
+
+    /** Date/heure de la suppression logique */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    /** Raison de la suppression (audit trail) */
+    @Column(name = "deleted_reason", length = 500)
+    private String deletedReason;
 
     /**
      * Code secret pour l'authentification des agents
@@ -179,6 +194,10 @@ public class User implements UserDetails {
      */
     @Column(name = "secret_code", unique = true)
     private String secretCode;
+
+    /** Code secret en clair, utilisé uniquement au moment de la création pour retour admin. Non persisté. */
+    @Transient
+    private String clearSecretCode;
 
     /**
      * Statut d'activation de la messagerie - défaut false
@@ -254,11 +273,20 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        // Pour les garants, vérifier que le compte est activé
+        // Compte supprimé logiquement → accès bloqué
+        if (Boolean.TRUE.equals(deleted)) return false;
+        // Garant non encore activé par l'admin → accès bloqué
         if (roles != null && roles.contains(RoleName.ROLE_GARANT)) {
             return accountActivated != null && accountActivated;
         }
-        // Pour les autres utilisateurs, le compte est toujours actif
         return true;
+    }
+
+    /** Helper : soft-delete du compte */
+    public void softDelete(String reason) {
+        this.deleted      = true;
+        this.deletedAt    = Instant.now();
+        this.deletedReason = reason;
+        this.updatedAt    = Instant.now();
     }
 }

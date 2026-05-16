@@ -14,6 +14,7 @@ import org.springframework.web.context.request.WebRequest;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 /**
  * Gestionnaire global d'exceptions pour l'API
@@ -83,21 +84,40 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Gestion des erreurs de ressources non trouvées (404)
+     * Gestion des erreurs de validation (400) — IllegalArgumentException
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgumentException(
             IllegalArgumentException ex, WebRequest request) {
-        
+
+        log.warn("Argument invalide: {}", ex.getMessage());
+
+        Map<String, Object> errorResponse = new HashMap<>();
+        errorResponse.put("timestamp", LocalDateTime.now());
+        errorResponse.put("status", HttpStatus.BAD_REQUEST.value());
+        errorResponse.put("error", "Requête invalide");
+        errorResponse.put("message", ex.getMessage());
+        errorResponse.put("path", request.getDescription(false).replace("uri=", ""));
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
+     * Gestion des ressources non trouvées (404) — NoSuchElementException
+     */
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, Object>> handleNoSuchElementException(
+            NoSuchElementException ex, WebRequest request) {
+
         log.warn("Ressource non trouvée: {}", ex.getMessage());
-        
+
         Map<String, Object> errorResponse = new HashMap<>();
         errorResponse.put("timestamp", LocalDateTime.now());
         errorResponse.put("status", HttpStatus.NOT_FOUND.value());
         errorResponse.put("error", "Ressource non trouvée");
-        errorResponse.put("message", ex.getMessage());
+        errorResponse.put("message", ex.getMessage() != null ? ex.getMessage() : "La ressource demandée n'existe pas");
         errorResponse.put("path", request.getDescription(false).replace("uri=", ""));
-        
+
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 

@@ -14,6 +14,7 @@ import it.vistafamiglia.user.dto.UserDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,6 +40,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/parent")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Parent Dashboard", description = "Tableau de bord parent")
 public class ParentDashboardController {
 
@@ -56,17 +58,26 @@ public class ParentDashboardController {
      */
     @GetMapping("/dashboard")
     @PreAuthorize("hasRole('ROLE_PARENT')")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     @Operation(summary = "Récupérer le tableau de bord parent", description = "Récupère toutes les informations du tableau de bord parent")
     public ResponseEntity<Map<String, Object>> getDashboard(@AuthenticationPrincipal User user) {
-        // Récupérer le profil parent
+        try {
+        // Récupérer le profil parent (optionnel — on utilise le User si absent)
         Optional<ParentProfile> profileOpt = parentProfileService.getProfile(user);
-        if (profileOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
+
+        // Utiliser firstName/lastName du User si pas de ParentProfile
+        String firstName = user.getFirstName();
+        String lastName  = user.getLastName();
+        String phone     = "";
+        if (profileOpt.isPresent()) {
+            ParentProfile p = profileOpt.get();
+            if (p.getFirstName() != null) firstName = p.getFirstName();
+            if (p.getLastName()  != null) lastName  = p.getLastName();
+            if (p.getPhone()     != null) phone     = p.getPhone();
         }
-        
-        ParentProfile profile = profileOpt.get();
+
         UserDto userDto = userMapper.toDto(user);
-        
+
         // Récupérer tous les liens pour calculer les statistiques
         List<ParentLink> allLinks = parentLinkService.listForParent(user);
         List<ParentLink> verifiedLinks = parentLinkService.listVerifiedForParent(user);
@@ -86,21 +97,18 @@ public class ParentDashboardController {
             .sum();
         
         // Logs pour déboguer
-        System.out.println("=== DEBUG Dashboard Statistics ===");
-        System.out.println("Total links: " + allLinks.size());
-        System.out.println("Verified links: " + verifiedLinks.size());
-        System.out.println("Pending links: " + pendingLinks.size());
-        System.out.println("Total dossiers: " + totalDossiers);
+        log.debug("Dashboard Statistics - Total links: {}, Verified: {}, Pending: {}, Total dossiers: {}",
+            allLinks.size(), verifiedLinks.size(), pendingLinks.size(), totalDossiers);
         
         // Construire la réponse
         Map<String, Object> response = new java.util.HashMap<>();
         
         Map<String, Object> parentInfo = new java.util.HashMap<>();
         parentInfo.put("id", user.getId());
-        parentInfo.put("firstName", profile.getFirstName());
-        parentInfo.put("lastName", profile.getLastName());
+        parentInfo.put("firstName", firstName);
+        parentInfo.put("lastName", lastName);
         parentInfo.put("email", user.getEmail());
-        parentInfo.put("phone", profile.getPhone() != null ? profile.getPhone() : "");
+        parentInfo.put("phone", phone);
         response.put("parentInfo", parentInfo);
         
         // Statistiques
@@ -112,7 +120,7 @@ public class ParentDashboardController {
         statistics.put("activeDossiers", totalDossiers); // Pour l'instant, tous les dossiers sont considérés actifs
         response.put("statistics", statistics);
         
-        System.out.println("Statistics map: " + statistics);
+        log.debug("Statistics map: {}", statistics);
         
         // Enfants vérifiés avec leurs dossiers
         List<Map<String, Object>> children = verifiedLinks.stream().map(link -> {
@@ -129,10 +137,11 @@ public class ParentDashboardController {
             List<Map<String, Object>> dossiersList = dossiers.stream().map(dossier -> {
                 Map<String, Object> dossierMap = new java.util.HashMap<>();
                 dossierMap.put("id", dossier.getId());
-                dossierMap.put("dossierNumber", dossier.getDossierNumber());
-                dossierMap.put("status", dossier.getDossierStatus().name());
-                dossierMap.put("visaCountry", dossier.getVisaCountry());
-                dossierMap.put("createdAt", dossier.getCreatedAt().toString());
+                dossierMap.put("dossierNumber", dossier.getDossierNumber() != null ? dossier.getDossierNumber() : "");
+                dossierMap.put("status", dossier.getDossierStatus() != null ? dossier.getDossierStatus().name() : "DRAFT");
+                dossierMap.put("visaCountry", dossier.getVisaCountry() != null ? dossier.getVisaCountry() : "");
+                dossierMap.put("createdAt", dossier.getCreatedAt() != null ? dossier.getCreatedAt().toString() : "");
+                dossierMap.put("submittedAt", dossier.getSubmittedAt() != null ? dossier.getSubmittedAt().toString() : null);
                 return dossierMap;
             }).collect(Collectors.toList());
             
@@ -155,8 +164,27 @@ public class ParentDashboardController {
             return notificationMap;
         }).collect(Collectors.toList());
         response.put("notifications", notificationsList);
-        
+
         return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.warn("Erreur getDashboard pour parent {}: {}", user.getEmail(), e.getMessage());
+            // Retourner un dashboard minimal plutôt qu'une erreur 500
+            Map<String, Object> fallback = new java.util.HashMap<>();
+            Map<String, Object> parentInfo = new java.util.HashMap<>();
+            parentInfo.put("id", user.getId());
+            parentInfo.put("firstName", user.getFirstName() != null ? user.getFirstName() : "");
+            parentInfo.put("lastName",  user.getLastName()  != null ? user.getLastName()  : "");
+            parentInfo.put("email", user.getEmail());
+            parentInfo.put("phone", "");
+            fallback.put("parentInfo", parentInfo);
+            fallback.put("children", List.of());
+            fallback.put("notifications", List.of());
+            Map<String, Object> stats = new java.util.HashMap<>();
+            stats.put("totalChildren", 0); stats.put("verifiedLinks", 0);
+            stats.put("pendingLinks", 0); stats.put("totalDossiers", 0); stats.put("activeDossiers", 0);
+            fallback.put("statistics", stats);
+            return ResponseEntity.ok(fallback);
+        }
     }
 
     /**
@@ -167,10 +195,12 @@ public class ParentDashboardController {
      */
     @GetMapping("/children")
     @PreAuthorize("hasRole('ROLE_PARENT')")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     @Operation(summary = "Récupérer les enfants liés", description = "Récupère uniquement les enfants VERIFIED liés au parent")
     public ResponseEntity<List<Map<String, Object>>> getChildren(@AuthenticationPrincipal User user) {
+        try {
         List<ParentLink> links = parentLinkService.listVerifiedForParent(user);
-        
+
         List<Map<String, Object>> children = links.stream().map(link -> {
             User child = link.getChild();
             List<VisaDossier> dossiers = visaDossierRepository.findByOwner(child);
@@ -185,18 +215,23 @@ public class ParentDashboardController {
             List<Map<String, Object>> dossiersList = dossiers.stream().map(dossier -> {
                 Map<String, Object> dossierMap = new java.util.HashMap<>();
                 dossierMap.put("id", dossier.getId());
-                dossierMap.put("dossierNumber", dossier.getDossierNumber());
-                dossierMap.put("status", dossier.getDossierStatus().name());
-                dossierMap.put("visaCountry", dossier.getVisaCountry());
-                dossierMap.put("createdAt", dossier.getCreatedAt().toString());
+                dossierMap.put("dossierNumber", dossier.getDossierNumber() != null ? dossier.getDossierNumber() : "");
+                dossierMap.put("status", dossier.getDossierStatus() != null ? dossier.getDossierStatus().name() : "DRAFT");
+                dossierMap.put("visaCountry", dossier.getVisaCountry() != null ? dossier.getVisaCountry() : "");
+                dossierMap.put("createdAt", dossier.getCreatedAt() != null ? dossier.getCreatedAt().toString() : "");
+                dossierMap.put("submittedAt", dossier.getSubmittedAt() != null ? dossier.getSubmittedAt().toString() : null);
                 return dossierMap;
             }).collect(Collectors.toList());
             
             childMap.put("dossiers", dossiersList);
             return childMap;
         }).collect(Collectors.toList());
-        
+
         return ResponseEntity.ok(children);
+        } catch (Exception e) {
+            log.warn("Erreur getChildren pour parent {}: {}", user.getEmail(), e.getMessage());
+            return ResponseEntity.ok(List.of()); // liste vide plutôt que 500
+        }
     }
 
     /**
@@ -208,6 +243,7 @@ public class ParentDashboardController {
      */
     @GetMapping("/children/{childId}/dossiers")
     @PreAuthorize("hasRole('ROLE_PARENT')")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     @Operation(summary = "Récupérer les dossiers d'un enfant", description = "Récupère tous les dossiers d'un enfant spécifique")
     public ResponseEntity<List<Map<String, Object>>> getChildDossiers(
             @AuthenticationPrincipal User user,

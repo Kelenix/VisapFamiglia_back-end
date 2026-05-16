@@ -12,6 +12,7 @@ import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -55,6 +56,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("/api/parent-links")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Parent Links", description = "Endpoints pour gérer les liens parent-enfant")
 public class ParentLinkController {
 
@@ -115,9 +117,7 @@ public class ParentLinkController {
     @PreAuthorize("hasRole('ROLE_PARENT')")
     @Operation(summary = "Créer un lien parent-enfant par email", description = "Crée un lien de parenté en utilisant l'email de l'enfant")
     public ResponseEntity<?> createByEmail(@AuthenticationPrincipal User parent, @RequestBody Map<String, String> request) {
-        System.out.println("=== DEBUG: Endpoint /by-email appelé ===");
-        System.out.println("=== DEBUG: Parent: " + (parent != null ? parent.getEmail() : "null") + " ===");
-        System.out.println("=== DEBUG: Request body: " + request + " ===");
+        log.debug("Endpoint /by-email appelé - Parent: {}", parent != null ? parent.getEmail() : "null");
         try {
             String childEmail = request.get("childEmail");
             if (childEmail == null || childEmail.trim().isEmpty()) {
@@ -139,14 +139,13 @@ public class ParentLinkController {
             }
 
             ParentLink link = parentLinkService.create(parent, child.getId());
-            System.out.println("=== DEBUG: Lien créé avec succès - ID: " + link.getId() + ", Parent: " + parent.getEmail() + ", Enfant: " + child.getEmail() + " ===");
+            log.debug("Lien créé avec succès - ID: {}, Parent: {}, Enfant: {}", link.getId(), parent.getEmail(), child.getEmail());
             return ResponseEntity.ok(toDto(link));
         } catch (RuntimeException e) {
-            System.out.println("=== DEBUG: Erreur lors de la création du lien: " + e.getMessage() + " ===");
+            log.warn("Erreur lors de la création du lien: {}", e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur inattendue: " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur inattendue: {}", e.getMessage(), e);
             return ResponseEntity.status(500).body(Map.of("error", "Erreur lors de la création du lien"));
         }
     }

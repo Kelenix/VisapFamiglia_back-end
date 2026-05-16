@@ -112,4 +112,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE u.premiumActive = true AND r = :role")
     List<User> findByPremiumActiveTrueAndRolesContaining(@Param("role") it.vistafamiglia.user.entity.RoleName role);
+
+    /** Compte les utilisateurs soft-deleted */
+    long countByDeletedTrue();
+
+    /** Trouve les utilisateurs soft-deleted (admin) */
+    List<User> findByDeletedTrue();
+
+    /** Trouve les utilisateurs actifs (non supprimés) par rôle */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = :role AND (u.deleted IS NULL OR u.deleted = false)")
+    List<User> findActiveByRole(@Param("role") it.vistafamiglia.user.entity.RoleName role);
 }

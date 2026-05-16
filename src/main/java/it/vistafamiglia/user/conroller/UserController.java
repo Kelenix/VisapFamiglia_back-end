@@ -141,12 +141,30 @@ public class UserController {
     @Operation(summary = "Mise à jour du profil utilisateur", description = "Met à jour les informations du profil de l'utilisateur connecté")
     public ResponseEntity<UserDto> updateProfile(@AuthenticationPrincipal User user, @RequestBody MiseAJourUserRequest req) {
         if (user == null) return ResponseEntity.status(401).build();
-        
-        // Utiliser le service pour la mise à jour
         User updatedUser = userService.updateProfile(user, req);
-        
-        // Retourner le profil mis à jour
         return ResponseEntity.ok(userMapper.toDto(updatedUser));
+    }
+
+    /**
+     * Self-service : suppression logique du compte de l'utilisateur connecté.
+     * Les données sont conservées pour les statistiques et l'audit.
+     */
+    @DeleteMapping("/me")
+    @Operation(summary = "Supprimer mon compte (soft delete)", description = "Désactive le compte de l'utilisateur connecté. Les données sont conservées pour l'audit.")
+    public ResponseEntity<java.util.Map<String, String>> deleteMyAccount(
+            @AuthenticationPrincipal User user,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        if (user == null) return ResponseEntity.status(401).build();
+        try {
+            String reason = (body != null ? body.get("reason") : null);
+            userService.softDeleteUser(user.getId(), reason != null ? reason : "Suppression demandée par l'utilisateur");
+            return ResponseEntity.ok(java.util.Map.of(
+                "message", "Votre compte a été supprimé avec succès.",
+                "status",  "DELETED"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        }
     }
 }
 

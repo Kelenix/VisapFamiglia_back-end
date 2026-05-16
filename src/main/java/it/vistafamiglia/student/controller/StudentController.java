@@ -12,6 +12,7 @@ import it.vistafamiglia.student.service.WelcomeService;
 import it.vistafamiglia.messaging.service.MessagingActivationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -43,6 +44,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/students/")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "Student Profile", description = "Endpoints pour la gestion des profils étudiants")
 public class StudentController {
 
@@ -74,21 +76,15 @@ public class StudentController {
     @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Profil étudiant", description = "Récupère le profil étudiant de l'utilisateur connecté")
     public ResponseEntity<StudentProfileDto> getProfile(@AuthenticationPrincipal User user) {
-        System.out.println("=== DEBUG STUDENT PROFILE ===");
-        System.out.println("User ID: " + user.getId());
-        System.out.println("User Email: " + user.getEmail());
-        System.out.println("User Roles: " + user.getRoles());
-        System.out.println("User FirstName: " + user.getFirstName());
-        System.out.println("User LastName: " + user.getLastName());
-        System.out.println("==============================");
-        
+        log.debug("Student profile - User ID: {}, Email: {}, Roles: {}, Name: {} {}", user.getId(), user.getEmail(), user.getRoles(), user.getFirstName(), user.getLastName());
+
         var profile = studentService.getByUser(user);
         if (profile == null) {
             // Si le profil n'existe pas, le créer automatiquement
-            System.out.println("Profil étudiant non trouvé, création automatique...");
+            log.debug("Profil étudiant non trouvé, création automatique...");
             profile = studentService.createMinimalProfile(user);
         } else {
-            System.out.println("Profil étudiant trouvé: " + profile.getFirstName() + " " + profile.getLastName());
+            log.debug("Profil étudiant trouvé: {} {}", profile.getFirstName(), profile.getLastName());
         }
         return ResponseEntity.ok(mapper.toDto(profile));
     }
@@ -107,11 +103,7 @@ public class StudentController {
     @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Vérification du statut mineur", description = "Vérifie si l'étudiant est mineur et retourne les recommandations")
     public ResponseEntity<StudentService.MinorStatusResponse> checkMinorStatus(@AuthenticationPrincipal User user) {
-        System.out.println("=== DEBUG MINOR STATUS ===");
-        System.out.println("User ID: " + user.getId());
-        System.out.println("User Email: " + user.getEmail());
-        System.out.println("User Roles: " + user.getRoles());
-        System.out.println("==========================");
+        log.debug("Minor status check - User ID: {}, Email: {}, Roles: {}", user.getId(), user.getEmail(), user.getRoles());
         
         var response = studentService.checkMinorStatus(user);
         return ResponseEntity.ok(response);
@@ -131,11 +123,7 @@ public class StudentController {
     @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(summary = "Message d'accueil personnalisé", description = "Génère un message d'accueil animé personnalisé pour l'étudiant")
     public ResponseEntity<WelcomeMessageDto> getWelcomeMessage (@AuthenticationPrincipal User user) {
-        System.out.println("=== DEBUG WELCOME MESSAGE ===");
-        System.out.println("User ID: " + user.getId());
-        System.out.println("User Email: " + user.getEmail());
-        System.out.println("User Roles: " + user.getRoles());
-        System.out.println("=============================");
+        log.debug("Welcome message - User ID: {}, Email: {}, Roles: {}", user.getId(), user.getEmail(), user.getRoles());
         
         var message = welcomeService.generateWelcomeMessage(user);
         return ResponseEntity.ok(message);

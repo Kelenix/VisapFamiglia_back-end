@@ -4,6 +4,8 @@ import it.vistafamiglia.document.dto.DocumentResponse;
 import it.vistafamiglia.document.entity.Document;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Mapper pour convertir entre les entités {@link Document} et les DTOs {@link DocumentResponse}.
@@ -68,20 +70,20 @@ public interface DocumentMapper {
     @Mapping(target = "createdAt", source = "createdAt")
     DocumentResponse toResponse(Document document);
     
+    Logger log = LoggerFactory.getLogger(DocumentMapper.class);
+
     /**
      * Méthode utilitaire pour mapper le statut de vérification avec des logs de débogage
      */
     default String getVerificationStatusName(Document document) {
-        System.out.println("=== DEBUG: Mapping verificationStatus pour document ID: " + document.getId() + " ===");
-        System.out.println("VerificationStatus object: " + document.getVerificationStatus());
-        System.out.println("VerificationStatus class: " + (document.getVerificationStatus() != null ? document.getVerificationStatus().getClass() : "null"));
-        
+        log.debug("Mapping verificationStatus pour document ID: {}, object: {}", document.getId(), document.getVerificationStatus());
+
         if (document.getVerificationStatus() != null) {
             String result = document.getVerificationStatus().name();
-            System.out.println("VerificationStatus name: " + result);
+            log.debug("VerificationStatus name: {}", result);
             return result;
         } else {
-            System.out.println("VerificationStatus est null, utilise la valeur par défaut UPLOADED");
+            log.debug("VerificationStatus est null, utilise la valeur par défaut UPLOADED");
             return "UPLOADED"; // Valeur par défaut au lieu de null
         }
     }

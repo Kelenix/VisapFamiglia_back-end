@@ -434,6 +434,17 @@ public class GuarantAssignmentController {
     }
 
     /**
+     * Consulte son propre profil garant.
+     */
+    @GetMapping("/api/guarant-assignments/profile")
+    @PreAuthorize("hasRole('ROLE_GARANT')")
+    @Operation(summary = "Mon profil garant", description = "Retourne le profil de l'utilisateur garant connecté")
+    public ResponseEntity<UserDto> getGuarantProfile(@AuthenticationPrincipal User user) {
+        if (user == null) return ResponseEntity.status(401).build();
+        return ResponseEntity.ok(userMapper.toDto(user));
+    }
+
+    /**
      * Met à jour le profil basique du garant connecté (prénom, nom, langue).
      */
     @PatchMapping("/api/guarant-assignments/profile")

@@ -58,4 +58,9 @@ public class MiseAJourUserRequest {
      */
     private String preferredLocale;
 
+    /** Prénom de l'utilisateur */
+    private String firstName;
+
+    /** Nom de famille de l'utilisateur */
+    private String lastName;
 }

@@ -2,52 +2,49 @@ spring:
   application:
     name: "VisApp Famiglia"
 
-  # Configuration de la base de données
+  # Configuration de la base de données — PostgreSQL
   datasource:
-    url: "jdbc:mysql://localhost:3306/visapp_famiglia_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true"
-    username: "root"
-    password: ""
-    driver-class-name: "com.mysql.cj.jdbc.Driver"
+    url: "jdbc:postgresql://localhost:5432/visapp_famiglia_db"
+    username: postgres
+    password: postgres
+    driver-class-name: "org.postgresql.Driver"
     hikari:
-      # Configuration du pool de connexions
       maximum-pool-size: 10
       minimum-idle: 5
-      idle-timeout: 300000 # 5 minutes
-      max-lifetime: 1200000 # 20 minutes
-      connection-timeout: 20000 # 20 secondes
-      leak-detection-threshold: 60000 # 1 minute
-      # Configuration pour éviter les fuites mémoire
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 20000
+      leak-detection-threshold: 60000
       allow-pool-suspension: false
       auto-commit: true
       connection-test-query: "SELECT 1"
-      validation-timeout: 5000 # 5 secondes
-      # Configuration de fermeture propre
+      validation-timeout: 5000
       register-mbeans: false
       pool-name: "VisAppHikariCP"
   # Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: "update"  # Hibernate créera/mettra à jour automatiquement le schéma
-    show-sql: false  # Mettre à true pour voir les requêtes SQL générées
+      ddl-auto: "update"
+    show-sql: false
     open-in-view: false
+    defer-datasource-initialization: true  # Hibernate crée le schéma AVANT sql.init
     properties:
       hibernate:
-        time_zone: "UTC"
-        format_sql: true  # Formater les requêtes SQL pour un meilleur affichage
-        # Configuration pour éviter les fuites mémoire
-        connection:
-          provider_disables_autocommit: false
-        # Configuration de la session
-        session:
-          events:
-            log: false
-        # Configuration de la génération du schéma
-        hbm2ddl:
-          auto: update
+        dialect: "org.hibernate.dialect.PostgreSQLDialect"
+        format_sql: true
+        jdbc:
+          time_zone: "UTC"
 
-  # Configuration Flyway - DÉSACTIVÉ
+  # Flyway DÉSACTIVÉ — on utilise spring.sql.init pour les données de référence
+  # (Flyway ne supporte pas les migrations MySQL V1-V9 sur PostgreSQL)
   flyway:
-    enabled: false  # Flyway désactivé pour utiliser Hibernate auto-update
+    enabled: false
+
+  # Initialisation des données de référence après création du schéma par Hibernate
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:db/data/data.sql
 
   # Configuration des tâches et threads
   task:
@@ -80,7 +77,7 @@ server:
 # Configuration JWT
 jwt:
   secret: "cle-de-securite-qui-peux-changer"
-  access-token-ttl-seconds: 3600
+  access-token-ttl-seconds: 86400  # 24h (suffisant pour les tests)
 
 # Configuration des logs
 logging:
@@ -111,13 +108,17 @@ logging:
 # Configuration de l'application
 app:
   name: "VisApp Famiglia"
+  upload:
+    path: "uploads"  # Répertoire de stockage des fichiers uploadés (relatif au répertoire d'exécution)
+  cors:
+    allowed-origins: "http://localhost:4200,http://localhost:4201"  # En production: https://votredomaine.com
 
 # Swagger/OpenAPI Configuration
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
-    path: /index.html
+    path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
     doc-expansion: none

@@ -7,6 +7,7 @@ import it.vistafamiglia.auth.dto.StudentRegisterRequest;
 import it.vistafamiglia.auth.dto.AgentCreationRequest;
 import it.vistafamiglia.auth.service.SecretCodeGenerator;
 import it.vistafamiglia.student.repository.StudentProfileRepository;
+import it.vistafamiglia.student.repository.StudentOnboardingRepository;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
@@ -24,6 +25,7 @@ import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
 import it.vistafamiglia.messaging.repository.MessagingActivationCodeRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -63,11 +65,13 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final StudentProfileRepository studentProfileRepository;
+    private final StudentOnboardingRepository studentOnboardingRepository;
     private final VisaDossierRepository visaDossierRepository;
     private final DossierService dossierService;
     private final DocumentService documentService;
@@ -234,7 +238,7 @@ public class UserService implements UserDetailsService {
     @Transactional
     public User registerStudent(String email, String rawPassword, String firstName, String lastName,
                                 java.time.LocalDate birthDate, String birthCountry, String visaDepositCountry,
-                                String currentStudyLevel, String preferredLanguage,
+                                String currentStudyLevel, String preferredLanguage, String phone,
                                 StudentRegisterRequest.LanguageCertificateRequest languageCert) {
 
         if (userRepository.existsByEmail(email)) {
@@ -264,6 +268,7 @@ public class UserService implements UserDetailsService {
         if (visaDepositCountry != null) profileBuilder.visaSubmissionCountry(visaDepositCountry);
         if (currentStudyLevel != null) profileBuilder.currentStudyLevel(currentStudyLevel);
         if (preferredLanguage != null) profileBuilder.preferredLanguage(preferredLanguage);
+        if (phone != null && !phone.trim().isEmpty()) profileBuilder.phone(phone);
         if (languageCert != null && languageCert.getLevel() != null) profileBuilder.languageLevel(languageCert.getLevel());
         
         StudentProfile profile = profileBuilder.build();
@@ -326,26 +331,23 @@ public class UserService implements UserDetailsService {
         // Créer le lien avec l'étudiant si l'email est fourni
         if (studentEmail != null && !studentEmail.trim().isEmpty()) {
             try {
-                System.out.println("=== DEBUG: Tentative de liaison parent-enfant ===");
-                System.out.println("Email étudiant recherché: " + studentEmail);
-                
+                log.debug("Tentative de liaison parent-enfant - Email étudiant: {}", studentEmail);
+
                 User student = userRepository.findByEmail(studentEmail)
                     .orElseThrow(() -> new IllegalArgumentException("Étudiant avec l'email " + studentEmail + " non trouvé"));
-                
-                System.out.println("Étudiant trouvé: " + student.getEmail() + " (ID: " + student.getId() + ")");
-                System.out.println("Parent: " + user.getEmail() + " (ID: " + user.getId() + ")");
-                
+
+                log.debug("Étudiant trouvé: {} (ID: {}), Parent: {} (ID: {})", student.getEmail(), student.getId(), user.getEmail(), user.getId());
+
                 // Créer le lien parent-enfant
                 ParentLink link = parentLinkService.create(user, student.getId());
-                System.out.println("Lien créé avec succès: " + link.getId());
-                
+                log.debug("Lien créé avec succès: {}", link.getId());
+
             } catch (Exception e) {
                 // Log l'erreur mais ne pas faire échouer l'inscription
-                System.err.println("Erreur lors de la création du lien parent-enfant: " + e.getMessage());
-                e.printStackTrace();
+                log.error("Erreur lors de la création du lien parent-enfant: {}", e.getMessage(), e);
             }
         } else {
-            System.out.println("=== DEBUG: Aucun email étudiant fourni ===");
+            log.debug("Aucun email étudiant fourni");
         }
 
         return user;
@@ -416,23 +418,19 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("Email already registered");
         }
 
-        // Générer un code secret unique
-        String secretCode = secretCodeGenerator.generateSecretCodeWithPrefix("AGENT");
-        
-        // Vérifier l'unicité du code secret
-        while (userRepository.existsBySecretCode(secretCode)) {
-            secretCode = secretCodeGenerator.generateSecretCodeWithPrefix("AGENT");
-        }
+        // Générer un code secret unique en clair (affiché une seule fois à l'admin)
+        String clearCode = secretCodeGenerator.generateSecretCodeWithPrefix("AGENT");
 
-        // Créer l'utilisateur agent
+        // Créer l'utilisateur agent en stockant le code haché (BCrypt)
         User user = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
-                .secretCode(secretCode)
+                .secretCode(passwordEncoder.encode(clearCode))
+                .clearSecretCode(clearCode) // transient : renvoyé à l'admin, jamais persisté
                 .roles(Set.of(RoleName.ROLE_AGENT))
-                .emailVerified(true) // Les agents créés par l'admin sont automatiquement vérifiés
+                .emailVerified(true)
                 .build();
 
         return userRepository.save(user);
@@ -454,14 +452,10 @@ public class UserService implements UserDetailsService {
      */
     @Transactional
     public User updateProfile(User user, it.vistafamiglia.user.dto.MiseAJourUserRequest request) {
-        // Met à jour seulement les champs fournis (non null)
-        if (request.getPreferredLocale() != null) {
-            user.setPreferredLocale(request.getPreferredLocale());
-        }
-
-        // Mettre à jour le timestamp de modification
+        if (request.getPreferredLocale() != null) user.setPreferredLocale(request.getPreferredLocale());
+        if (request.getFirstName() != null && !request.getFirstName().isBlank()) user.setFirstName(request.getFirstName());
+        if (request.getLastName()  != null && !request.getLastName().isBlank())  user.setLastName(request.getLastName());
         user.setUpdatedAt(java.time.Instant.now());
-
         return userRepository.save(user);
     }
 
@@ -513,10 +507,16 @@ public class UserService implements UserDetailsService {
             parentProfileRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
         }
 
-        // 4. Supprime le profil étudiant s'il existe
+        // 4a. Supprime le processus d'onboarding étudiant s'il existe (FK vers users)
+        studentOnboardingRepository.findByUser(user).ifPresent(onboarding -> {
+            studentOnboardingRepository.delete(onboarding);
+            studentOnboardingRepository.flush();
+        });
+
+        // 4b. Supprime le profil étudiant s'il existe
         studentProfileRepository.findByUser(user).ifPresent(profile -> {
             studentProfileRepository.delete(profile);
-            studentProfileRepository.flush(); // Force le flush pour s'assurer que la suppression est effectuée
+            studentProfileRepository.flush();
         });
 
         // 4.2. Supprime tous les codes d'activation de messagerie pour l'utilisateur (en tant qu'étudiant ou admin)
@@ -543,7 +543,17 @@ public class UserService implements UserDetailsService {
             guarantAssignmentRepository.flush();
         }
 
-        // 5. Supprime tous les dossiers de l'utilisateur (cela supprime aussi les documents associés)
+        // 5a. Nullifier assignedAgent sur les dossiers où l'utilisateur est agent assigné (évite FK violation)
+        List<VisaDossier> assignedDossiers = visaDossierRepository.findByAssignedAgent(user);
+        for (VisaDossier dossier : assignedDossiers) {
+            dossier.setAssignedAgent(null);
+        }
+        if (!assignedDossiers.isEmpty()) {
+            visaDossierRepository.saveAll(assignedDossiers);
+            visaDossierRepository.flush();
+        }
+
+        // 5b. Supprime tous les dossiers dont l'utilisateur est propriétaire (cascade sur les documents)
         List<VisaDossier> dossiers = visaDossierRepository.findByOwner(user);
         for (VisaDossier dossier : dossiers) {
             dossierService.delete(dossier.getId());
@@ -566,5 +576,44 @@ public class UserService implements UserDetailsService {
         // 8. Supprimer l'utilisateur
         userRepository.delete(user);
         userRepository.flush(); // Force le flush final
+    }
+
+    /**
+     * Suppression logique (soft delete) — préserve les données pour les statistiques.
+     * L'utilisateur ne peut plus se connecter mais les données historiques sont conservées.
+     *
+     * @param userId ID de l'utilisateur à désactiver
+     * @param reason Raison de la suppression (audit trail)
+     */
+    @Transactional
+    public void softDeleteUser(Long userId, String reason) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
+
+        if (Boolean.TRUE.equals(user.getDeleted())) {
+            throw new IllegalStateException("Ce compte a déjà été supprimé.");
+        }
+
+        user.softDelete(reason != null ? reason : "Suppression demandée par l'utilisateur");
+        user.setAccountActivated(false);
+        userRepository.save(user);
+        log.info("Soft delete du compte userId={} ({})", userId, user.getEmail());
+    }
+
+    /**
+     * Restaure un compte soft-deleted (admin uniquement).
+     */
+    @Transactional
+    public void restoreUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
+
+        user.setDeleted(false);
+        user.setDeletedAt(null);
+        user.setDeletedReason(null);
+        user.setAccountActivated(true);
+        user.setUpdatedAt(java.time.Instant.now());
+        userRepository.save(user);
+        log.info("Restauration du compte userId={} ({})", userId, user.getEmail());
     }
 }

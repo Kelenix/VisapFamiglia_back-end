@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.reference.dto.*;
 import it.vistafamiglia.reference.entity.*;
 import it.vistafamiglia.reference.repository.*;
+import it.vistafamiglia.reference.service.InstitutionTypeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -44,7 +45,7 @@ public class ReferenceDataController {
     private final RelationshipTypeRepository relationshipTypeRepository;
     private final InstitutionTypeRepository institutionTypeRepository;
     private final DepartmentTypeRepository departmentTypeRepository;
-    private final it.vistafamiglia.reference.service.InstitutionTypeService institutionTypeService;
+    private final InstitutionTypeService institutionTypeService;
 
     /**
      * Récupère tous les pays actifs.

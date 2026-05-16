@@ -34,14 +34,9 @@ import java.util.Set;
  */
 
 public record UserDto(
-        /**
-         * Identifiant unique de l'utilisateur
-         *
-         * UUID généré automatiquement lors de la création du compte.
-         * Utilisé pour identifier de manière unique l'utilisateur
-         * dans toutes les opérations de l'API.
-         */
         Long id,
+        String firstName,
+        String lastName,
 
 
         /**

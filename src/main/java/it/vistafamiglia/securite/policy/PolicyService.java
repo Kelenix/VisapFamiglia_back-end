@@ -3,6 +3,7 @@ package it.vistafamiglia.securite.policy;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.parent.entity.VerificationStatus;
 import it.vistafamiglia.parent.repository.ParentLinkRepository;
+import it.vistafamiglia.student.repository.StudentProfileRepository;
 import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class PolicyService {
 
 	private final VisaDossierRepository dossierRepository;
 	private final ParentLinkRepository parentLinkRepository;
+	private final StudentProfileRepository studentProfileRepository;
 
 
 	/**
@@ -209,14 +211,13 @@ public class PolicyService {
 
 		User user = (User) authentication.getPrincipal();
 
-		// Vérifier si l’utilisateur a le rôle d’étudiant
 		if (!user.getRoles().contains(RoleName.ROLE_ETUDIANT)) {
 			return false;
 		}
 
-		// Cela devrait être mis en œuvre en fonction de la date de naissance du profil de l’étudiant
-		// Pour l’instant, on renvoie false en tant qu’espace réservé
-		return false;
+		return studentProfileRepository.findByUser(user)
+				.map(profile -> profile.isMinor())
+				.orElse(false);
 	}
 
 	/**
