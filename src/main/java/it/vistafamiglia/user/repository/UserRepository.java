@@ -61,14 +61,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     /**
-     * Vérifie si un utilisateur existe avec le code secret spécifié
-     *
-     * @param secretCode Le code secret à vérifier
-     * @return true si un utilisateur existe avec ce code secret, false sinon
-     */
-    boolean existsBySecretCode(String secretCode);
-
-    /**
      * Récupère tous les utilisateurs ayant le rôle ROLE_GARANT
      *
      * @return Liste des utilisateurs garants

@@ -76,8 +76,8 @@ server:
 
 # Configuration JWT
 jwt:
-  secret: "cle-de-securite-qui-peux-changer"
-  access-token-ttl-seconds: 86400  # 24h (suffisant pour les tests)
+  secret: ${JWT_SECRET}
+  access-token-ttl-seconds: 86400  # 24h
 
 # Configuration des logs
 logging:

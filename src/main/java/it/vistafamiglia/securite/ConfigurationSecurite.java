@@ -77,7 +77,6 @@ public class ConfigurationSecurite {
                 .authorizeHttpRequests(auth->auth
                     //Endpoints public
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/h2/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/reference/**").permitAll()
                         .requestMatchers("/api/student/**").authenticated()
@@ -112,7 +111,7 @@ public class ConfigurationSecurite {
                 .requestMatchers(HttpMethod.GET, "/api/users/profile-user-connecte").authenticated()
                 .requestMatchers(HttpMethod.PATCH, "/api/users/update-profile-user-connecte").authenticated()
                 )
-                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
+                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny))
                 .authenticationProvider(daoAuthenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         

@@ -1,0 +1,32 @@
+# Profil PRODUCTION — activé avec --spring.profiles.active=prod
+# Ce fichier surcharge application.yaml pour la production.
+# NE PAS COMMITER ce fichier s'il contient des secrets (ajouté au .gitignore).
+
+spring:
+  # En prod : Hibernate ne touche JAMAIS au schéma — Flyway gère tout
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  # Flyway actif en production uniquement
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true   # Pour la première migration sur une BD existante
+    validate-on-migrate: true
+
+  # Désactiver l'initialisation SQL (réservée au dev)
+  sql:
+    init:
+      mode: never
+
+# Logs moins verbeux en prod
+logging:
+  level:
+    root: WARN
+    it.vistafamiglia: INFO
+    org.hibernate.SQL: WARN

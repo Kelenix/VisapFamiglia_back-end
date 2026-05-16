@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets — ne jamais commiter ###
+.env
+application-local.yaml

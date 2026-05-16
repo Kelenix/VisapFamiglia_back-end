@@ -262,24 +262,6 @@ public class AuthController {
     }
 
     /**
-     * VÉRIFICATION EMAIL AGENT - Vérifie si un email appartient à un agent
-     *
-     * Cet endpoint public permet de vérifier si un email correspond à un compte agent.
-     * Il est utilisé par le frontend pour afficher dynamiquement le champ de code d'accès.
-     *
-     * @param email L'adresse email à vérifier
-     * @return Map contenant isAgent: true si l'email appartient à un agent, false sinon
-     */
-    @GetMapping("/check-agent-email")
-    @Operation(summary = "Vérifier si un email appartient à un agent", description = "Endpoint public pour vérifier si un email correspond à un compte agent")
-    public ResponseEntity<Map<String, Boolean>> checkAgentEmail(@RequestParam String email) {
-        boolean isAgent = userRepository.findByEmail(email)
-                .map(user -> user.getRoles().contains(RoleName.ROLE_AGENT))
-                .orElse(false);
-        return ResponseEntity.ok(Map.of("isAgent", isAgent));
-    }
-
-    /**
      * PROFIL UTILISATEUR CONNECTÉ - Récupère les informations de l'utilisateur actuel
      *
      * Cette fonction permet à un utilisateur connecté de récupérer ses propres informations.

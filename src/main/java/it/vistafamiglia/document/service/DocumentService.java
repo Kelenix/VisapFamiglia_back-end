@@ -68,6 +68,26 @@ public class DocumentService {
     @org.springframework.beans.factory.annotation.Value("${app.upload.path:uploads}")
     private String uploadBasePath;
 
+    /**
+     * Résout le chemin d'un fichier stocké de manière sécurisée.
+     * Lève une SecurityException si le chemin sort du répertoire d'upload (path traversal).
+     */
+    private Path safeResolve(String storageKey) {
+        Path uploadDir = Path.of(uploadBasePath).toAbsolutePath().normalize();
+        Path resolved = uploadDir.resolve(storageKey).normalize();
+        if (!resolved.startsWith(uploadDir)) {
+            throw new SecurityException("Accès refusé : chemin de fichier invalide");
+        }
+        return resolved;
+    }
+
+    /**
+     * Lit les octets d'un document depuis le disque de manière sécurisée.
+     */
+    public byte[] readFileBytes(Document doc) throws IOException {
+        return Files.readAllBytes(safeResolve(doc.getFilename()));
+    }
+
     /** Taille maximale des fichiers acceptés (10 MB — aligné sur multipart.max-file-size) */
     private static final long MAX_SIZE = 10_000_000; // 10 MB
 
@@ -110,22 +130,29 @@ public class DocumentService {
     @Transactional
     public Document store(VisaDossier dossier, DocumentType type, MultipartFile file, User uploader) throws IOException {
         if (file.getSize() > MAX_SIZE) {
-            throw new IllegalArgumentException("Le fichier depasse 1 MB");
+            throw new IllegalArgumentException("Le fichier depasse 10 MB");
         }
-        String contentType = file.getContentType();
-        if (contentType == null || !(contentType.equals("application/pdf") || contentType.equals("image/jpeg") || contentType.equals("image/png"))) {
-            throw new IllegalArgumentException("Type de fichier non supporté.");
-        }
+
+        // Lire les octets en premier pour pouvoir inspecter le contenu réel
         byte[] bytes = file.getBytes();
+
+        // Détection du type réel par magic bytes — indépendant du Content-Type client
+        String contentType = detectMimeType(bytes);
+        if (contentType == null) {
+            throw new IllegalArgumentException("Type de fichier non supporté. Seuls PDF, JPEG et PNG sont acceptés.");
+        }
+
         String sha256 = hash(bytes);
-        Path uploadDir = Path.of(uploadBasePath);
-        Files.createDirectories(uploadDir);
-        String storageKey = dossier.getId() + "/" + java.util.UUID.randomUUID();
-        Path target = uploadDir.resolve(storageKey);
+        String storageKey = dossier.getId() + "/" + UUID.randomUUID();
+        Path target = safeResolve(storageKey);
         Files.createDirectories(target.getParent());
         Files.write(target, bytes);
 
-        String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "upload.bin";
+        // Sanitiser le nom original : supprimer séparateurs de chemin et caractères dangereux
+        String rawName = file.getOriginalFilename();
+        String originalFilename = (rawName != null && !rawName.isBlank())
+                ? rawName.replaceAll("[/\\\\:*?\"<>|\\r\\n]", "_").trim()
+                : "upload.bin";
 
         Document document = Document.builder()
                 .uploadedBy(uploader != null ? uploader : (dossier != null ? dossier.getOwner() : null))
@@ -169,6 +196,34 @@ public class DocumentService {
      * @return Le hash SHA-256 du fichier sous forme de chaîne hexadécimale
      * @throws IllegalStateException si l'algorithme SHA-256 n'est pas disponible
      */
+    /**
+     * Détecte le type MIME réel d'un fichier par lecture des magic bytes.
+     * Retourne null si le contenu ne correspond à aucun type autorisé.
+     * Cette vérification est indépendante du Content-Type déclaré par le client.
+     */
+    private String detectMimeType(byte[] bytes) {
+        if (bytes == null || bytes.length < 4) {
+            return null;
+        }
+        // PDF : %PDF (25 50 44 46)
+        if (bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46) {
+            return "application/pdf";
+        }
+        // JPEG : FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        // PNG : 89 50 4E 47 0D 0A 1A 0A
+        if (bytes.length >= 8
+                && (bytes[0] & 0xFF) == 0x89
+                && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+                && bytes[4] == 0x0D && bytes[5] == 0x0A
+                && (bytes[6] & 0xFF) == 0x1A && bytes[7] == 0x0A) {
+            return "image/png";
+        }
+        return null;
+    }
+
     private String hash(byte[] bytes) {
         try {
             MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
@@ -279,10 +334,9 @@ public class DocumentService {
     public void delete(Long id) throws java.io.IOException {
         Document doc = getById(id);
         if (doc.getFilename() != null) {
-            Path path = Path.of("uploads").resolve(doc.getFilename());
             try {
-                java.nio.file.Files.deleteIfExists(path);
-            } catch (Exception ignored) { }
+                Files.deleteIfExists(safeResolve(doc.getFilename()));
+            } catch (SecurityException | IOException ignored) { }
         }
         documentRepository.deleteById(id);
     }
@@ -308,12 +362,11 @@ public class DocumentService {
         for (Document doc : documents) {
             log.debug("Suppression du document ID: {}, Type: {}, Filename: {}", doc.getId(), doc.getType(), doc.getFilename());
 
-            // Supprime le fichier physique
-            Path path = Path.of("uploads").resolve(doc.getFilename());
             try {
+                Path path = safeResolve(doc.getFilename());
                 Files.deleteIfExists(path);
                 log.debug("Fichier physique supprimé: {}", path);
-            } catch (Exception e) {
+            } catch (SecurityException | IOException e) {
                 log.warn("Erreur lors de la suppression du fichier physique: {}", e.getMessage());
             }
         }

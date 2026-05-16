@@ -26,8 +26,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
@@ -209,11 +207,14 @@ public class DocumentController {
         if (!allowed) {
             return ResponseEntity.status(403).build();
         }
-        Path filePath = Path.of("uploads").resolve(document.getFilename());
-        byte[] bytes = Files.readAllBytes(filePath);
-        String downloadName = document.getOriginalFilename() != null ? document.getOriginalFilename() : documentId.toString();
+        byte[] bytes = documentService.readFileBytes(document);
+        String rawName = document.getOriginalFilename() != null
+                ? document.getOriginalFilename()
+                : documentId.toString();
+        // Supprime les caractères interdits dans un nom de fichier HTTP (injection de header)
+        String safeFilename = rawName.replaceAll("[\\r\\n\"\\\\]", "_").trim();
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + downloadName + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + safeFilename + "\"")
                 .contentType(MediaType.parseMediaType(document.getContentType()))
                 .body(bytes);
     }
