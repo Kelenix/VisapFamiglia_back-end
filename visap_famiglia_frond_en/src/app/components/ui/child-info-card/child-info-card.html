@@ -1,0 +1,43 @@
+<div class="child-card">
+  <div class="child-header">
+    <h3 class="child-title">Enfant {{ childIndex + 1 }}</h3>
+    <button 
+      type="button" 
+      class="remove-child-button"
+      (click)="onRemoveChild()"
+      *ngIf="childIndex > 0"
+    >
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  
+  <div class="child-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label [for]="'childEmail' + childIndex" class="form-label">Email de l'enfant</label>
+        <input 
+          type="email" 
+          [id]="'childEmail' + childIndex" 
+          class="form-input" 
+          [(ngModel)]="childData.email"
+          (ngModelChange)="onDataChange()"
+          [name]="'childEmail' + childIndex"
+          required
+        >
+      </div>
+      
+      <div class="form-group">
+        <label [for]="'childPhone' + childIndex" class="form-label">Téléphone de l'enfant</label>
+        <input 
+          type="tel" 
+          [id]="'childPhone' + childIndex" 
+          class="form-input" 
+          [(ngModel)]="childData.phone"
+          (ngModelChange)="onDataChange()"
+          [name]="'childPhone' + childIndex"
+          required
+        >
+      </div>
+    </div>
+  </div>
+</div>

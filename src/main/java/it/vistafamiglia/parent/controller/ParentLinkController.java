@@ -54,7 +54,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * @see ParentLinkDto
  */
 @RestController
-@RequestMapping("/api/parent-links")
+@RequestMapping("/api/v1/parent-links")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Parent Links", description = "Endpoints pour gérer les liens parent-enfant")

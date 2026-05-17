@@ -1,0 +1,92 @@
+<div class="messaging-container">
+  <div class="messaging-header">
+    <div class="header-left">
+      <button class="btn-back" (click)="goToDashboard()" *ngIf="dashboardRoute">
+        <i class="fas fa-arrow-left"></i>
+        <span>Retour</span>
+      </button>
+      <h1><i class="fas fa-envelope"></i> Messagerie</h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" routerLink="/messaging/new">
+        <i class="fas fa-plus"></i> Nouvelle conversation
+      </button>
+      <div class="unread-badge" *ngIf="unreadCount > 0">
+        {{ unreadCount }} non lu{{ unreadCount > 1 ? 's' : '' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <i class="fas fa-search"></i>
+    <input 
+      type="text" 
+      placeholder="Rechercher une conversation..."
+      [(ngModel)]="searchTerm"
+      class="search-input">
+  </div>
+
+  <div class="loading" *ngIf="loading">
+    <i class="fas fa-spinner fa-spin"></i> Chargement...
+  </div>
+
+  <div class="error" *ngIf="error">
+    <i class="fas fa-exclamation-circle"></i> {{ error }}
+  </div>
+
+  <div class="conversations-list" *ngIf="!loading && !error">
+    <div 
+      *ngFor="let conv of filteredConversations" 
+      class="conversation-item"
+      [class.unread]="conv.unreadCount > 0"
+      [class.archived]="conv.archived"
+      (click)="openConversation(conv.id)">
+      
+      <div class="conversation-avatar">
+        <i class="fas fa-user"></i>
+      </div>
+      
+      <div class="conversation-content">
+        <div class="conversation-header">
+          <h3>{{ conv.otherParticipantName }}</h3>
+          <span class="conversation-date">{{ formatDate(conv.lastMessageAt) }}</span>
+        </div>
+        
+        <div class="conversation-subject" *ngIf="conv.subject">
+          {{ conv.subject }}
+        </div>
+        
+        <div class="conversation-preview">
+          {{ conv.lastMessagePreview || 'Aucun message' }}
+        </div>
+        
+        <div class="conversation-footer">
+          <span class="unread-indicator" *ngIf="conv.unreadCount > 0">
+            {{ conv.unreadCount }} nouveau{{ conv.unreadCount > 1 ? 'x' : '' }}
+          </span>
+          <span class="archived-label" *ngIf="conv.archived">Archivée</span>
+        </div>
+      </div>
+      
+      <div class="conversation-actions">
+        <button 
+          class="btn-icon"
+          (click)="archiveConversation($event, conv.id)"
+          title="Archiver">
+          <i class="fas fa-archive"></i>
+        </button>
+      </div>
+    </div>
+    
+    <div class="empty-state" *ngIf="filteredConversations.length === 0">
+      <i class="fas fa-inbox"></i>
+      <h3>Aucune conversation</h3>
+      <p *ngIf="searchTerm">Aucune conversation ne correspond à votre recherche.</p>
+      <p *ngIf="!searchTerm">Vous n'avez aucune conversation. Commencez-en une nouvelle !</p>
+      <button class="btn-primary" routerLink="/messaging/new">
+        <i class="fas fa-plus"></i> Nouvelle conversation
+      </button>
+    </div>
+  </div>
+</div>
+

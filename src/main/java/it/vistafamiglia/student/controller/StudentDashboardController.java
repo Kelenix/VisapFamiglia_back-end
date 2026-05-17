@@ -20,7 +20,7 @@ import java.util.Map;
  * en fonction de leur statut d'onboarding et de la validation du diplôme B2.</p>
  */
 @RestController
-@RequestMapping("/api/student/dashboard")
+@RequestMapping("/api/v1/student/dashboard")
 @RequiredArgsConstructor
 @Tag(name = "Student Dashboard", description = "Gestion du dashboard des étudiants")
 public class StudentDashboardController {

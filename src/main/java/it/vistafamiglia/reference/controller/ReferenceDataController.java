@@ -34,7 +34,7 @@ import java.util.List;
  * @since 2025
  */
 @RestController
-@RequestMapping("/api/reference")
+@RequestMapping("/api/v1/reference")
 @RequiredArgsConstructor
 @Tag(name = "Reference Data", description = "Endpoints pour les données de référence (pays, certificats, niveaux, etc.)")
 public class ReferenceDataController {

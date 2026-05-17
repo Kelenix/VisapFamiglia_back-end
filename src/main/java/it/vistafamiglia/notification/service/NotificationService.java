@@ -45,6 +45,7 @@ public class NotificationService {
     private final UserRepository userRepository;
     private final VisaDossierRepository visaDossierRepository;
     private final DocumentAssignmentRepository documentAssignmentRepository;
+    private final SseNotificationService sseNotificationService;
 
     /**
      * Crée et envoie une notification à un utilisateur
@@ -104,9 +105,23 @@ public class NotificationService {
             notification.getUser() != null ? notification.getUser().getId() : "null");
 
         Notification savedNotification = notificationRepository.save(notification);
-        log.info("=== DEBUG: Notification créée avec l'ID {} pour l'utilisateur {} ===", 
+        log.info("=== DEBUG: Notification créée avec l'ID {} pour l'utilisateur {} ===",
             savedNotification.getId(), managedUser.getEmail());
-        
+
+        // Pousser la notification en temps réel via SSE (si l'utilisateur est connecté)
+        try {
+            java.util.Map<String, Object> payload = new java.util.HashMap<>();
+            payload.put("id",        savedNotification.getId());
+            payload.put("title",     savedNotification.getTitle());
+            payload.put("message",   savedNotification.getMessage());
+            payload.put("type",      savedNotification.getType() != null ? savedNotification.getType().name() : "SYSTEM_ANNOUNCEMENT");
+            payload.put("isRead",    false);
+            payload.put("createdAt", savedNotification.getCreatedAt());
+            sseNotificationService.push(managedUser.getId(), payload);
+        } catch (Exception e) {
+            log.debug("SSE push ignoré (utilisateur non connecté ou erreur mineure): {}", e.getMessage());
+        }
+
         return savedNotification;
     }
 

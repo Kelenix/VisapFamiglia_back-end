@@ -10,7 +10,10 @@ import java.util.UUID;
  * Entité représentant un message dans une conversation
  */
 @Entity
-@Table(name = "messages")
+@Table(name = "messages", indexes = {
+    @jakarta.persistence.Index(name = "idx_messages_conversation", columnList = "conversation_id"),
+    @jakarta.persistence.Index(name = "idx_messages_created_at",   columnList = "created_at")
+})
 @Getter
 @Setter
 @Builder

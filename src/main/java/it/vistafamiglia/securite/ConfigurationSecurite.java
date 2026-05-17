@@ -12,6 +12,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -71,16 +72,25 @@ public class ConfigurationSecurite {
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
-        httpSecurity.csrf(AbstractHttpConfigurer::disable)
+        httpSecurity
+                // CSRF désactivé : la protection est assurée par la combinaison
+                // httpOnly cookie (anti-XSS) + SameSite=Lax (anti-CSRF) + JWT validation.
+                // Le double-submit XSRF-TOKEN est incompatible avec le proxy Angular en dev
+                // et redondant avec SameSite=Lax en production.
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth->auth
                     //Endpoints public
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/reference/**").permitAll()
-                        .requestMatchers("/api/student/**").authenticated()
-                        .requestMatchers("/api/students/**").authenticated()
+                        // Endpoint d'initialisation CSRF — public, non ignoré → force le cookie XSRF-TOKEN
+                        .requestMatchers("/api/v1/csrf-init").permitAll()
+                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/agent").permitAll()
+                        .requestMatchers("/api/v1/auth/register", "/api/v1/auth/register/**").permitAll()
+                        .requestMatchers("/api/v1/auth/logout", "/api/v1/auth/info-profile").permitAll()
+                        .requestMatchers("/api/v1/reference/**").permitAll()
+                        .requestMatchers("/api/v1/student/**").authenticated()
+                        .requestMatchers("/api/v1/students/**").authenticated()
                         .requestMatchers(
                             "/swagger-ui.html",
                             "/swagger-ui/**",
@@ -94,26 +104,28 @@ public class ConfigurationSecurite {
                 // Dashboard étudiant (contenant le message de bien venue)
                 
                 // Endpoints protégés par JWT
-                .requestMatchers("/api/users/**").authenticated()
-                .requestMatchers("/api/dossiers/**").authenticated()
-                .requestMatchers("/api/documents/**").authenticated()
-                .requestMatchers("/api/parent-links/**").authenticated()
-                .requestMatchers("/api/parent/**").authenticated()
-                .requestMatchers("/api/parent-profile/**").authenticated()
-                .requestMatchers("/api/guarant-assignments/**").authenticated()
-                .requestMatchers("/api/agent/**").authenticated()
-                .requestMatchers("/api/admin/**").authenticated()
-                .requestMatchers("/api/notifications/**").authenticated()
-                .requestMatchers("/api/messaging/**").authenticated()
+                .requestMatchers("/api/v1/users/**").authenticated()
+                .requestMatchers("/api/v1/dossiers/**").authenticated()
+                .requestMatchers("/api/v1/documents/**").authenticated()
+                .requestMatchers("/api/v1/parent-links/**").authenticated()
+                .requestMatchers("/api/v1/parent/**").authenticated()
+                .requestMatchers("/api/v1/parent-profile/**").authenticated()
+                .requestMatchers("/api/v1/guarant-assignments/**").authenticated()
+                .requestMatchers("/api/v1/agent/**").authenticated()
+                .requestMatchers("/api/v1/admin/**").authenticated()
+                .requestMatchers("/api/v1/notifications/**").authenticated()
+                .requestMatchers("/api/v1/messaging/**").authenticated()
 
 
                 // User management
-                .requestMatchers(HttpMethod.GET, "/api/users/profile-user-connecte").authenticated()
-                .requestMatchers(HttpMethod.PATCH, "/api/users/update-profile-user-connecte").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/profile-user-connecte").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/users/update-profile-user-connecte").authenticated()
                 )
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny))
                 .authenticationProvider(daoAuthenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                // Force l'émission du cookie XSRF-TOKEN sur chaque réponse (Spring Security 6 lazy loading)
+                .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class);
         
         return httpSecurity.build();
     }

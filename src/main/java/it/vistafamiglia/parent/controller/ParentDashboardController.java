@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  * @since 2024
  */
 @RestController
-@RequestMapping("/api/parent")
+@RequestMapping("/api/v1/parent")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Parent Dashboard", description = "Tableau de bord parent")

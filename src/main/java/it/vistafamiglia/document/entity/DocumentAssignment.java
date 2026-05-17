@@ -23,8 +23,10 @@ import java.util.UUID;
  * @see VisaDossier
  */
 @Entity
-@Table(name = "document_assignments")
-
+@Table(name = "document_assignments", indexes = {
+    @jakarta.persistence.Index(name = "idx_docassign_dossier",  columnList = "dossier_id"),
+    @jakarta.persistence.Index(name = "idx_docassign_document", columnList = "document_id")
+})
 @Data
 @Builder
 @NoArgsConstructor

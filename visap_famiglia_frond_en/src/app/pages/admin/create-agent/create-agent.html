@@ -1,0 +1,214 @@
+<div class="create-agent-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-info">
+        <div class="header-title">
+          <div class="title-icon">
+            <i class="fas fa-user-plus"></i>
+          </div>
+          <div class="title-text">
+            <h1>Créer un compte Agent</h1>
+            <p>Créez un nouveau compte agent avec un code secret généré automatiquement</p>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          <span>Retour</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages de feedback -->
+  <div *ngIf="success" class="alert alert-success">
+    <div class="alert-content">
+      <i class="fas fa-check-circle"></i>
+      <span>{{ success }}</span>
+    </div>
+    <button class="btn-close" (click)="success = null">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">
+    <div class="alert-content">
+      <i class="fas fa-exclamation-circle"></i>
+      <span>{{ error }}</span>
+    </div>
+    <button class="btn-close" (click)="error = null">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <!-- Formulaire de création -->
+  <div class="form-container">
+    <form (ngSubmit)="onSubmit()" #agentForm="ngForm">
+      <div class="form-section">
+        <h3><i class="fas fa-user"></i> Informations personnelles</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName" class="form-label">
+              <i class="fas fa-user"></i>
+              Prénom
+              <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="firstName"
+              name="firstName"
+              [(ngModel)]="agentData.firstName"
+              class="form-control"
+              placeholder="Entrez le prénom"
+              required
+              [disabled]="isLoading">
+          </div>
+          <div class="form-group">
+            <label for="lastName" class="form-label">
+              <i class="fas fa-user"></i>
+              Nom
+              <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="lastName"
+              name="lastName"
+              [(ngModel)]="agentData.lastName"
+              class="form-control"
+              placeholder="Entrez le nom"
+              required
+              [disabled]="isLoading">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3><i class="fas fa-envelope"></i> Informations de connexion</h3>
+        <div class="form-group">
+          <label for="email" class="form-label">
+            <i class="fas fa-envelope"></i>
+            Email
+            <span class="required">*</span>
+          </label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            [(ngModel)]="agentData.email"
+            class="form-control"
+            placeholder="agent@example.com"
+            required
+            [disabled]="isLoading">
+        </div>
+        <div class="form-group">
+          <label for="password" class="form-label">
+            <i class="fas fa-lock"></i>
+            Mot de passe
+            <span class="required">*</span>
+          </label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            [(ngModel)]="agentData.password"
+            class="form-control"
+            placeholder="Mot de passe (minimum 6 caractères)"
+            required
+            minlength="6"
+            [disabled]="isLoading">
+        </div>
+        <div class="form-group">
+          <label for="phone" class="form-label">
+            <i class="fas fa-phone"></i>
+            Téléphone
+            <span class="optional">(optionnel)</span>
+          </label>
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            [(ngModel)]="agentData.phone"
+            class="form-control"
+            placeholder="+33 1 23 45 67 89"
+            [disabled]="isLoading">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="goBack()" [disabled]="isLoading">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isLoading || !agentForm.form.valid">
+          <i class="fas fa-user-plus" *ngIf="!isLoading"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+          {{ isLoading ? 'Création en cours...' : 'Créer l\'agent' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Résultat de la création -->
+  <div *ngIf="createdAgent" class="result-container">
+    <div class="result-card">
+      <div class="result-header">
+        <div class="result-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="result-title">
+          <h3>Agent créé avec succès !</h3>
+          <p>Le compte agent a été créé et le code secret a été généré automatiquement.</p>
+        </div>
+      </div>
+      
+      <div class="result-content">
+        <div class="agent-info">
+          <div class="info-item">
+            <span class="label">Nom complet:</span>
+            <span class="value">{{ createdAgent.firstName }} {{ createdAgent.lastName }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Email:</span>
+            <span class="value">{{ createdAgent.email }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">ID Agent:</span>
+            <span class="value">#{{ createdAgent.userId }}</span>
+          </div>
+        </div>
+        
+        <div class="secret-code-section">
+          <div class="secret-code-header">
+            <h4><i class="fas fa-key"></i> Code secret généré</h4>
+            <p class="secret-warning">
+              <i class="fas fa-exclamation-triangle"></i>
+              <strong>Important:</strong> Ce code secret est requis pour la connexion de l'agent. 
+              Transmettez-le de manière sécurisée à l'agent.
+            </p>
+          </div>
+          <div class="secret-code-display">
+            <div class="code-container">
+              <span class="secret-code">{{ createdAgent.secretCode }}</span>
+              <button class="btn btn-copy" (click)="copySecretCode()" title="Copier le code secret">
+                <i class="fas fa-copy"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="result-actions">
+        <button class="btn btn-primary" (click)="resetForm(); createdAgent = null">
+          <i class="fas fa-plus"></i>
+          Créer un autre agent
+        </button>
+        <button class="btn btn-secondary" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          Retour au dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

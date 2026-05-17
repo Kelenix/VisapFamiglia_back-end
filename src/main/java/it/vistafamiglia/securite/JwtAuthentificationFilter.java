@@ -2,6 +2,7 @@ package it.vistafamiglia.securite;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -63,29 +64,19 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         final String requestURI = request.getRequestURI();
-        final String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
 
-        log.debug("Processing request: {} with auth header: {}", requestURI, authHeader != null ? "present" : "absent");
+        // 1. Lire le JWT depuis le cookie httpOnly (priorité)
+        String jwt = extractFromCookie(request, "authToken");
 
-        //Ignore le traitement JWT s’il n’y a pas d’en-tête Authorization ou s’il ne commence pas par « Bearer »
-        if(authHeader == null || !authHeader.startsWith("Bearer ")) {
-            log.debug("No valid Authorization header found, skipping JWT processing for: {}", requestURI);
-            filterChain.doFilter(request, response);
-            return;
+        // 2. Fallback : header Authorization: Bearer (compatibilité)
+        if (jwt == null) {
+            final String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                jwt = authHeader.substring(7);
+            }
         }
 
-        final String jwt = authHeader.substring(7);
-
-        // Ignore le traitement JWT si le jeton est vide, nul ou uniquement des espaces
-        if(jwt == null || jwt.trim().isEmpty()){
-            log.debug("Saut du traitement JWT - jeton vide ou nul pour la demande : {}", requestURI);
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        // Validation supplémentaire : assurez-vous que le jeton a la structure JWT de base (3 parties séparées par des points)
-        if (!jwt.contains(".") || jwt.split("\\.").length != 3) {
-            log.debug("Ignorance du traitement JWT - format de jeton non valide pour la demande : {}", requestURI);
+        if (jwt == null || jwt.isBlank() || jwt.split("\\.").length != 3) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -108,5 +99,14 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
             log.warn("Échec du traitement du jeton JWT pour la demande {}: {}", requestURI, e.getMessage());
         }
         filterChain.doFilter(request, response);
+    }
+
+    private String extractFromCookie(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) return null;
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) return cookie.getValue();
+        }
+        return null;
     }
 }

@@ -35,7 +35,7 @@ import java.util.UUID;
  * en particulier la soumission et la validation du diplôme de langue B2.</p>
  */
 @RestController
-@RequestMapping("/api/student/onboarding")
+@RequestMapping("/api/v1/student/onboarding")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Student Onboarding", description = "Gestion du processus d'onboarding des étudiants")
@@ -105,39 +105,19 @@ public class StudentOnboardingController {
     @GetMapping("/status")
     @Operation(summary = "Statut d'onboarding", description = "Récupère le statut d'onboarding de l'étudiant connecté")
     public ResponseEntity<Map<String, Object>> getOnboardingStatus(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        
-        // Vérification manuelle du token JWT
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return ResponseEntity.status(401).body(Map.of("error", "Token d'authentification manquant"));
+            @AuthenticationPrincipal User user) {
+
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Non authentifié"));
         }
-        
-        String token = authHeader.substring(7);
-        String email;
-        try {
-            email = jwtService.extraitUsername(token);
-        } catch (Exception e) {
-            return ResponseEntity.status(401).body(Map.of("error", "Token invalide"));
-        }
-        
-        // Charge l'utilisateur depuis la base de données
-        UserDetails userDetails = userService.loadUserByUsername(email);
-        if (userDetails == null) {
-            return ResponseEntity.status(401).body(Map.of("error", "Utilisateur non trouvé"));
-        }
-        
-        // Converti UserDetails en User
-        User user = (User) userDetails;
-        
-        // Vérifier que l'utilisateur est un étudiant
-        boolean isStudent = user.getRoles() != null && 
+
+        boolean isStudent = user.getRoles() != null &&
             user.getRoles().stream().anyMatch(role -> role.name().equals("ROLE_ETUDIANT"));
-        
+
         if (!isStudent) {
             return ResponseEntity.status(403).body(Map.of("error", "Accès refusé. Rôle étudiant requis."));
         }
-        
-        // Logs de débogage
+
         log.debug("Onboarding status - User ID: {}, Email: {}, Roles: {}", user.getId(), user.getEmail(), user.getRoles());
         
         // Crée l'onboarding s'il n'existe pas

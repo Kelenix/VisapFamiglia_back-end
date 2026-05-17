@@ -57,7 +57,7 @@ import java.util.UUID;
  * @see DocumentMapper
  */
 @RestController
-@RequestMapping("/api/documents")
+@RequestMapping("/api/v1/documents")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Document Management", description = "Endpoints pour la gestion des documents de visa")

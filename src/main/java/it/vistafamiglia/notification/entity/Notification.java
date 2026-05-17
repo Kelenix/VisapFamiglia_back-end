@@ -25,7 +25,10 @@ import java.util.UUID;
  * @since 2025
  */
 @Entity
-@Table(name = "notifications")
+@Table(name = "notifications", indexes = {
+    @jakarta.persistence.Index(name = "idx_notifications_user",    columnList = "recipient_id"),
+    @jakarta.persistence.Index(name = "idx_notifications_is_read", columnList = "is_read")
+})
 @Data
 @Builder
 @NoArgsConstructor

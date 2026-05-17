@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/agent")
+@RequestMapping("/api/v1/agent")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Agent Dashboard", description = "API pour la gestion du tableau de bord agent")

@@ -24,6 +24,8 @@ import it.vistafamiglia.messaging.repository.ConversationRepository;
 import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
 import it.vistafamiglia.messaging.repository.MessagingActivationCodeRepository;
+import it.vistafamiglia.configuration.EmailService;
+import it.vistafamiglia.securite.PasswordValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -86,6 +88,7 @@ public class UserService implements UserDetailsService {
     private final NotificationRepository notificationRepository;
     private final GuarantAssignmentRepository guarantAssignmentRepository;
     private final MessagingActivationCodeRepository messagingActivationCodeRepository;
+    private final EmailService emailService;
 
     /**
      * Charge un utilisateur par son nom d'utilisateur pour Spring Security
@@ -245,6 +248,7 @@ public class UserService implements UserDetailsService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("E-mail déjà enregistré");
         }
+        PasswordValidator.validate(rawPassword);
 
         // Créer l'utilisateur
         User user = User.builder()
@@ -275,7 +279,6 @@ public class UserService implements UserDetailsService {
         StudentProfile profile = profileBuilder.build();
         studentProfileRepository.save(profile);
 
-        // TODO: création du dossier de visa et gestion du certificat de langue ultérieurement
         return user;
     }
 
@@ -312,6 +315,7 @@ public class UserService implements UserDetailsService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("E-mail déjà enregistré");
         }
+        PasswordValidator.validate(rawPassword);
 
         // Crée l'utilisateur parent
         User user = User.builder()
@@ -382,6 +386,7 @@ public class UserService implements UserDetailsService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already registered");
         }
+        PasswordValidator.validate(request.getPassword());
         // Crée l'utilisateur garant avec le compte inactif (doit être activé par l'admin)
         User user = User.builder()
                 .email(request.getEmail())
@@ -392,14 +397,6 @@ public class UserService implements UserDetailsService {
                 .accountActivated(Boolean.FALSE) // Compte inactif par défaut, doit être activé par l'admin
                 .build();
         user = userRepository.save(user);
-
-        // TODO: Créer le profil garant avec les informations spécifiques
-        // - Profession
-        // - Pays de résidence
-        // - Revenus annuels
-        // - Justificatif de revenus
-        // Cette logique sera implémentée plus tard
-
         return user;
     }
 

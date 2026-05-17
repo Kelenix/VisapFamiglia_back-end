@@ -32,16 +32,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({AuthenticationException.class, BadCredentialsException.class})
     public ResponseEntity<Map<String, Object>> handleAuthenticationException(
             Exception ex, WebRequest request) {
-        
-        log.warn("Erreur d'authentification: {}", ex.getMessage());
-        
+
+        String original = ex.getMessage();
+        log.warn("Erreur d'authentification: {}", original);
+
+        // Passer les messages métier spécifiques (garant en attente, agent, etc.)
+        // Les autres messages sont remplacés par un message générique
+        String clientMessage;
+        if ("ACCOUNT_PENDING_VALIDATION".equals(original)) {
+            clientMessage = "ACCOUNT_PENDING_VALIDATION";
+        } else if (original != null && original.toLowerCase().contains("agent")) {
+            // Permet au frontend de détecter qu'un agent essaie le mauvais endpoint
+            clientMessage = original;
+        } else {
+            clientMessage = "Informations d'identification incorrectes";
+        }
+
         Map<String, Object> errorResponse = new HashMap<>();
         errorResponse.put("timestamp", LocalDateTime.now());
         errorResponse.put("status", HttpStatus.UNAUTHORIZED.value());
         errorResponse.put("error", "Non authentifié");
-        errorResponse.put("message", "Token d'authentification manquant ou invalide");
+        errorResponse.put("message", clientMessage);
         errorResponse.put("path", request.getDescription(false).replace("uri=", ""));
-        
+
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
     }
 

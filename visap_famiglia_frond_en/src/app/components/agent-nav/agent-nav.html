@@ -1,0 +1,60 @@
+<nav class="agent-nav">
+  <div class="nav-container">
+    <!-- Logo et titre -->
+    <div class="nav-brand">
+      <a routerLink="/agent" class="brand-link">
+        <i class="fas fa-user-tie"></i>
+        <span>Espace Agent</span>
+      </a>
+    </div>
+
+    <!-- Navigation principale -->
+    <div class="nav-menu">
+      <a routerLink="/agent" routerLinkActive="active" [routerLinkActiveOptions]="{exact: false}" class="nav-link">
+        <i class="fas fa-tachometer-alt"></i>
+        <span>Tableau de bord</span>
+      </a>
+      
+      <a routerLink="/messaging" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-envelope"></i>
+        <span>Messagerie</span>
+      </a>
+      
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+        <i class="fas fa-home"></i>
+        <span>Page d'accueil</span>
+      </a>
+    </div>
+
+    <!-- Actions de navigation -->
+    <div class="nav-actions">
+      <div class="nav-user">
+        <div class="user-info">
+          <div class="user-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="user-details">
+            <span class="user-name">{{ currentUser?.firstName }} {{ currentUser?.lastName }}</span>
+            <span class="user-role">Agent</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bouton desktop -->
+      <button class="btn btn-outline-secondary desktop-logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i>
+        Déconnexion
+      </button>
+      
+      <!-- Select mobile -->
+      <select class="mobile-action-select" (change)="onMobileActionSelect($event)">
+        <option value="">Actions...</option>
+        <option value="/agent">Tableau de bord</option>
+        <option value="/messaging">Messagerie</option>
+        <option value="/">Page d'accueil</option>
+        <option value="logout">Déconnexion</option>
+      </select>
+    </div>
+  </div>
+</nav>
+

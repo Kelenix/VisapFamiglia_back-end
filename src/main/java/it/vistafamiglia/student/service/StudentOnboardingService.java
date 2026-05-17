@@ -1,6 +1,6 @@
 package it.vistafamiglia.student.service;
 
-// import it.vistafamiglia.notification.service.EmailService; // Désactivé temporairement
+import it.vistafamiglia.configuration.EmailService;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.notification.service.NotificationService;
@@ -36,7 +36,7 @@ public class StudentOnboardingService {
     private final StudentProfileRepository studentProfileRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationService notificationService;
-    // private final EmailService emailService; // Désactivé temporairement
+    private final EmailService emailService;
 
     /**
      * Initialise le processus d'onboarding pour un nouvel étudiant
@@ -137,20 +137,13 @@ public class StudentOnboardingService {
         }
 
         // Envoyer l'e-mail de confirmation (désactivé temporairement)
-        log.info("E-mail de confirmation B2 désactivé pour l'utilisateur: {}", userId);
-        /*
         try {
             String studentName = profile.getFirstName() + " " + profile.getLastName();
             String studentEmail = profile.getUser().getEmail();
-            
-            log.info("Envoi de l'e-mail de confirmation B2 à: {}", studentEmail);
             emailService.sendB2ValidationConfirmation(studentEmail, studentName);
-            
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'e-mail de confirmation B2 pour l'utilisateur: {}", userId, e);
-            // On ne fait pas échouer la validation si l'e-mail ne peut pas être envoyé
         }
-        */
 
         log.info("Diplôme B2 validé avec succès pour l'utilisateur: {}", userId);
         return onboarding;

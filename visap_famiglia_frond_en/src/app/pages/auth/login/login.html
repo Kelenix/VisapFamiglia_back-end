@@ -1,0 +1,126 @@
+<div class="login-page">
+  <!-- Header -->
+  <app-header></app-header>
+  
+  <div class="login-container">
+    <div class="login-content">
+      <div class="login-header">
+        <h1 class="welcome-title">Bienvenue</h1>
+        <p class="welcome-subtitle">Connectez-vous pour accéder à votre espace</p>
+        
+      </div>
+      
+      <div class="login-form-container">
+        <h2 class="form-title">Connexion</h2>
+        
+        <form class="login-form" (ngSubmit)="onSubmit()">
+          <!-- Success Message -->
+          <div *ngIf="successMessage" class="success-message">
+            <i class="fas fa-check-circle"></i>
+            <span>{{ successMessage }}</span>
+          </div>
+          
+          <!-- Error Message -->
+          <div *ngIf="error" class="error-message">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>{{ error }}</span>
+          </div>
+
+          <div class="form-group">
+            <label for="email" class="form-label">Email</label>
+            <input 
+              type="email" 
+              id="email" 
+              class="form-input" 
+              [(ngModel)]="loginData.email"
+              (ngModelChange)="onEmailChange()"
+              name="email"
+              required
+              placeholder="Entrez votre adresse email"
+              [disabled]="isLoading"
+            >
+          </div>
+          
+          <div class="form-group">
+            <div class="password-header">
+              <label for="password" class="form-label">Mot de passe</label>
+              <a routerLink="/forgot-password" class="forgot-password">Mot de passe oublié?</a>
+            </div>
+            <div class="password-input-container">
+              <input 
+                [type]="showPassword ? 'text' : 'password'" 
+                id="password" 
+                class="form-input" 
+                [(ngModel)]="loginData.password"
+                name="password"
+                required
+                placeholder="Entrez votre mot de passe"
+                [disabled]="isLoading"
+              >
+              <button 
+                type="button" 
+                class="password-toggle" 
+                (click)="togglePassword()"
+                [disabled]="isLoading"
+              >
+                <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Code d'accès Agent VISA - affiché dynamiquement -->
+          <div class="form-group" *ngIf="isAgentDetected">
+            <label for="secretCode" class="form-label">
+              <i class="fas fa-key"></i>
+              Code d'accès Agent VISA
+            </label>
+            <input 
+              type="text" 
+              id="secretCode" 
+              class="form-input" 
+              [(ngModel)]="loginData.secretCode"
+              name="secretCode"
+              required
+              placeholder="Entrez votre code d'accès Agent VISA"
+              [disabled]="isLoading"
+            >
+            <small class="form-help">
+              <i class="fas fa-info-circle"></i>
+              Ce code vous a été fourni lors de la création de votre compte agent
+            </small>
+          </div>
+          
+          <div class="form-group checkbox-group">
+            <input 
+              type="checkbox" 
+              id="remember" 
+              class="form-checkbox"
+              [(ngModel)]="loginData.remember"
+              name="remember"
+              [disabled]="isLoading"
+            >
+            <label for="remember" class="checkbox-label">Se souvenir de moi</label>
+          </div>
+          
+          <button type="submit" class="login-button" [disabled]="isLoading">
+            <i *ngIf="isLoading" class="fas fa-spinner fa-spin"></i>
+            {{ isLoading ? 'Connexion...' : 'Se connecter' }}
+          </button>
+        </form>
+        
+        <div class="signup-link">
+          <span>Vous n'avez pas de compte? </span>
+          <a routerLink="/register" class="link">S'inscrire</a>
+        </div>
+      </div>
+      
+      <div class="footer-link">
+        <span>Nouveau sur VisApp Famiglia? </span>
+        <a routerLink="/register" class="link">Créez un compte</a>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Footer -->
+  <app-footer></app-footer>
+</div>

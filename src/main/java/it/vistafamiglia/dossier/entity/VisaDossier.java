@@ -36,7 +36,10 @@ import java.util.UUID;
  * @see DossierStatus
  */
 @Entity
-@Table(name = "visa_dossiers")
+@Table(name = "visa_dossiers", indexes = {
+    @jakarta.persistence.Index(name = "idx_dossiers_owner",  columnList = "user_id"),
+    @jakarta.persistence.Index(name = "idx_dossiers_status", columnList = "status")
+})
 @Data
 @Builder
 @NoArgsConstructor
@@ -220,7 +223,7 @@ public class VisaDossier {
     private User assignedAgent;
 
     @Builder.Default
-    @Column(name = "archived", nullable = false)
+    @Column(name = "archived", nullable = false, columnDefinition = "boolean not null default false")
     private Boolean archived = false;
 
     @Column(name = "archived_at")

@@ -1,0 +1,72 @@
+<div class="timeline-container">
+  <h3 class="timeline-title">
+    <i class="fas fa-history"></i>
+    Historique du dossier
+  </h3>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="timeline-loading">
+    <i class="fas fa-spinner fa-spin"></i> Chargement...
+  </div>
+
+  <!-- Erreur -->
+  <div *ngIf="error" class="timeline-error">
+    <i class="fas fa-exclamation-circle"></i> {{ error }}
+  </div>
+
+  <!-- Aucun historique -->
+  <div *ngIf="!isLoading && !error && history.length === 0" class="timeline-empty">
+    Aucun historique disponible.
+  </div>
+
+  <!-- Timeline -->
+  <div *ngIf="!isLoading && history.length > 0" class="timeline">
+    <div *ngFor="let entry of history; let i = index; let last = last"
+         class="timeline-item">
+
+      <!-- Ligne verticale -->
+      <div class="timeline-line" [class.last]="last"></div>
+
+      <!-- Icône du statut -->
+      <div class="timeline-icon" [ngClass]="statusClass(entry.newStatus)">
+        <i [class]="statusIcon(entry.newStatus)"></i>
+      </div>
+
+      <!-- Contenu -->
+      <div class="timeline-content">
+        <div class="timeline-header">
+          <!-- Transition : ancien → nouveau statut -->
+          <div class="timeline-transition">
+            <span *ngIf="entry.oldStatus" class="badge-old">
+              {{ statusLabel(entry.oldStatus) }}
+            </span>
+            <span *ngIf="entry.oldStatus" class="arrow">
+              <i class="fas fa-arrow-right"></i>
+            </span>
+            <span class="badge-new" [ngClass]="statusClass(entry.newStatus)">
+              {{ statusLabel(entry.newStatus) }}
+            </span>
+          </div>
+
+          <!-- Date -->
+          <span class="timeline-date">
+            <i class="fas fa-calendar-alt"></i>
+            {{ entry.changedAt | date:'dd/MM/yyyy à HH:mm' }}
+          </span>
+        </div>
+
+        <!-- Commentaire -->
+        <p *ngIf="entry.comment" class="timeline-comment">
+          <i class="fas fa-comment-alt"></i>
+          {{ entry.comment }}
+        </p>
+
+        <!-- Auteur -->
+        <p *ngIf="entry.changedByName" class="timeline-author">
+          <i class="fas fa-user"></i>
+          {{ entry.changedByName }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

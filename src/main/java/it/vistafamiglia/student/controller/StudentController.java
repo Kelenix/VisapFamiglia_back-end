@@ -42,7 +42,7 @@ import java.util.Map;
  */
 
 @RestController
-@RequestMapping("/api/students/")
+@RequestMapping("/api/v1/students/")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Student Profile", description = "Endpoints pour la gestion des profils étudiants")

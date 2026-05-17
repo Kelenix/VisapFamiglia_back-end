@@ -29,7 +29,7 @@ import java.util.Optional;
  * @since 2024
  */
 @RestController
-@RequestMapping("/api/parent-profile")
+@RequestMapping("/api/v1/parent-profile")
 @RequiredArgsConstructor
 @Tag(name = "Parent Profile", description = "Gestion des profils parent")
 public class ParentProfileController {

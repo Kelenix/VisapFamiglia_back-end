@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.*;
  * Utilise Swagger/OpenAPI pour la documentation automatique des endpoints.
  */
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 @Tag(name = "User Management", description = "Endpoints pour la gestion des profils utilisateurs")
 public class UserController {

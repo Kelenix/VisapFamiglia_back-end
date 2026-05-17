@@ -1,0 +1,233 @@
+/* ══════════════════════════════════════════════
+   HERO — Section principale de la page d'accueil
+   Fond conservé exactement (ne pas modifier)
+   ══════════════════════════════════════════════ */
+
+.hero {
+  background: linear-gradient(135deg, #0d2b14 0%, #1A472A 40%, #0f3d20 70%, #082010 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  margin-top: 116px; /* navbar (~80px) + ticker (~36px) */
+  position: relative;
+  overflow: hidden;
+}
+
+/* Particules de fond subtiles */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0, 255, 136, 0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 50%, rgba(0, 200, 83, 0.03) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-container {
+  max-width: 900px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-content {
+  color: white;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+
+/* ── Logo ── */
+.hero-logo-wrap {
+  margin-bottom: 20px;
+}
+
+.hero-logo {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+  filter: drop-shadow(0 0 12px rgba(0, 255, 136, 0.4));
+  animation: logo-float 3s ease-in-out infinite;
+}
+
+@keyframes logo-float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+
+/* ── Badge "VISAPP FAMIGLIA" — néon vert exact ── */
+.hero-badge {
+  display: inline-block;
+  padding: 12px 48px;
+  border: 2px solid #00ff88;
+  border-radius: 14px;
+  background: rgba(0, 255, 136, 0.03);
+  margin-bottom: 12px;
+
+  /* Glow de la bordure — identique à l'image */
+  box-shadow:
+    0 0  8px #00ff88,
+    0 0 18px #00ff88,
+    0 0 35px rgba(0, 255, 136, 0.5),
+    inset 0 0 12px rgba(0, 255, 136, 0.04);
+
+  animation: badge-neon 2.2s ease-in-out infinite alternate;
+}
+
+.hero-badge-text {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #00ff88;
+  font-family: 'Courier New', 'Orbitron', monospace;
+  text-transform: uppercase;
+
+  /* Glow du texte */
+  text-shadow:
+    0 0  4px #00ff88,
+    0 0 10px #00ff88,
+    0 0 20px #00ff88,
+    0 0 40px rgba(0, 255, 136, 0.6);
+}
+
+@keyframes badge-neon {
+  from {
+    box-shadow:
+      0 0  6px #00ff88,
+      0 0 14px #00ff88,
+      0 0 28px rgba(0, 255, 136, 0.45),
+      inset 0 0 8px rgba(0, 255, 136, 0.03);
+  }
+  to {
+    box-shadow:
+      0 0 10px #00ff88,
+      0 0 24px #00ff88,
+      0 0 50px rgba(0, 255, 136, 0.65),
+      0 0 80px rgba(0, 230, 118, 0.3),
+      inset 0 0 16px rgba(0, 255, 136, 0.07);
+  }
+}
+
+/* ── Tagline "POWERED BY YONK'S LABS™" ── */
+.hero-tagline {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: rgba(0, 255, 136, 0.65);
+  text-transform: uppercase;
+  margin: 0 0 28px;
+  font-family: monospace;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tagline-icon {
+  font-size: 0.85rem;
+  animation: spin 8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Titre principal — BLANC, pas de néon vert ── */
+.hero-title {
+  font-size: 3.4rem;
+  font-weight: 900;
+  line-height: 1.08;
+  margin-bottom: 20px;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 2px 4px rgba(0,0,0,0.6),
+    0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* ── Description ── */
+.hero-description {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  margin-bottom: 36px;
+  color: rgba(255,255,255,0.88);
+  max-width: 600px;
+}
+
+/* ── Boutons ── */
+.hero-buttons {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 13px 36px;
+  border: none;
+  border-radius: 50px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  min-width: 160px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(245,158,11,0.35);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(245,158,11,0.5);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255,255,255,0.6);
+}
+.btn-secondary:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: #fff;
+  transform: translateY(-2px);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .hero { padding: 1rem; }
+
+  .hero-logo { width: 72px; height: 72px; }
+
+  .hero-badge { padding: 10px 28px; }
+  .hero-badge-text { font-size: 1.4rem; letter-spacing: 0.12em; }
+
+  .hero-title { font-size: 2.2rem; }
+
+  .hero-description { font-size: 0.95rem; }
+
+  .hero-buttons { flex-direction: column; align-items: center; gap: 12px; }
+  .btn { width: 100%; max-width: 280px; }
+}
+
+@media (max-width: 480px) {
+  .hero-badge-text { font-size: 1.1rem; letter-spacing: 0.08em; }
+  .hero-title { font-size: 1.8rem; }
+}

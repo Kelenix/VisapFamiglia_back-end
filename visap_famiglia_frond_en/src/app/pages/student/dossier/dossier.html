@@ -1,0 +1,321 @@
+<div class="student-dossier">
+  <app-student-nav></app-student-nav>
+  
+  <div class="dossier-content">
+    <div class="dossier-header">
+      <div class="header-text">
+        <h1>Mes Dossiers de Visa</h1>
+        <p>Gérez vos dossiers de demande de visa</p>
+      </div>
+      
+      <div class="header-actions">
+        <button 
+          class="btn btn-primary" 
+          (click)="showCreateDossierForm()"
+          [disabled]="isLoading">
+          <i class="fas fa-plus"></i>
+          Nouveau Dossier
+        </button>
+        <button 
+          class="btn btn-secondary" 
+          (click)="forceReloadAllProgress()">
+          <i class="fas fa-sync"></i>
+          Actualiser Progression
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages d'erreur et de succès -->
+    <div *ngIf="error" class="alert alert-danger">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{ error }}
+    </div>
+
+    <div *ngIf="success" class="alert alert-success">
+      <i class="fas fa-check-circle"></i>
+      {{ success }}
+    </div>
+
+    <!-- Formulaire de création de dossier -->
+    <div *ngIf="showCreateForm" class="create-dossier-form">
+      <div class="form-card">
+        <h2>Créer un Nouveau Dossier</h2>
+        
+        <form (ngSubmit)="createDossier()">
+          <div class="form-group">
+            <label for="visaCountry">Pays de destination</label>
+            <select 
+              id="visaCountry" 
+              [(ngModel)]="newDossier.visaCountry" 
+              name="visaCountry"
+              class="form-control"
+              [disabled]="!referenceDataLoaded"
+              required>
+              <option value="">Sélectionnez le pays de destination</option>
+              <option *ngFor="let country of countries" [value]="country.name">
+                {{ country.name }} ({{ country.code }}) - {{ country.region }}
+              </option>
+            </select>
+            <small class="form-text" *ngIf="!referenceDataLoaded">Chargement des pays...</small>
+          </div>
+
+          <div class="form-actions">
+            <button 
+              type="submit" 
+              class="btn btn-primary"
+              [disabled]="isLoading || !newDossier.visaCountry">
+              <i class="fas fa-save"></i>
+              Créer le Dossier
+            </button>
+            <button 
+              type="button" 
+              class="btn btn-secondary"
+              (click)="cancelCreate()"
+              [disabled]="isLoading">
+              <i class="fas fa-times"></i>
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Liste des dossiers -->
+    <div class="dossiers-list">
+      <div *ngIf="isLoading" class="loading-message">
+        <i class="fas fa-spinner fa-spin"></i>
+        Chargement des dossiers...
+      </div>
+
+      <div *ngIf="!isLoading && dossiers.length === 0 && !showCreateForm" class="empty-state">
+        <i class="fas fa-folder-open"></i>
+        <h3>Aucun dossier trouvé</h3>
+        <p>Vous n'avez pas encore créé de dossier de visa.</p>
+        <button 
+          class="btn btn-primary" 
+          (click)="showCreateDossierForm()">
+          <i class="fas fa-plus"></i>
+          Créer mon premier dossier
+        </button>
+      </div>
+
+      <div *ngIf="!isLoading && dossiers.length > 0" class="dossiers-grid">
+        <div *ngFor="let dossier of dossiers" class="dossier-card">
+          <div class="dossier-header">
+            <div class="dossier-info">
+              <h3>{{ dossier.dossierNumber }}</h3>
+              <p class="dossier-country">{{ dossier.visaCountry }}</p>
+            </div>
+            <div class="dossier-status">
+              <span class="status-badge" [class]="getStatusClass(dossier.status)">
+                {{ getStatusLabel(dossier.status) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="dossier-details">
+            <div class="detail-row">
+              <label>Créé le :</label>
+              <span>{{ dossier.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="dossier.submittedAt">
+              <label>Soumis le :</label>
+              <span>{{ dossier.submittedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+          </div>
+
+          <!-- Barre de progression des documents (masquée pour les dossiers approuvés) -->
+          <div class="documents-progress" *ngIf="shouldShowProgress(dossier)">
+            <div class="progress-header">
+              <span class="progress-label">Documents requis</span>
+              <span class="progress-percentage">{{ getDocumentProgress(dossier) }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="getDocumentProgress(dossier)"></div>
+            </div>
+            <div class="progress-text">
+              {{ getUploadedDocumentsCount(dossier) }} / {{ getRequiredDocumentsCount() }} documents téléchargés
+            </div>
+            <!-- Message de débogage -->
+            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">
+              Debug: Dossier {{ dossier.id }} - Progression: {{ getDocumentProgress(dossier) }}%
+            </div>
+
+            <!-- Système de progression pas-à-pas pour documents manquants -->
+            <div class="missing-documents-warning" *ngIf="hasMissingDocuments(dossier)">
+              <div class="warning-badge">
+                <i class="fas fa-exclamation-triangle"></i>
+                Documents manquants
+              </div>
+              
+              <!-- Bouton pour ajouter un document -->
+              <div class="add-document-section">
+                <button 
+                  class="btn btn-primary add-document-btn"
+                  (click)="goToDocuments(dossier)">
+                  <i class="fas fa-upload"></i>
+                  Ajouter un document
+                </button>
+              </div>
+              
+              <!-- Lien pour voir la liste complète (si plus d'un document manquant) -->
+              <div class="show-all-link" *ngIf="hasMultipleMissingDocuments(dossier)">
+                <button 
+                  class="btn btn-link btn-sm"
+                  (click)="toggleShowAllMissingDocuments(dossier)">
+                  <i class="fas" [class.fa-chevron-down]="!isShowingAllMissingDocuments(dossier)" 
+                     [class.fa-chevron-up]="isShowingAllMissingDocuments(dossier)"></i>
+                  {{ isShowingAllMissingDocuments(dossier) ? 'Masquer la liste complète' : 'Voir la liste complète' }}
+                  ({{ getMissingDocuments(dossier).length }} documents)
+                </button>
+              </div>
+              
+              <!-- Liste complète des documents manquants (en accordéon) -->
+              <div class="all-missing-documents" *ngIf="isShowingAllMissingDocuments(dossier)">
+                <div class="missing-documents-list">
+                  <p><strong>Tous les documents manquants :</strong></p>
+                  <ul>
+                    <li *ngFor="let missingDoc of getMissingDocumentsLocalized(dossier); let i = index">
+                      {{ missingDoc }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message pour les dossiers approuvés -->
+          <div class="approved-message" *ngIf="dossier.status === 'APPROVED'">
+            <div class="approved-content">
+              <i class="fas fa-check-circle"></i>
+              <div class="approved-text">
+                <h4>Dossier approuvé !</h4>
+                <p>Votre dossier a été approuvé par l'administration. Aucune action supplémentaire n'est requise de votre part.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message pour les dossiers pris en charge par un agent -->
+          <div class="taken-in-charge-message" *ngIf="dossier.status === 'IN_REVIEW'">
+            <div class="taken-in-charge-content">
+              <i class="fas fa-user-check"></i>
+              <div class="taken-in-charge-text">
+                <h4>Dossier pris en charge</h4>
+                <p>Votre dossier a été pris en charge par un agent VisApp. Il est actuellement en cours d'examen approfondi.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message pour les dossiers soumis (en attente d'assignation) -->
+          <div class="submitted-message" *ngIf="dossier.status === 'SUBMITTED'">
+            <div class="submitted-content">
+              <i class="fas fa-clock"></i>
+              <div class="submitted-text">
+                <h4>Dossier soumis</h4>
+                <p>Votre dossier a été soumis avec succès. Il sera pris en charge par un agent VisApp dans les plus brefs délais.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message pour les dossiers rejetés -->
+          <div class="rejected-message" *ngIf="dossier.status === 'REJECTED'">
+            <div class="rejected-content">
+              <i class="fas fa-exclamation-triangle"></i>
+              <div class="rejected-text">
+                <h4>Dossier rejeté</h4>
+                <p>Votre dossier a été rejeté . Vous pouvez ajouter les documents manquants et le renvoyer ou contacter un Agent VisApp pour plus d'informations.</p>
+                <p *ngIf="dossier.rejectionReason" class="rejection-detail">
+                  <strong>Motif du rejet :</strong> {{ dossier.rejectionReason }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bouton pour voir la liste complète des documents manquants (AU-DESSUS des boutons d'action) -->
+          <div *ngIf="dossier.status === 'REJECTED'" class="mb-4 text-center">
+            <button 
+              class="btn btn-outline-primary"
+              (click)="toggleShowAllMissingDocuments(dossier)"
+              [disabled]="isLoading">
+              <i class="fas" [class.fa-chevron-down]="!isShowingAllMissingDocuments(dossier)" 
+                 [class.fa-chevron-up]="isShowingAllMissingDocuments(dossier)"></i>
+              {{ isShowingAllMissingDocuments(dossier) ? 'Masquer la liste' : 'Voir la liste complète' }}
+              ({{ getMissingDocuments(dossier).length }} documents)
+            </button>
+          </div>
+
+          <div class="dossier-actions">
+            <!-- Bouton pour soumettre un nouveau dossier (dossiers rejetés) -->
+            <button 
+              *ngIf="dossier.status === 'REJECTED'"
+              class="btn btn-success"
+              (click)="renewDossier(dossier)"
+              [disabled]="isLoading">
+              <i class="fas fa-paper-plane"></i>
+              Renouveler
+            </button>
+
+            <!-- Bouton pour soumettre un dossier normal -->
+            <button 
+              *ngIf="canSubmit(dossier) && dossier.status !== 'REJECTED'"
+              class="btn btn-success"
+              (click)="submitDossier(dossier)"
+              [disabled]="isLoading || !isDossierComplete(dossier)"
+              [title]="getSubmitButtonTitle(dossier)">
+              <i class="fas fa-paper-plane"></i>
+              {{ getSubmitButtonText(dossier) }}
+            </button>
+
+            <!-- Bouton pour ajouter des documents (uniquement pour les dossiers rejetés) -->
+            <button 
+              *ngIf="dossier.status === 'REJECTED'"
+              class="btn btn-primary"
+              (click)="goToDocuments(dossier)"
+              [disabled]="isLoading">
+              <i class="fas fa-plus"></i>
+              Ajouter des documents
+            </button>
+
+            <!-- Bouton pour contacter un agent (pour tous les dossiers) -->
+            <button 
+              class="btn btn-warning"
+              (click)="contactAgent(dossier)"
+              [disabled]="isLoading">
+              <i class="fas fa-headset"></i>
+              Contacter un agent VisApp
+            </button>
+
+            <!-- Bouton pour supprimer -->
+            <button 
+              *ngIf="canDelete(dossier)"
+              class="btn btn-danger"
+              (click)="deleteDossier(dossier)"
+              [disabled]="isLoading">
+              <i class="fas fa-trash"></i>
+              Supprimer
+            </button>
+          </div>
+
+          <!-- Liste complète des documents manquants (en accordéon) - EN DESSOUS des boutons -->
+          <div class="all-missing-documents" *ngIf="dossier.status === 'REJECTED' && isShowingAllMissingDocuments(dossier)">
+            <div class="missing-documents-list">
+              <p><strong>Tous les documents manquants :</strong></p>
+              <ul>
+                <li *ngFor="let docType of getMissingDocumentsLocalized(dossier)" class="missing-document-item">
+                  <i class="fas fa-file-alt"></i>
+                  {{ docType }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Timeline historique des statuts -->
+          <app-dossier-timeline [dossierId]="dossier.id"></app-dossier-timeline>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

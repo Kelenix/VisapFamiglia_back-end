@@ -1,0 +1,89 @@
+.child-card {
+  background-color: #4A5568;
+  border-radius: 8px;
+  padding: 1.5rem;
+  border: 1px solid #718096;
+}
+
+.child-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.child-title {
+  color: white;
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin: 0;
+}
+
+.remove-child-button {
+  background-color: #E53E3E;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.remove-child-button:hover {
+  background-color: #C53030;
+}
+
+.child-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-label {
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.75rem;
+  background-color: #2D3748;
+  border: 1px solid #718096;
+  border-radius: 6px;
+  color: white;
+  font-size: 0.9rem;
+  transition: border-color 0.3s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #48BB78;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .child-card {
+    padding: 1rem;
+  }
+}

@@ -27,7 +27,9 @@ import java.util.UUID;
  */
 
 @Entity
-@Table(name = "student_onboarding")
+@Table(name = "student_onboarding", indexes = {
+    @jakarta.persistence.Index(name = "idx_onboarding_user", columnList = "user_id")
+})
 @Data
 @Builder
 @NoArgsConstructor

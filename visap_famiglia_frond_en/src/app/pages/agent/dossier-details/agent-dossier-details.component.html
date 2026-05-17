@@ -1,0 +1,260 @@
+<div class="dossier-details-container">
+  <app-agent-nav></app-agent-nav>
+  
+  <!-- Header avec navigation -->
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a routerLink="/agent" class="breadcrumb-link">
+        <i class="fas fa-home"></i>
+        Dashboard Agent
+      </a>
+      <span class="breadcrumb-separator">></span>
+      <span class="breadcrumb-current">
+        <i class="fas fa-file-alt"></i>
+        Détails du Dossier
+      </span>
+    </div>
+    
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+        Retour
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages d'erreur et de succès -->
+  <div *ngIf="error" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ error }}
+  </div>
+
+  <div *ngIf="success" class="alert alert-success">
+    <i class="fas fa-check-circle"></i>
+    {{ success }}
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement...</p>
+  </div>
+
+  <!-- Détails du dossier -->
+  <div *ngIf="dossier && !isLoading" class="dossier-info-card">
+    <div class="card-header">
+      <h2>{{ dossier.dossierNumber }}</h2>
+      <span class="status-badge" [class]="getVerificationStatusClass(dossier.dossierStatus)">
+        {{ getVerificationStatusLabel(dossier.dossierStatus) }}
+      </span>
+    </div>
+
+    <div class="card-body">
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Étudiant :</label>
+          <span>{{ dossier.owner.firstName }} {{ dossier.owner.lastName }}</span>
+        </div>
+        
+        <div class="info-item">
+          <label>Email :</label>
+          <span>{{ dossier.owner.email }}</span>
+        </div>
+        
+        <div class="info-item">
+          <label>Pays de destination :</label>
+          <span>{{ dossier.visaCountry }}</span>
+        </div>
+        
+        <div class="info-item">
+          <label>Créé le :</label>
+          <span>{{ formatDate(dossier.createdAt) }}</span>
+        </div>
+        
+        <div class="info-item" *ngIf="dossier.submittedAt">
+          <label>Soumis le :</label>
+          <span>{{ formatDate(dossier.submittedAt) }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Documents du dossier -->
+  <div *ngIf="dossier && !isLoading" class="documents-section">
+    <div class="section-header">
+      <h3>Documents du Dossier</h3>
+      <span class="document-count">{{ documents.length }} document(s)</span>
+    </div>
+
+    <div *ngIf="documents.length === 0" class="empty-documents">
+      <i class="fas fa-folder-open"></i>
+      <h4>Aucun document trouvé</h4>
+      <p>Ce dossier ne contient aucun document pour le moment.</p>
+    </div>
+
+    <div *ngIf="documents.length > 0" class="documents-grid">
+      <div *ngFor="let document of documents" class="document-card">
+        <div class="document-icon">
+          <i [class]="getDocumentIcon(document.type)"></i>
+        </div>
+        
+        <div class="document-info">
+          <h4>{{ getDocumentTypeLabel(document.type) }}</h4>
+          <p class="document-filename">{{ document.originalFilename || document.filename || 'Document ' + document.id }}</p>
+          <div class="document-meta">
+            <span class="file-size">
+              <i class="fas fa-weight-hanging"></i>
+              {{ formatFileSize(document.sizeBytes) }}
+            </span>
+            <span class="upload-date">
+              <i class="fas fa-calendar"></i>
+              {{ formatDate(document.createdAt) }}
+            </span>
+            <span class="verification-status" [class]="getVerificationStatusClass(document.verificationStatus || 'UPLOADED')">
+              <i class="fas fa-check-circle" *ngIf="document.verificationStatus === 'VERIFIED'"></i>
+              <i class="fas fa-times-circle" *ngIf="document.verificationStatus === 'REJECTED'"></i>
+              <i class="fas fa-clock" *ngIf="document.verificationStatus === 'UPLOADED' || document.verificationStatus === 'IN_REVIEW'"></i>
+              {{ getVerificationStatusLabel(document.verificationStatus || 'UPLOADED') }}
+            </span>
+          </div>
+        </div>
+        
+        <div class="document-actions">
+          <button 
+            class="btn btn-primary btn-sm"
+            (click)="downloadDocument(document)"
+            [disabled]="isLoading"
+            title="Télécharger le document">
+            <i class="fas fa-download"></i>
+            Télécharger
+          </button>
+          
+          <button 
+            *ngIf="document.verificationStatus === 'UPLOADED' || document.verificationStatus === 'IN_REVIEW'"
+            class="btn btn-success btn-sm"
+            (click)="verifyDocument(document)"
+            [disabled]="isLoading"
+            title="Vérifier le document">
+            <i class="fas fa-check"></i>
+            Vérifier
+          </button>
+          
+          <button 
+            *ngIf="document.verificationStatus === 'UPLOADED' || document.verificationStatus === 'IN_REVIEW'"
+            class="btn btn-danger btn-sm"
+            (click)="openRejectModal(document)"
+            [disabled]="isLoading"
+            title="Rejeter le document">
+            <i class="fas fa-times"></i>
+            Rejeter
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de rejet de document -->
+<div *ngIf="showRejectModal" class="modal-overlay" (click)="closeRejectModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="header-content">
+        <div class="header-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="header-text">
+          <h3>Rejeter le document</h3>
+          <p class="header-subtitle">Document: {{ selectedDocument?.originalFilename }}</p>
+        </div>
+      </div>
+      <button class="btn-close" (click)="closeRejectModal()" [disabled]="isLoading">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="alert alert-warning">
+        <div class="alert-icon">
+          <i class="fas fa-info-circle"></i>
+        </div>
+        <div class="alert-content">
+          <strong>Attention :</strong> Cette action marquera le document comme rejeté et l'étudiant sera notifié.
+        </div>
+      </div>
+      
+      <div class="form-section">
+        <div class="form-group">
+          <label for="rejectReason" class="form-label">
+            <i class="fas fa-comment-alt"></i>
+            Motif du rejet
+            <span class="required-indicator">*</span>
+          </label>
+          <div class="input-container">
+            <textarea 
+              id="rejectReason"
+              [(ngModel)]="rejectReason"
+              class="form-control"
+              rows="4"
+              placeholder="Expliquez clairement pourquoi ce document est rejeté..."
+              maxlength="500"
+              [class.error]="rejectReason.trim().length < 10 && rejectReason.length > 0"
+              (input)="onReasonInput()">
+            </textarea>
+            <div class="input-footer">
+              <div class="char-counter" [class.warning]="rejectReason.length > 400">
+                {{ rejectReason.length }}/500 caractères
+              </div>
+              <div class="min-length" *ngIf="rejectReason.trim().length < 10 && rejectReason.length > 0">
+                Minimum 10 caractères requis
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-reasons">
+          <label class="quick-reasons-label">
+            <i class="fas fa-lightning-bolt"></i>
+            Motifs rapides
+          </label>
+          <div class="quick-reasons-buttons">
+            <button 
+              type="button" 
+              class="quick-reason-btn"
+              *ngFor="let reason of quickReasons"
+              (click)="selectQuickReason(reason)"
+              [class.selected]="rejectReason === reason">
+              {{ reason }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <div class="footer-info">
+        <i class="fas fa-shield-alt"></i>
+        <span>Cette action sera enregistrée dans l'historique</span>
+      </div>
+      <div class="footer-actions">
+        <button 
+          type="button" 
+          class="btn btn-secondary"
+          (click)="closeRejectModal()"
+          [disabled]="isLoading">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-danger"
+          (click)="confirmReject()"
+          [disabled]="isLoading || !canConfirmReject()">
+          <i class="fas fa-check" *ngIf="!isLoading"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+          {{ isLoading ? 'Rejet en cours...' : 'Confirmer le rejet' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

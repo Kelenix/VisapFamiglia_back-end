@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/messaging")
+@RequestMapping("/api/v1/messaging")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Messagerie", description = "API pour la messagerie privée entre utilisateurs")

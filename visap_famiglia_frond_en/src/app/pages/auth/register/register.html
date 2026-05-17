@@ -1,0 +1,251 @@
+<div class="register-page">
+  <!-- Header -->
+  <app-header></app-header>
+  
+  <div class="register-container">
+    <div class="register-header">
+      <h1 class="register-title">Rejoignez VisApp Famiglia</h1>
+      <p class="register-subtitle">Créez votre compte pour commencer votre parcours vers l'Italie</p>
+    </div>
+    
+    <div class="register-form-container">
+      <h2 class="form-title">Créer un compte</h2>
+      
+      <div class="account-type-section">
+        <h3 class="section-subtitle">Choisissez votre type de compte</h3>
+        
+        <div class="warning-banner">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span>ATTENTION : Consultez les restrictions et conditions requises</span>
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        
+        <div class="account-types-grid">
+          <app-account-type-card
+            *ngFor="let accountType of accountTypes; let i = index"
+            [title]="accountType.title"
+            [purpose]="accountType.purpose"
+            [features]="accountType.features"
+            [iconClass]="accountType.iconClass"
+            [isSelected]="selectedAccountType === i"
+            (selected)="selectAccountType(i)"
+          ></app-account-type-card>
+        </div>
+      </div>
+      
+      <!-- Informations personnelles -->
+      <div class="personal-info-section">
+        <h3 class="section-subtitle">Informations personnelles</h3>
+        
+        <!-- Error Message -->
+        <div *ngIf="error" class="error-message">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span>{{ error }}</span>
+        </div>
+        
+        <form class="register-form" (ngSubmit)="onSubmit()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName" class="form-label">Prénom</label>
+              <input 
+                type="text" 
+                id="firstName" 
+                class="form-input" 
+                [class.error]="fieldErrors.firstName"
+                [(ngModel)]="registerData.firstName"
+                name="firstName"
+                required
+              >
+              <div *ngIf="fieldErrors.firstName" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.firstName }}</span>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="lastName" class="form-label">Nom</label>
+              <input 
+                type="text" 
+                id="lastName" 
+                class="form-input" 
+                [class.error]="fieldErrors.lastName"
+                [(ngModel)]="registerData.lastName"
+                name="lastName"
+                required
+              >
+              <div *ngIf="fieldErrors.lastName" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.lastName }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="email" class="form-label">Email</label>
+              <input 
+                type="email" 
+                id="email" 
+                class="form-input" 
+                [class.error]="fieldErrors.email"
+                [(ngModel)]="registerData.email"
+                name="email"
+                required
+              >
+              <div *ngIf="fieldErrors.email" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.email }}</span>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="phone" class="form-label">Téléphone</label>
+              <input 
+                type="tel" 
+                id="phone" 
+                class="form-input" 
+                [class.error]="fieldErrors.phone"
+                [(ngModel)]="registerData.phone"
+                name="phone"
+                required
+              >
+              <div *ngIf="fieldErrors.phone" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.phone }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password" class="form-label">Mot de passe</label>
+              <div class="password-input-container">
+                <input
+                  [type]="showPassword ? 'text' : 'password'"
+                  id="password"
+                  class="form-input"
+                  [class.error]="fieldErrors.password"
+                  [(ngModel)]="registerData.password"
+                  (input)="onPasswordInput()"
+                  name="password"
+                  required
+                >
+                <button 
+                  type="button" 
+                  class="password-toggle"
+                  (click)="togglePassword()"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <!-- Indicateur de force du mot de passe -->
+              <div *ngIf="passwordStrength > 0" class="pw-strength">
+                <div class="pw-bars">
+                  <span [class]="passwordStrength >= 1 ? 'bar ' + strengthClass : 'bar'"></span>
+                  <span [class]="passwordStrength >= 2 ? 'bar ' + strengthClass : 'bar'"></span>
+                  <span [class]="passwordStrength >= 3 ? 'bar ' + strengthClass : 'bar'"></span>
+                </div>
+                <span class="pw-label" [class]="strengthClass">{{ strengthLabel }}</span>
+              </div>
+              <div *ngIf="fieldErrors.password" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.password }}</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword" class="form-label">Confirmer le mot de passe</label>
+              <div class="password-input-container">
+                <input 
+                  [type]="showConfirmPassword ? 'text' : 'password'" 
+                  id="confirmPassword" 
+                  class="form-input" 
+                  [class.error]="fieldErrors.confirmPassword"
+                  [(ngModel)]="registerData.confirmPassword"
+                  name="confirmPassword"
+                  required
+                >
+                <button 
+                  type="button" 
+                  class="password-toggle"
+                  (click)="toggleConfirmPassword()"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div *ngIf="fieldErrors.confirmPassword" class="field-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ fieldErrors.confirmPassword }}</span>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      
+      <!-- Informations des enfants - Affiché seulement pour PARENT/TUTEUR -->
+      <div class="children-info-section" *ngIf="isParentTutorSelected()">
+        <div class="section-header">
+          <h3 class="section-subtitle">Informations de vos enfants</h3>
+          <button 
+            type="button" 
+            class="add-child-button"
+            (click)="addChild()"
+            [disabled]="children.length >= 5"
+          >
+            Ajouter un enfant
+          </button>
+        </div>
+        
+        <div class="children-list">
+          <app-child-info-card
+            *ngFor="let child of children; let i = index"
+            [childData]="child"
+            [childIndex]="i"
+            (updateChild)="updateChild(i, $event)"
+            (removeChild)="removeChild(i)"
+          ></app-child-info-card>
+        </div>
+        
+        <div class="note">
+          <p>Note: Vous pouvez ajouter jusqu'à 5 enfants maximum.</p>
+        </div>
+      </div>
+      
+      <!-- Informations administratives - Affiché seulement pour ADMINISTRATEUR -->
+      <div class="admin-info-section" *ngIf="isAdministratorSelected()">
+        <h3 class="section-subtitle">Informations administratives</h3>
+        
+        <div class="admin-form">
+          <div class="form-group">
+            <label for="adminCode" class="form-label">Code d'accès administrateur</label>
+            <input 
+              type="text" 
+              id="adminCode" 
+              class="form-input" 
+              [(ngModel)]="adminData.accessCode"
+              name="adminCode"
+              required
+              placeholder="Code fourni par le super administrateur"
+            >
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bouton continuer -->
+      <div class="form-actions">
+        <button type="button" class="continue-button" (click)="onSubmit()" [disabled]="isLoading">
+          <i *ngIf="isLoading" class="fas fa-spinner fa-spin"></i>
+          {{ isLoading ? 'Validation...' : 'Continuer' }}
+        </button>
+      </div>
+    </div>
+    
+    <div class="footer-link">
+      <span>Vous avez déjà un compte? </span>
+      <a routerLink="/login" class="link">Connectez-vous</a>
+    </div>
+  </div>
+  
+  <!-- Footer -->
+  <app-footer></app-footer>
+</div>

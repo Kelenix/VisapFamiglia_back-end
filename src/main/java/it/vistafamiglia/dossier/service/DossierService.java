@@ -1,7 +1,9 @@
 package it.vistafamiglia.dossier.service;
 
 import it.vistafamiglia.dossier.entity.DossierStatus;
+import it.vistafamiglia.dossier.entity.DossierStatusHistory;
 import it.vistafamiglia.dossier.entity.VisaDossier;
+import it.vistafamiglia.dossier.repository.DossierStatusHistoryRepository;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
 import it.vistafamiglia.document.entity.Document;
 import it.vistafamiglia.document.entity.DocumentType;
@@ -14,6 +16,7 @@ import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,6 +75,29 @@ public class DossierService {
 
     /** Service de gestion des notifications */
     private final NotificationService notificationService;
+
+    /** Repository pour l'historique des statuts de dossier */
+    private final DossierStatusHistoryRepository historyRepo;
+
+    /** Enregistre une transition de statut dans l'historique. */
+    private void recordHistory(VisaDossier dossier, DossierStatus oldStatus,
+                               DossierStatus newStatus, User changedBy, String comment) {
+        DossierStatusHistory entry = DossierStatusHistory.builder()
+                .dossier(dossier)
+                .oldStatus(oldStatus)
+                .newStatus(newStatus)
+                .changedBy(changedBy)
+                .comment(comment)
+                .build();
+        historyRepo.save(entry);
+    }
+
+    /** Retourne l'utilisateur authentifié courant depuis le SecurityContext. */
+    private User currentUser() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof User u) return u;
+        return null;
+    }
 
     /**
      * Crée un nouveau dossier de visa pour un utilisateur.
@@ -133,7 +159,9 @@ public class DossierService {
                 .dossierNumber(newDossierNumber)
                 .visaCountry(visaCountry)
                 .build();
-        return repo.save(dossier);
+        VisaDossier saved = repo.save(dossier);
+        recordHistory(saved, null, DossierStatus.DRAFT, owner, "Création du dossier");
+        return saved;
     }
     //
 
@@ -179,7 +207,10 @@ public class DossierService {
      */
     @Transactional(readOnly = true)
     public List<VisaDossier> getByOwner(User owner) {
-        return repo.findByOwner(owner);
+        // Exclure les dossiers archivés de la vue étudiant
+        return repo.findByOwner(owner).stream()
+                .filter(d -> !Boolean.TRUE.equals(d.getArchived()))
+                .toList();
     }
 
     /**
@@ -272,10 +303,12 @@ public class DossierService {
             throw new IllegalStateException("Au moins un document doit être ajouté pour soumettre le dossier");
         }
         
+        DossierStatus oldStatus = dossier.getDossierStatus();
         dossier.setDossierStatus(DossierStatus.SUBMITTED);
         dossier.setSubmittedAt(Instant.now());
         dossier.setUpdatedAt(Instant.now());
         VisaDossier savedDossier = repo.save(dossier);
+        recordHistory(savedDossier, oldStatus, DossierStatus.SUBMITTED, dossier.getOwner(), "Dossier soumis par l'étudiant");
         
         // Mettre à jour le statut de tous les documents du dossier
         for (Document document : documents) {
@@ -463,9 +496,11 @@ public class DossierService {
                 dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
             throw new IllegalStateException("Le dossier doit être en statut SUBMITTED ou IN_REVIEW pour être approuvé");
         }
+        DossierStatus oldStatusApprove = dossier.getDossierStatus();
         dossier.setDossierStatus(DossierStatus.APPROVED);
         dossier.setUpdatedAt(Instant.now());
-        repo.save(dossier);
+        VisaDossier approvedDossier = repo.save(dossier);
+        recordHistory(approvedDossier, oldStatusApprove, DossierStatus.APPROVED, currentUser(), "Dossier approuvé");
         log.info("Dossier {} approuvé", id);
     }
 
@@ -487,10 +522,12 @@ public class DossierService {
                 dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
             throw new IllegalStateException("Le dossier doit être en statut SUBMITTED ou IN_REVIEW pour être rejeté");
         }
+        DossierStatus oldStatusReject = dossier.getDossierStatus();
         dossier.setDossierStatus(DossierStatus.REJECTED);
         dossier.setRejectionReason(reason);
         dossier.setUpdatedAt(Instant.now());
-        repo.save(dossier);
+        VisaDossier rejectedDossier = repo.save(dossier);
+        recordHistory(rejectedDossier, oldStatusReject, DossierStatus.REJECTED, currentUser(), reason);
         log.info("Dossier {} rejeté. Raison: {}", id, reason);
     }
 
@@ -506,9 +543,11 @@ public class DossierService {
     @Transactional
     public void review(UUID id) {
         VisaDossier dossier = get(id);
+        DossierStatus oldStatusReview = dossier.getDossierStatus();
         dossier.setDossierStatus(DossierStatus.IN_REVIEW);
         dossier.setUpdatedAt(Instant.now());
-        repo.save(dossier);
+        VisaDossier reviewedDossier = repo.save(dossier);
+        recordHistory(reviewedDossier, oldStatusReview, DossierStatus.IN_REVIEW, currentUser(), "Dossier pris en révision");
         
         // Met à jour le statut de tous les documents du dossier
         List<Document> documents = documentService.findByDossierId(id);
@@ -540,11 +579,12 @@ public class DossierService {
             }
             
             // Remettre le dossier en statut DRAFT
+            DossierStatus oldStatusRenew = dossier.getDossierStatus();
             dossier.setDossierStatus(DossierStatus.DRAFT);
-            dossier.setRejectionReason(null); // Supprimer le motif de rejet
+            dossier.setRejectionReason(null);
             dossier.setUpdatedAt(Instant.now());
-            
-            repo.save(dossier);
+            VisaDossier renewedDossier = repo.save(dossier);
+            recordHistory(renewedDossier, oldStatusRenew, DossierStatus.DRAFT, dossier.getOwner(), "Dossier renouvelé après rejet");
             System.out.println("=== DEBUG: Dossier renouvelé avec succès - Nouveau statut: " + dossier.getDossierStatus() + " ===");
             
         } catch (Exception e) {
@@ -566,7 +606,7 @@ public class DossierService {
     }
 
     @Transactional
-    public void archiveDossier(Long id) {
+    public void archiveDossier(UUID id) {
         VisaDossier dossier = get(id);
         if (Boolean.TRUE.equals(dossier.getArchived())) throw new IllegalStateException("Dossier déjà archivé");
         if (dossier.getDossierStatus() == DossierStatus.DRAFT || dossier.getDossierStatus() == DossierStatus.SUBMITTED || dossier.getDossierStatus() == DossierStatus.IN_REVIEW) {
@@ -580,7 +620,7 @@ public class DossierService {
     }
 
     @Transactional
-    public void restoreDossier(Long id) {
+    public void restoreDossier(UUID id) {
         VisaDossier dossier = get(id);
         if (!Boolean.TRUE.equals(dossier.getArchived())) throw new IllegalStateException("Dossier non archivé");
         dossier.setArchived(false);

@@ -39,7 +39,7 @@ import java.util.List;
  */
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 @Tag(name = "User Admin", description = "Endpoints d'administration des utilisateurs")
 public class UserAdminController {

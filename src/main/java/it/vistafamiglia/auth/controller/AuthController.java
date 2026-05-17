@@ -11,6 +11,16 @@ import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.user.repository.UserRepository;
+import it.vistafamiglia.auth.dto.ForgotPasswordRequest;
+import it.vistafamiglia.auth.dto.ResetPasswordRequest;
+import it.vistafamiglia.auth.service.PasswordResetService;
+import it.vistafamiglia.securite.LoginRateLimiterService;
+import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +32,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -29,7 +40,7 @@ import java.util.Map;
  * Fournit des endpoints REST pour l'authentification et la création de comptes spécialisés
  */
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @Validated
 @RequiredArgsConstructor
 @Tag(name = "Authentication", description = "Endpoints pour l'authentification et la gestion des utilisateurs" )
@@ -42,6 +53,44 @@ public class AuthController {
     private final StudentOnboardingService onboardingService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LoginRateLimiterService rateLimiter;
+    private final PasswordResetService passwordResetService;
+
+    /** Durée de vie du cookie alignée sur celle du JWT (24h). */
+    private static final long COOKIE_MAX_AGE_SECONDS = 86400;
+
+    /** Extrait l'IP réelle du client (supporte X-Forwarded-For pour les proxies). */
+    private String getClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    /** Émet le cookie httpOnly authToken sur la réponse. */
+    private void setAuthCookie(HttpServletResponse response, String token) {
+        ResponseCookie cookie = ResponseCookie.from("authToken", token)
+                .httpOnly(true)
+                .secure(false)        // true en production (HTTPS)
+                .sameSite("Lax")      // Lax compatible avec le proxy Angular en dev
+                .maxAge(Duration.ofSeconds(COOKIE_MAX_AGE_SECONDS))
+                .path("/")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    /** Expire immédiatement le cookie authToken (logout). */
+    private void clearAuthCookie(HttpServletResponse response) {
+        ResponseCookie cookie = ResponseCookie.from("authToken", "")
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("Lax")
+                .maxAge(Duration.ZERO)
+                .path("/")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
 
     /**
      * INSCRIPTION GÉNÉRIQUE - Crée un compte utilisateur basique avec des rôles spécifiés
@@ -54,8 +103,7 @@ public class AuthController {
      */
     @PostMapping("/register")
     @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur (STRUCTURE uniquement via cet endpoint public)")
-    public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req) {
-        // Empêcher la création de comptes privilégiés via cet endpoint public
+    public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req, HttpServletResponse response) {
         if (req.getRoles() != null && (
                 req.getRoles().contains(RoleName.ROLE_ADMIN) ||
                 req.getRoles().contains(RoleName.ROLE_AGENT))) {
@@ -63,6 +111,7 @@ public class AuthController {
         }
         User user = userService.register(req.getEmail(), req.getPassword(), req.getFirstName(), req.getLastName(), req.getPhone(), req.getRoles());
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+        setAuthCookie(response, token);
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
@@ -80,8 +129,7 @@ public class AuthController {
      */
     @PostMapping("/register/student")
     @Operation(summary = "Inscription d'un nouvel étudiant", description = "Crée un nouveau compte étudiant avec profil complet et retourne un token JWT")
-    public ResponseEntity<JwtResponse> registerStudent(@RequestBody StudentRegisterRequest req) {
-        // Validation des mots de passe
+    public ResponseEntity<JwtResponse> registerStudent(@RequestBody StudentRegisterRequest req, HttpServletResponse response) {
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
         }
@@ -100,10 +148,10 @@ public class AuthController {
                 req.getLanguageCertificate()
         );
 
-        // Initialise le processus d'onboarding pour l'étudiant
         onboardingService.initializeOnboarding(user);
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+        setAuthCookie(response, token);
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
@@ -122,8 +170,7 @@ public class AuthController {
      */
     @PostMapping("/register/parent")
     @Operation(summary = "Inscription d'un nouveau parent/tuteur", description = "Crée un nouveau compte parent avec profil complet et retourne un token JWT")
-    public ResponseEntity<JwtResponse> registerParent(@RequestBody ParentRegisterRequest req) {
-        // Validation des mots de passe
+    public ResponseEntity<JwtResponse> registerParent(@RequestBody ParentRegisterRequest req, HttpServletResponse response) {
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
         }
@@ -139,6 +186,7 @@ public class AuthController {
         );
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+        setAuthCookie(response, token);
         return ResponseEntity.ok(new JwtResponse(token));
     }
 
@@ -191,7 +239,16 @@ public class AuthController {
      */
     @PostMapping("/login")
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
-    public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req) {
+    public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req,
+                                             HttpServletResponse response,
+                                             HttpServletRequest request) {
+        String ip = getClientIp(request);
+        if (!rateLimiter.tryConsume(ip)) {
+            long retryAfter = rateLimiter.getRetryAfterSeconds(ip);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(retryAfter))
+                    .build();
+        }
         try {
             User user = userRepository.findByEmail(req.getEmail()).orElse(null);
 
@@ -211,13 +268,13 @@ public class AuthController {
             user = (User) auth.getPrincipal();
 
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+            setAuthCookie(response, token);
             return ResponseEntity.ok(new JwtResponse(token));
         } catch (BadCredentialsException e) {
             throw e;
         } catch (Exception e) {
             throw new BadCredentialsException("Informations d'identification non valides");
         }
-
     }
 
     /**
@@ -235,7 +292,16 @@ public class AuthController {
      */
     @PostMapping("/login/agent")
     @Operation(summary = "Connexion agent", description = "Authentifie un agent avec email, mot de passe et code secret, retourne un token JWT")
-    public ResponseEntity<JwtResponse> loginAgent(@RequestBody AgentLoginRequest req) {
+    public ResponseEntity<JwtResponse> loginAgent(@RequestBody AgentLoginRequest req,
+                                                   HttpServletResponse response,
+                                                   HttpServletRequest request) {
+        String ip = getClientIp(request);
+        if (!rateLimiter.tryConsume(ip)) {
+            long retryAfter = rateLimiter.getRetryAfterSeconds(ip);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(retryAfter))
+                    .build();
+        }
         try {
             // Vérifier que l'utilisateur existe et a le rôle AGENT
             User user = userRepository.findByEmail(req.getEmail())
@@ -255,10 +321,34 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
             
             String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+            setAuthCookie(response, token);
             return ResponseEntity.ok(new JwtResponse(token));
         } catch (Exception e) {
             throw new BadCredentialsException("Informations d'identification non valides");
         }
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "Déconnexion", description = "Expire le cookie d'authentification côté serveur")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        clearAuthCookie(response);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Demander un reset de mot de passe")
+    public ResponseEntity<Map<String, String>> forgotPassword(@RequestBody @Valid ForgotPasswordRequest req) {
+        passwordResetService.requestPasswordReset(req.email());
+        // Toujours retourner 200 — ne pas révéler si l'email existe
+        return ResponseEntity.ok(Map.of("message",
+                "Si cet email est enregistré, vous recevrez un lien de réinitialisation sous peu."));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Réinitialiser le mot de passe via token")
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody @Valid ResetPasswordRequest req) {
+        passwordResetService.resetPassword(req.token(), req.newPassword());
+        return ResponseEntity.ok(Map.of("message", "Mot de passe réinitialisé avec succès."));
     }
 
     /**

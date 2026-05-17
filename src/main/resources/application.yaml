@@ -89,25 +89,26 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 
-  # Configuration SMTP désactivée temporairement
-  # mail:
-  #   host: smtp.gmail.com
-  #   port: 587
-  #   username: ${MAIL_USERNAME:}
-  #   password: ${MAIL_PASSWORD:}
-  #   properties:
-  #     mail:
-  #       smtp:
-  #         auth: true
-  #         starttls:
-  #           enable: true
-  #         connectiontimeout: 5000
-  #         timeout: 3000
-  #         writetimeout: 5000
+  # Configuration SMTP — renseigner SMTP_HOST dans .env pour activer l'envoi d'emails
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
 
 # Configuration de l'application
 app:
   name: "VisApp Famiglia"
+  base-url: ${APP_BASE_URL:http://localhost:4200}
   upload:
     path: "uploads"  # Répertoire de stockage des fichiers uploadés (relatif au répertoire d'exécution)
   cors:

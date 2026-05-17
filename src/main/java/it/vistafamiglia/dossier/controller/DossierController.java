@@ -5,9 +5,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.dossier.dto.ContactAgentRequest;
 import it.vistafamiglia.dossier.dto.ContactAgentResponse;
 import it.vistafamiglia.dossier.dto.CreateDossierRequest;
+import it.vistafamiglia.dossier.dto.DossierHistoryEntryDto;
 import it.vistafamiglia.dossier.dto.DossierResponse;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.mapper.DossierMapper;
+import it.vistafamiglia.dossier.repository.DossierStatusHistoryRepository;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.entity.RoleName;
@@ -59,7 +61,7 @@ import java.util.stream.Collectors;
  * @see DossierResponse
  */
 @RestController
-@RequestMapping("/api/dossiers")
+@RequestMapping("/api/v1/dossiers")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Visa Dossier", description = "Endpoints pour la gestion des dossiers de visa")
@@ -69,6 +71,7 @@ public class DossierController {
     private final DossierMapper dossierMapper;
     private final MessageService messageService;
     private final PolicyService policyService;
+    private final DossierStatusHistoryRepository historyRepository;
 
     /**
      * Vérifie que l'utilisateur est le propriétaire du dossier.
@@ -504,8 +507,40 @@ public class DossierController {
         response.put("message", messageService.getDossierDeletionMessage(user, dossier.getDossierNumber()));
         response.put("status", "DELETED");
         response.put("dossierId", id.toString());
-        
+
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Retourne l'historique chronologique des changements de statut d'un dossier.
+     * Accessible par : l'étudiant propriétaire, les agents, les admins.
+     */
+    @GetMapping("/{id}/history")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Historique des statuts", description = "Retourne la timeline des changements de statut du dossier")
+    public ResponseEntity<List<DossierHistoryEntryDto>> getHistory(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User currentUser) {
+
+        VisaDossier dossier = dossierService.get(id);
+
+        // Vérification accès : propriétaire, agent ou admin
+        boolean isOwner = dossier.getOwner() != null
+                && dossier.getOwner().getId().equals(currentUser.getId());
+        boolean isPrivileged = currentUser.getRoles().stream()
+                .anyMatch(r -> r == RoleName.ROLE_ADMIN || r == RoleName.ROLE_AGENT);
+
+        if (!isOwner && !isPrivileged) {
+            return ResponseEntity.status(403).build();
+        }
+
+        List<DossierHistoryEntryDto> history = historyRepository
+                .findByDossierIdOrderByChangedAtAsc(id)
+                .stream()
+                .map(DossierHistoryEntryDto::from)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(history);
     }
 
 }

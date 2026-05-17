@@ -103,12 +103,63 @@ INSERT INTO department_types (code,name,description,active,display_order) VALUES
 ('QUALITE','Qualite','Service controle qualite',true,10)
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO users (email,password_hash,first_name,last_name,account_activated,email_verified,premium_active,messaging_activated,preferred_locale,created_at,updated_at)
-VALUES ('admin@visapp.test','$2a$10$1v5O0Q0iKIlxFuRlVYg00OQANDrr8scTiXPMtLoVmMXBk2h/viH8q','Super','Admin',true,true,false,false,'fr',now(),now())
+INSERT INTO users (id,email,password_hash,first_name,last_name,account_activated,email_verified,premium_active,messaging_activated,preferred_locale,created_at,updated_at)
+VALUES (gen_random_uuid(),'admin@visapp.test','$2a$10$1v5O0Q0iKIlxFuRlVYg00OQANDrr8scTiXPMtLoVmMXBk2h/viH8q','Super','Admin',true,true,false,false,'fr',now(),now())
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO user_roles (user_id,role_name)
 SELECT id,'ROLE_ADMIN' FROM users WHERE email='admin@visapp.test'
 AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=(SELECT id FROM users WHERE email='admin@visapp.test') AND role_name='ROLE_ADMIN');
+
+-- Configuration du hero (éditable depuis l'admin)
+INSERT INTO site_configs (config_key, config_value, description) VALUES
+('hero.title',        'Votre avenir en Italie commence ici',                                                                                                                    'Titre principal de la section hero'),
+('hero.description',  'Simplifiez votre processus d''immigration étudiant avec VisApp Famiglia. Nous vous guidons à chaque étape, de la recherche d''université jusqu''à l''obtention de votre visa.', 'Description de la section hero'),
+('hero.badge.text',   'VISAPP FAMIGLIA',                                                                                                                               'Texte du badge principal (néon)'),
+('hero.tagline',      'POWERED BY YONK''S LABS™',                                                                                                                       'Sous-titre sous le badge'),
+('hero.logo.url',     '/favicon.ico',                                                                                                                                    'URL du logo (chemin ou URL complète)'),
+('hero.btn1.text',    'Commencer',                                                                                                                                               'Texte du bouton principal'),
+('hero.btn2.text',    'En savoir plus',                                                                                                                                          'Texte du bouton secondaire'),
+('hero.whatsapp.url', 'https://whatsapp.com',                                                                                                                                    'Lien du canal WhatsApp'),
+('hero.whatsapp.text','Rejoindre le canal WhatsApp',                                                                                                                             'Texte du bouton WhatsApp')
+ON CONFLICT (config_key) DO NOTHING;
+
+-- Bandeau ticker / ACTU FLASH
+INSERT INTO site_configs (config_key, config_value, description) VALUES
+('ticker.visible',     'true',                                'Afficher ou masquer le bandeau ticker'),
+('ticker.badge.text',  'ACTU FLASH',                          'Texte du badge orange du ticker'),
+('ticker.badge.color', '#f59e0b',                             'Couleur du badge (format hex)'),
+('ticker.item.1.text', 'Circolate 2026 IT 🚀 L''essentiel à Savoir !', 'Message ticker 1'),
+('ticker.item.1.url',  '/blog',                                          'Lien du message ticker 1'),
+('ticker.item.2.text', 'Nouveau : VisApp TOLCs disponible maintenant',   'Message ticker 2'),
+('ticker.item.2.url',  '/tolcs',                                         'Lien ticker 2'),
+('ticker.item.3.text', 'LE GARANT : accompagnement financier pour votre visa étudiant', 'Message ticker 3'),
+('ticker.item.3.url',  '/visa-premium',                                  'Lien ticker 3')
+ON CONFLICT (config_key) DO NOTHING;
+
+-- Lien WhatsApp flottant
+INSERT INTO site_configs (config_key, config_value, description) VALUES
+('social.whatsapp.url', 'https://whatsapp.com', 'Lien du bouton WhatsApp flottant')
+ON CONFLICT (config_key) DO NOTHING;
+
+-- Items de navigation (8 items)
+INSERT INTO site_configs (config_key, config_value, description) VALUES
+('navbar.item.1.text', 'Accueil',          'Texte nav 1'),
+('navbar.item.1.url',  '/',                'URL nav 1'),
+('navbar.item.2.text', 'Services',         'Texte nav 2'),
+('navbar.item.2.url',  '/services',        'URL nav 2'),
+('navbar.item.3.text', 'Blog & Actualités','Texte nav 3'),
+('navbar.item.3.url',  '/blog',            'URL nav 3'),
+('navbar.item.4.text', 'Médiathèque',      'Texte nav 4'),
+('navbar.item.4.url',  '/mediatheque',     'URL nav 4'),
+('navbar.item.5.text', 'Codice Fiscale',   'Texte nav 5'),
+('navbar.item.5.url',  '/codice-fiscale',  'URL nav 5'),
+('navbar.item.6.text', 'Zio Fabrizio',     'Texte nav 6'),
+('navbar.item.6.url',  '/zio-fabrizio',    'URL nav 6'),
+('navbar.item.7.text', 'VisApp TOLCs',     'Texte nav 7'),
+('navbar.item.7.url',  '/tolcs',           'URL nav 7'),
+('navbar.item.8.text', 'Visa Premium',     'Texte nav 8'),
+('navbar.item.8.url',  '/visa-premium',    'URL nav 8')
+ON CONFLICT (config_key) DO NOTHING;
 
 -- Soft delete columns handled by Hibernate ddl-auto:update

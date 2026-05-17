@@ -1,0 +1,123 @@
+.why-choose {
+  background-color: white;
+  padding: 4rem 2rem;
+}
+
+.why-choose-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.why-choose-title {
+  text-align: center;
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #1A472A;
+  margin-bottom: 1rem;
+}
+
+.why-choose-subtitle {
+  text-align: center;
+  font-size: 1.2rem;
+  color: #6c757d;
+  margin-bottom: 3rem;
+}
+
+.why-choose-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+}
+
+.why-choose-card {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.why-choose-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.why-choose-card.green {
+  border-color: #28a745;
+}
+
+.why-choose-card.red {
+  border-color: #dc3545;
+}
+
+.why-choose-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+  font-size: 2rem;
+}
+
+.why-choose-card.green .why-choose-icon {
+  background-color: #28a745;
+  color: white;
+}
+
+.why-choose-card.red .why-choose-icon {
+  background-color: #dc3545;
+  color: white;
+}
+
+.why-choose-card-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+}
+
+.why-choose-card.green .why-choose-card-title {
+  color: #28a745;
+}
+
+.why-choose-card.red .why-choose-card-title {
+  color: #dc3545;
+}
+
+.why-choose-card-description {
+  color: #6c757d;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+@media (max-width: 768px) {
+  .why-choose {
+    padding: 2rem 1rem;
+  }
+  
+  .why-choose-title {
+    font-size: 2rem;
+  }
+  
+  .why-choose-subtitle {
+    font-size: 1rem;
+  }
+  
+  .why-choose-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .why-choose-card {
+    padding: 1.5rem;
+  }
+  
+  .why-choose-icon {
+    width: 60px;
+    height: 60px;
+    font-size: 1.5rem;
+  }
+}

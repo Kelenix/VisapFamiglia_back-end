@@ -1,0 +1,72 @@
+<nav class="guarantor-nav">
+  <div class="nav-container">
+    <!-- Logo et titre -->
+    <div class="nav-brand">
+      <a routerLink="/guarantor/dashboard" class="brand-link">
+        <i class="fas fa-shield-alt"></i>
+        <span>Espace Garant</span>
+      </a>
+    </div>
+
+    <!-- Navigation principale -->
+    <div class="nav-menu">
+      <a routerLink="/guarantor/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: false}" class="nav-link">
+        <i class="fas fa-tachometer-alt"></i>
+        <span>Tableau de bord</span>
+      </a>
+      
+      <a routerLink="/guarantor/assignments" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-tasks"></i>
+        <span>Assignations</span>
+      </a>
+      
+      <a routerLink="/guarantor/profile" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-user-edit"></i>
+        <span>Mon Profil</span>
+      </a>
+      
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+        <i class="fas fa-home"></i>
+        <span>Page d'accueil</span>
+      </a>
+    </div>
+
+    <!-- Actions de navigation -->
+    <div class="nav-actions">
+      <div class="nav-user">
+        <div class="user-info">
+          <div class="user-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="user-details">
+            <span class="user-name">{{ currentUser?.firstName }} {{ currentUser?.lastName }}</span>
+            <span class="user-role">Garant</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bouton retour mobile -->
+      <button class="btn btn-outline-secondary mobile-back-btn" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+        <span>Retour</span>
+      </button>
+      
+      <!-- Bouton desktop -->
+      <button class="btn btn-outline-secondary desktop-logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i>
+        Déconnexion
+      </button>
+      
+      <!-- Select mobile -->
+      <select class="mobile-action-select" (change)="onMobileActionSelect($event)">
+        <option value="">Actions...</option>
+        <option value="/guarantor/dashboard">Tableau de bord</option>
+        <option value="/guarantor/assignments">Assignations</option>
+        <option value="/guarantor/profile">Mon Profil</option>
+        <option value="/">Page d'accueil</option>
+        <option value="logout">Déconnexion</option>
+      </select>
+    </div>
+  </div>
+</nav>
+

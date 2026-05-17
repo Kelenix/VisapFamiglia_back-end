@@ -107,7 +107,7 @@ public class GuarantAssignmentController {
      * @param request Les données d'assignation (identifiant du garant)
      * @return ResponseEntity contenant les informations de l'assignation créée
      */
-    @PostMapping("/api/dossiers/{dossierId}/assign-guarant")
+    @PostMapping("/api/v1/dossiers/{dossierId}/assign-guarant")
     @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
     @Operation(
             summary = "Assigner un garant à un dossier de visa",
@@ -188,7 +188,7 @@ public class GuarantAssignmentController {
      * @param guarant L'utilisateur garant authentifié (pour validation future)
      * @return ResponseEntity contenant les informations de l'assignation mise à jour
      */
-    @PostMapping("/api/guarant-assignments/{id}/status")
+    @PostMapping("/api/v1/guarant-assignments/{id}/status")
     @PreAuthorize("hasAnyRole('GARANT','ADMIN')")
     @Operation(
             summary = "Mettre à jour le statut d'une assignation de garant",
@@ -266,7 +266,7 @@ public class GuarantAssignmentController {
      * @param guarant L'utilisateur garant authentifié
      * @return Liste de toutes les assignations de garant pour ce garant avec les informations des étudiants
      */
-    @GetMapping("/api/guarant-assignments/my-students")
+    @GetMapping("/api/v1/guarant-assignments/my-students")
     @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(
             summary = "Récupérer mes étudiants assignés",
@@ -328,7 +328,7 @@ public class GuarantAssignmentController {
      * @param student L'étudiant authentifié
      * @return ResponseEntity contenant les informations du garant assigné ou null si aucun
      */
-    @GetMapping("/api/guarant-assignments/my-guarantor")
+    @GetMapping("/api/v1/guarant-assignments/my-guarantor")
     @PreAuthorize("hasRole('ROLE_ETUDIANT')")
     @Operation(
             summary = "Récupérer mon garant assigné",
@@ -418,7 +418,7 @@ public class GuarantAssignmentController {
      *
      * <p>Accessible aux rôles ADMIN et AGENT.</p>
      */
-    @GetMapping("/api/guarant-assignments/guarants")
+    @GetMapping("/api/v1/guarant-assignments/guarants")
     @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
     @Operation(
             summary = "Lister tous les garants",
@@ -436,7 +436,7 @@ public class GuarantAssignmentController {
     /**
      * Consulte son propre profil garant.
      */
-    @GetMapping("/api/guarant-assignments/profile")
+    @GetMapping("/api/v1/guarant-assignments/profile")
     @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(summary = "Mon profil garant", description = "Retourne le profil de l'utilisateur garant connecté")
     public ResponseEntity<UserDto> getGuarantProfile(@AuthenticationPrincipal User user) {
@@ -447,7 +447,7 @@ public class GuarantAssignmentController {
     /**
      * Met à jour le profil basique du garant connecté (prénom, nom, langue).
      */
-    @PatchMapping("/api/guarant-assignments/profile")
+    @PatchMapping("/api/v1/guarant-assignments/profile")
     @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(summary = "Mettre à jour mon profil garant", description = "Met à jour firstName, lastName, preferredLocale du garant connecté")
     public ResponseEntity<UserDto> updateGuarantProfile(@AuthenticationPrincipal User user,
@@ -462,7 +462,7 @@ public class GuarantAssignmentController {
     /**
      * Supprime le profil garant en retirant le rôle ROLE_GARANT de l'utilisateur.
      */
-    @DeleteMapping("/api/guarant-assignments/profile")
+    @DeleteMapping("/api/v1/guarant-assignments/profile")
     @PreAuthorize("hasRole('ROLE_GARANT')")
     @Operation(summary = "Supprimer mon profil garant", description = "Retire le rôle GARANT de l'utilisateur connecté")
     public ResponseEntity<Void> deleteGuarantProfile(@AuthenticationPrincipal User user) {

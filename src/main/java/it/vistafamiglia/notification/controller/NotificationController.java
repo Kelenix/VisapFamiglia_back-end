@@ -3,15 +3,18 @@ package it.vistafamiglia.notification.controller;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
 import it.vistafamiglia.notification.service.NotificationService;
+import it.vistafamiglia.notification.service.SseNotificationService;
 import it.vistafamiglia.user.entity.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -32,13 +35,14 @@ import java.util.UUID;
  * @since 2025
  */
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping("/api/v1/notifications")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Notifications", description = "Gestion des notifications et assignations premium")
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final SseNotificationService sseNotificationService;
 
     /**
      * Récupère toutes les notifications de l'utilisateur connecté
@@ -188,5 +192,17 @@ public class NotificationController {
             log.error("=== DEBUG: Erreur lors de la récupération de l'assignation étudiant: {} ===", e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    /**
+     * Endpoint SSE — connexion temps réel pour les notifications.
+     * Le client s'abonne via EventSource et reçoit les notifications dès leur création.
+     * Utilise le cookie httpOnly pour l'authentification (pas de header custom nécessaire).
+     */
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Stream SSE des notifications en temps réel")
+    public SseEmitter streamNotifications(@AuthenticationPrincipal User user) {
+        return sseNotificationService.subscribe(user.getId());
     }
 }

@@ -1,0 +1,36 @@
+<div class="archived-page">
+  <div class="page-header">
+    <div class="breadcrumb"><button class="btn-back" routerLink="/admin"><i class="fas fa-arrow-left"></i> Retour</button></div>
+    <h1>Dossiers archivés</h1>
+    <p>{{ dossiers.length }} dossier(s) archivé(s)</p>
+  </div>
+
+  <div *ngIf="success" class="alert-success"><i class="fas fa-check-circle"></i> {{ success }}</div>
+  <div *ngIf="error"   class="alert-error"><i class="fas fa-exclamation-triangle"></i> {{ error }}</div>
+
+  <div *ngIf="isLoading" class="loading"><div class="spinner"></div><p>Chargement...</p></div>
+
+  <div *ngIf="!isLoading && dossiers.length === 0" class="empty">
+    <i class="fas fa-archive fa-3x"></i>
+    <p>Aucun dossier archivé.</p>
+  </div>
+
+  <div *ngIf="!isLoading && dossiers.length > 0" class="table-card">
+    <table>
+      <thead><tr>
+        <th>N° Dossier</th><th>Statut</th><th>Pays</th>
+        <th>Propriétaire</th><th>Archivé le</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let d of dossiers">
+          <td><strong>{{ d.dossierNumber }}</strong></td>
+          <td><span class="badge">{{ d.status }}</span></td>
+          <td>{{ d.visaCountry }}</td>
+          <td>{{ d.owner ? d.owner.firstName + ' ' + d.owner.lastName : '-' }}<br><small>{{ d.owner?.email }}</small></td>
+          <td>{{ formatDate(d.archivedAt) }}</td>
+          <td><button class="btn-restore" (click)="restore(d.id)"><i class="fas fa-undo"></i> Restaurer</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

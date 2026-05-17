@@ -40,7 +40,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Admin Dashboard", description = "API pour la gestion du tableau de bord administrateur")
@@ -1141,7 +1141,7 @@ public class AdminController {
     @PostMapping("/dossiers/{id}/archive")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Archiver manuellement un dossier")
-    public ResponseEntity<Map<String, String>> archiveDossier(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> archiveDossier(@PathVariable UUID id) {
         dossierService.archiveDossier(id);
         return ResponseEntity.ok(Map.of("message", "Dossier archivé avec succès"));
     }
@@ -1149,7 +1149,7 @@ public class AdminController {
     @PostMapping("/dossiers/{id}/restore")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Restaurer un dossier archivé")
-    public ResponseEntity<Map<String, String>> restoreArchivedDossier(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> restoreArchivedDossier(@PathVariable UUID id) {
         dossierService.restoreDossier(id);
         return ResponseEntity.ok(Map.of("message", "Dossier restauré avec succès"));
     }

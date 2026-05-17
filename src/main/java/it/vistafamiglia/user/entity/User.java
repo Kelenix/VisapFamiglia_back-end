@@ -116,6 +116,7 @@ public class User implements UserDetails {
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "role_name")
+    @Builder.Default
     private Set<RoleName> roles = new HashSet<>();
 
     /**
@@ -127,6 +128,7 @@ public class User implements UserDetails {
      *
      * Important pour la sécurité et la confiance dans l'identité
      */
+    @Builder.Default
     @Column(name = "email_verified")
     private Boolean emailVerified = Boolean.FALSE;
 
@@ -151,6 +153,7 @@ public class User implements UserDetails {
      *
      * Permet la monétisation et la différenciation des services
      */
+    @Builder.Default
     @Column(name = "premium_active")
     private Boolean premiumActive = Boolean.FALSE;
 
@@ -174,6 +177,7 @@ public class User implements UserDetails {
 
     // ── Soft Delete ──────────────────────────────────────────
     /** true = compte supprimé de façon logique (soft delete) */
+    @Builder.Default
     @Column(name = "deleted", nullable = false, columnDefinition = "boolean not null default false")
     private Boolean deleted = false;
 
@@ -209,6 +213,7 @@ public class User implements UserDetails {
      *
      * Permet de contrôler l'accès à la messagerie pour les étudiants
      */
+    @Builder.Default
     @Column(name = "messaging_activated")
     private Boolean messagingActivated = Boolean.FALSE;
 
@@ -222,6 +227,7 @@ public class User implements UserDetails {
      * Pour les garants : le compte est créé comme inactif et doit être activé par l'administrateur
      * Pour les autres utilisateurs : le compte est actif par défaut
      */
+    @Builder.Default
     @Column(name = "account_activated")
     private Boolean accountActivated = Boolean.TRUE;
 

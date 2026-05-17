@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/institution-types")
+@RequestMapping("/api/v1/admin/institution-types")
 @RequiredArgsConstructor
 @Tag(name = "Institution Type Management", description = "Endpoints pour la gestion des types d'institutions par les administrateurs")
 public class InstitutionTypeAdminController {
