@@ -3,6 +3,7 @@ package it.vistafamiglia.admin.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.admin.service.AdminService;
+import it.vistafamiglia.admin.service.DossierExportService;
 import it.vistafamiglia.auth.dto.AgentCreationRequest;
 import it.vistafamiglia.auth.dto.AgentCreationResponse;
 import it.vistafamiglia.auth.dto.AdminCreationRequest;
@@ -10,6 +11,8 @@ import it.vistafamiglia.auth.dto.AdminCreationResponse;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.dossier.service.DossierService;
+import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.guarent.entity.GuarantAssignment;
 import it.vistafamiglia.guarent.entity.AssignmentStatus;
 import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
@@ -30,6 +33,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -48,6 +52,9 @@ public class AdminController {
     private final MessagingActivationService messagingActivationService;
     private final VisaDossierRepository visaDossierRepository;
     private final GuarantAssignmentRepository guarantAssignmentRepository;
+    private final DossierService dossierService;
+    private final DossierExportService dossierExportService;
+    private final UserRepository userRepository;
 
     @GetMapping("/statistics")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -1105,6 +1112,129 @@ public class AdminController {
                 "guarantorId", guarantorId.toString()
             );
             return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    // FM-07 — Archivage des dossiers
+    // ──────────────────────────────────────────────────────────────────
+
+    @GetMapping("/dossiers/archived")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Dossiers archivés")
+    public ResponseEntity<List<Map<String, Object>>> getArchivedDossiers() {
+        List<VisaDossier> archived = dossierService.getArchivedDossiers();
+        List<Map<String, Object>> result = archived.stream().map(d -> {
+            Map<String, Object> m = new java.util.HashMap<>();
+            m.put("id", d.getId());
+            m.put("dossierNumber", d.getDossierNumber());
+            m.put("status", d.getDossierStatus());
+            m.put("visaCountry", d.getVisaCountry());
+            m.put("archivedAt", d.getArchivedAt());
+            m.put("owner", d.getOwner() != null ? Map.of("id", d.getOwner().getId(), "email", d.getOwner().getEmail(), "firstName", d.getOwner().getFirstName(), "lastName", d.getOwner().getLastName()) : null);
+            return m;
+        }).toList();
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/dossiers/{id}/archive")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Archiver manuellement un dossier")
+    public ResponseEntity<Map<String, String>> archiveDossier(@PathVariable Long id) {
+        dossierService.archiveDossier(id);
+        return ResponseEntity.ok(Map.of("message", "Dossier archivé avec succès"));
+    }
+
+    @PostMapping("/dossiers/{id}/restore")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Restaurer un dossier archivé")
+    public ResponseEntity<Map<String, String>> restoreArchivedDossier(@PathVariable Long id) {
+        dossierService.restoreDossier(id);
+        return ResponseEntity.ok(Map.of("message", "Dossier restauré avec succès"));
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    // FM-02 — Statistiques détaillées
+    // ──────────────────────────────────────────────────────────────────
+
+    @GetMapping("/stats/by-country")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Statistiques dossiers par pays")
+    public ResponseEntity<List<Map<String, Object>>> statsByCountry() {
+        List<Object[]> rows = visaDossierRepository.countByCountryNative();
+        List<Map<String, Object>> result = rows.stream().map(r -> {
+            Map<String, Object> m = new java.util.HashMap<>();
+            m.put("country", r[0]);
+            m.put("count", ((Number) r[1]).longValue());
+            return m;
+        }).toList();
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/stats/by-month")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Volume mensuel des dossiers (12 derniers mois)")
+    public ResponseEntity<List<Map<String, Object>>> statsByMonth() {
+        java.time.Instant since = java.time.Instant.now().minus(365, ChronoUnit.DAYS);
+        List<Object[]> rows = visaDossierRepository.countByMonthNative(since);
+        List<Map<String, Object>> result = rows.stream().map(r -> {
+            Map<String, Object> m = new java.util.HashMap<>();
+            m.put("month", r[0]);
+            m.put("count", ((Number) r[1]).longValue());
+            return m;
+        }).toList();
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/stats/agents")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Performance des agents")
+    public ResponseEntity<List<Map<String, Object>>> statsAgents() {
+        List<it.vistafamiglia.user.entity.User> agents = userRepository.findActiveByRole(it.vistafamiglia.user.entity.RoleName.ROLE_AGENT);
+        List<Map<String, Object>> result = agents.stream().map(agent -> {
+            Map<String, Object> m = new java.util.HashMap<>();
+            m.put("agentId", agent.getId());
+            m.put("agentName", agent.getFirstName() + " " + agent.getLastName());
+            m.put("agentEmail", agent.getEmail());
+            m.put("totalDossiers", visaDossierRepository.countByAssignedAgent(agent));
+            m.put("approvedDossiers", visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.APPROVED));
+            m.put("inReviewDossiers", visaDossierRepository.countByAssignedAgentAndDossierStatus(agent, DossierStatus.IN_REVIEW));
+            return m;
+        }).toList();
+        return ResponseEntity.ok(result);
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    // FM-03 — Export Excel/CSV
+    // ──────────────────────────────────────────────────────────────────
+
+    @GetMapping("/dossiers/export")
+    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_AGENT')")
+    @Operation(summary = "Exporter les dossiers (excel ou csv)")
+    public ResponseEntity<byte[]> exportDossiers(
+            @RequestParam(defaultValue = "excel") String format,
+            @RequestParam(required = false) String status) throws java.io.IOException {
+
+        List<VisaDossier> dossiers;
+        if (status != null && !status.isBlank()) {
+            try { dossiers = dossierService.getByStatus(status); }
+            catch (Exception e) { dossiers = dossierService.getAll(); }
+        } else {
+            dossiers = dossierService.getAll();
+        }
+
+        if ("csv".equalsIgnoreCase(format)) {
+            String csv = dossierExportService.exportToCsv(dossiers);
+            return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"dossiers.csv\"")
+                .header("Content-Type", "text/csv; charset=UTF-8")
+                .body(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } else {
+            byte[] excel = dossierExportService.exportToExcel(dossiers);
+            return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"dossiers.xlsx\"")
+                .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .body(excel);
         }
     }
 }

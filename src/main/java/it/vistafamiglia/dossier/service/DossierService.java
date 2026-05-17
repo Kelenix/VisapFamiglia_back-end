@@ -565,5 +565,53 @@ public class DossierService {
         return repo.save(dossier);
     }
 
+    @Transactional
+    public void archiveDossier(Long id) {
+        VisaDossier dossier = get(id);
+        if (Boolean.TRUE.equals(dossier.getArchived())) throw new IllegalStateException("Dossier déjà archivé");
+        if (dossier.getDossierStatus() == DossierStatus.DRAFT || dossier.getDossierStatus() == DossierStatus.SUBMITTED || dossier.getDossierStatus() == DossierStatus.IN_REVIEW) {
+            throw new IllegalStateException("Seuls les dossiers APPROVED, REJECTED ou PENDING peuvent être archivés");
+        }
+        dossier.setArchived(true);
+        dossier.setArchivedAt(java.time.Instant.now());
+        dossier.setUpdatedAt(java.time.Instant.now());
+        repo.save(dossier);
+        log.info("Dossier {} archivé manuellement", id);
+    }
+
+    @Transactional
+    public void restoreDossier(Long id) {
+        VisaDossier dossier = get(id);
+        if (!Boolean.TRUE.equals(dossier.getArchived())) throw new IllegalStateException("Dossier non archivé");
+        dossier.setArchived(false);
+        dossier.setArchivedAt(null);
+        dossier.setUpdatedAt(java.time.Instant.now());
+        repo.save(dossier);
+        log.info("Dossier {} restauré", id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VisaDossier> getArchivedDossiers() {
+        return repo.findByArchivedTrueOrderByArchivedAtDesc();
+    }
+
+    /** Appelé par le scheduler : archive les dossiers APPROVED/REJECTED vieux de plus de 2 ans. */
+    @Transactional
+    public int archiveOldDossiers() {
+        java.time.Instant twoYearsAgo = java.time.Instant.now().minus(730, java.time.temporal.ChronoUnit.DAYS);
+        List<VisaDossier> eligible = repo.findEligibleForArchiving(
+            List.of(DossierStatus.APPROVED, DossierStatus.REJECTED),
+            twoYearsAgo
+        );
+        for (VisaDossier d : eligible) {
+            d.setArchived(true);
+            d.setArchivedAt(java.time.Instant.now());
+        }
+        if (!eligible.isEmpty()) {
+            repo.saveAll(eligible);
+            log.info("Archivage automatique : {} dossiers archivés", eligible.size());
+        }
+        return eligible.size();
+    }
 
 }

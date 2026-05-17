@@ -5,6 +5,8 @@ import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -230,4 +232,19 @@ public interface VisaDossierRepository extends JpaRepository<VisaDossier, Long>{
      * @return Nombre total de dossiers assignés à l'agent
      */
     long countByAssignedAgent(User assignedAgent);
+
+    // FM-07 — Archivage
+    List<VisaDossier> findByArchivedFalseOrderByCreatedAtDesc();
+    List<VisaDossier> findByArchivedTrueOrderByArchivedAtDesc();
+    long countByArchivedTrue();
+
+    @Query("SELECT v FROM VisaDossier v WHERE v.archived = false AND v.dossierStatus IN :statuses AND v.updatedAt < :before")
+    List<VisaDossier> findEligibleForArchiving(@Param("statuses") List<DossierStatus> statuses, @Param("before") java.time.Instant before);
+
+    // FM-02 — Statistiques
+    @Query(value = "SELECT visa_country, COUNT(*) as cnt FROM visa_dossiers WHERE archived = false GROUP BY visa_country ORDER BY cnt DESC LIMIT 10", nativeQuery = true)
+    List<Object[]> countByCountryNative();
+
+    @Query(value = "SELECT TO_CHAR(created_at, 'YYYY-MM') as month, COUNT(*) as cnt FROM visa_dossiers WHERE created_at >= :since GROUP BY TO_CHAR(created_at, 'YYYY-MM') ORDER BY month ASC", nativeQuery = true)
+    List<Object[]> countByMonthNative(@Param("since") java.time.Instant since);
 }
