@@ -218,4 +218,11 @@ public class VisaDossier {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "assigned_agent_id")
     private User assignedAgent;
+
+    @Builder.Default
+    @Column(name = "archived", nullable = false)
+    private Boolean archived = false;
+
+    @Column(name = "archived_at")
+    private java.time.Instant archivedAt;
 }
