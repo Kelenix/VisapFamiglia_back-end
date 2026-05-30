@@ -498,8 +498,16 @@ public class NotificationService {
     public List<PremiumAssignment> getAgentAssignments(UUID agentId) {
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent non trouvé"));
-        
-        return premiumAssignmentRepository.findActiveByAgent(agent);
+
+        List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
+
+        // Initialiser les champs LAZY pour éviter LazyInitializationException lors de la sérialisation Jackson
+        for (PremiumAssignment a : assignments) {
+            org.hibernate.Hibernate.initialize(a.getStudent());
+            org.hibernate.Hibernate.initialize(a.getAgent());
+        }
+
+        return assignments;
     }
 
     /**
@@ -558,8 +566,16 @@ public class NotificationService {
     public Optional<PremiumAssignment> getStudentAssignment(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new RuntimeException("Étudiant non trouvé"));
-        
-        return premiumAssignmentRepository.findActiveByStudent(student);
+
+        Optional<PremiumAssignment> assignment = premiumAssignmentRepository.findActiveByStudent(student);
+
+        // Initialiser les champs LAZY pour éviter LazyInitializationException lors de la sérialisation Jackson
+        assignment.ifPresent(a -> {
+            org.hibernate.Hibernate.initialize(a.getStudent());
+            org.hibernate.Hibernate.initialize(a.getAgent());
+        });
+
+        return assignment;
     }
 
     /**

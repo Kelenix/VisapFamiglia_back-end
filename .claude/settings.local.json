@@ -4,7 +4,16 @@
       "Bash(Get-ChildItem -Recurse \"C:/Users/djoua/Downloads/VisapFamiglia_back-end/src/main/java/it/vistafamiglia/\" -Filter \"*.java\")",
       "Bash(Select-Object FullName)",
       "Bash(Sort-Object FullName)",
-      "Bash(./mvnw compile *)"
+      "Bash(./mvnw compile *)",
+      "Bash(npx ng *)",
+      "Bash(echo \"Exit: $?\")",
+      "Bash(./mvnw.cmd compile *)",
+      "Bash(npx tsc *)",
+      "Bash(npm install *)",
+      "Bash(./mvnw spring-boot:run -Dspring-boot.run.arguments=\"--logging.level.it.vistafamiglia=DEBUG\")",
+      "Bash(mvnw.cmd compile *)",
+      "PowerShell(New-Item -ItemType Directory -Path \"C:\\\\Users\\\\djoua\\\\Downloads\\\\VisapFamiglia_back-end\\\\visap_famiglia_frond_en\\\\src\\\\app\\\\pages\\\\admin\\\\all-users\" -Force)",
+      "Bash(cmd /c \"mvnw.cmd clean compile -q\")"
     ]
   }
 }

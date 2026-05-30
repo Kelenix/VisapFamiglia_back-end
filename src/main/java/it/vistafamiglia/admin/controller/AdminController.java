@@ -67,25 +67,28 @@ public class AdminController {
     @GetMapping("/statistics/dossiers")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les statistiques des dossiers", description = "Retourne les statistiques des dossiers par statut")
-    public ResponseEntity<Map<String, Long>> getDossierStatistics() {
-        Map<String, Object> globalStats = adminService.getGlobalStatistics();
-        return ResponseEntity.ok((Map<String, Long>) globalStats.get("dossiers"));
+    public ResponseEntity<it.vistafamiglia.admin.dto.DossierStatisticsDto> getDossierStatistics() {
+        return ResponseEntity.ok(adminService.getDossierStatistics());
     }
 
     @GetMapping("/statistics/users")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Obtenir les statistiques des utilisateurs", description = "Retourne les statistiques des utilisateurs par rôle")
-    public ResponseEntity<Map<String, Long>> getUserStatistics() {
-        Map<String, Object> globalStats = adminService.getGlobalStatistics();
-        return ResponseEntity.ok((Map<String, Long>) globalStats.get("users"));
+    public ResponseEntity<it.vistafamiglia.admin.dto.UserStatisticsDto> getUserStatistics() {
+        return ResponseEntity.ok(adminService.getUserStatistics());
     }
 
     @GetMapping("/students")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
-    @Operation(summary = "Obtenir tous les étudiants", description = "Retourne la liste de tous les utilisateurs avec le rôle étudiant")
-    public ResponseEntity<List<User>> getAllStudents() {
+    @Operation(summary = "Obtenir tous les étudiants",
+               description = "Retourne la liste des étudiants. Paramètre optionnel 'search' pour filtrer côté serveur par prénom, nom ou email.")
+    public ResponseEntity<List<User>> getAllStudents(
+            @RequestParam(value = "search", required = false) String search) {
         try {
-            List<User> students = adminService.getAllStudents();
+            // Rétrocompatible : sans 'search', retourne tous les étudiants comme avant
+            List<User> students = (search == null || search.isBlank())
+                    ? adminService.getAllStudents()
+                    : adminService.searchStudents(search);
             return ResponseEntity.ok(students != null ? students : List.of());
         } catch (Exception e) {
             return ResponseEntity.ok(List.of()); // Retourner une liste vide plutôt qu'une erreur
@@ -107,9 +110,11 @@ public class AdminController {
 
     @GetMapping("/students/onboarding")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
-    @Operation(summary = "Obtenir tous les étudiants avec statut d'onboarding", description = "Retourne la liste de tous les étudiants avec leur statut d'onboarding")
-    public ResponseEntity<List<Map<String, Object>>> getAllStudentsWithOnboardingStatus() {
-        return ResponseEntity.ok(adminService.getAllStudentsWithOnboardingStatus());
+    @Operation(summary = "Obtenir tous les étudiants avec statut d'onboarding",
+               description = "Retourne la liste des étudiants avec onboarding. Paramètre optionnel 'search' pour filtrer côté serveur (prénom, nom, email).")
+    public ResponseEntity<List<Map<String, Object>>> getAllStudentsWithOnboardingStatus(
+            @RequestParam(value = "search", required = false) String search) {
+        return ResponseEntity.ok(adminService.getAllStudentsWithOnboardingStatus(search));
     }
 
     @GetMapping("/students/profiles")

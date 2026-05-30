@@ -3,6 +3,8 @@ package it.vistafamiglia.agent.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.agent.service.AgentService;
+import it.vistafamiglia.document.dto.DocumentResponse;
+import it.vistafamiglia.document.entity.DocVerificationStatus;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.user.entity.User;
@@ -73,68 +75,71 @@ public class AgentController {
         return ResponseEntity.ok(agentService.getProcessedDossiers(agent));
     }
 
-    @PostMapping("/dossiers/{dossierId}/assign")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "S'assigner un dossier", description = "Permet à l'agent de s'assigner un dossier disponible")
-    public ResponseEntity<?> assignDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
-        log.debug("Tentative d'assignation du dossier {} par l'agent {}", dossierId, agent.getEmail());
-        try {
-            return ResponseEntity.ok(agentService.assignDossierToAgent(dossierId, agent));
-        } catch (RuntimeException e) {
-            log.warn("Erreur lors de l'assignation: {}", e.getMessage());
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            log.error("Erreur inattendue lors de l'assignation: {}", e.getMessage());
-            return ResponseEntity.status(500).body(Map.of("error", "Erreur lors de l'assignation du dossier"));
-        }
-    }
-
-    @GetMapping("/dossiers/available")
-    @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Obtenir les dossiers disponibles", description = "Retourne les dossiers non assignés que l'agent peut s'assigner")
-    public ResponseEntity<List<VisaDossier>> getAvailableDossiers(@AuthenticationPrincipal User agent) {
-        return ResponseEntity.ok(agentService.getAvailableDossiers());
-    }
+    // NOTE: L'auto-assignation par l'agent a été retirée.
+    // Seul l'admin assigne un étudiant à un agent via /api/v1/admin/dossiers/{id}/assign/{agentId}
+    // (cf. AdminController). Les dossiers sont ensuite visibles automatiquement par l'agent.
 
     @PostMapping("/dossiers/{dossierId}/review")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Mettre en révision", description = "Met un dossier en révision par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
-    public ResponseEntity<VisaDossier> reviewDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
-        return ResponseEntity.ok(agentService.reviewDossier(dossierId, agent));
+    public ResponseEntity<?> reviewDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
+        try {
+            return ResponseEntity.ok(agentService.reviewDossier(dossierId, agent));
+        } catch (RuntimeException e) {
+            log.warn("Mise en révision refusée pour le dossier {}: {}", dossierId, e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Erreur lors de la mise en révision du dossier {}: {}", dossierId, e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("message", "Erreur lors de la mise en révision: " + e.getMessage()));
+        }
     }
 
     @PostMapping("/dossiers/{dossierId}/approve")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Approuver un dossier", description = "Approuve un dossier par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
-    public ResponseEntity<VisaDossier> approveDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
-        return ResponseEntity.ok(agentService.approveDossier(dossierId, agent));
+    public ResponseEntity<?> approveDossier(@PathVariable UUID dossierId, @AuthenticationPrincipal User agent) {
+        try {
+            return ResponseEntity.ok(agentService.approveDossier(dossierId, agent));
+        } catch (RuntimeException e) {
+            log.warn("Approbation refusée pour le dossier {}: {}", dossierId, e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Erreur lors de l'approbation du dossier {}: {}", dossierId, e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("message", "Erreur lors de l'approbation: " + e.getMessage()));
+        }
     }
 
     @PostMapping("/dossiers/{dossierId}/reject")
     @PreAuthorize("hasAnyRole('ROLE_AGENT', 'ROLE_ADMIN')")
     @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier avec une raison par l'agent ou l'administrateur. Les administrateurs peuvent gérer tous les dossiers.")
-    public ResponseEntity<VisaDossier> rejectDossier(
+    public ResponseEntity<?> rejectDossier(
             @PathVariable UUID dossierId,
             @RequestBody Map<String, String> request,
             @AuthenticationPrincipal User agent) {
-        String reason = request.get("reason");
-        return ResponseEntity.ok(agentService.rejectDossier(dossierId, reason, agent));
+        try {
+            String reason = request.get("reason");
+            return ResponseEntity.ok(agentService.rejectDossier(dossierId, reason, agent));
+        } catch (RuntimeException e) {
+            log.warn("Rejet refusé pour le dossier {}: {}", dossierId, e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Erreur lors du rejet du dossier {}: {}", dossierId, e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("message", "Erreur lors du rejet: " + e.getMessage()));
+        }
     }
 
     @GetMapping("/documents/pending")
     @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Obtenir les documents en attente", description = "Retourne les documents en attente de vérification pour l'agent")
-    public ResponseEntity<List<Object>> getDocumentsPending(@AuthenticationPrincipal User agent) {
-        // Pour l'instant, retourner une liste vide car nous n'avons pas encore implémenté la gestion des documents
-        return ResponseEntity.ok(List.of());
+    @Operation(summary = "Obtenir les documents en attente", description = "Retourne les documents uploadés (UPLOADED) dans les dossiers accessibles par l'agent")
+    public ResponseEntity<List<DocumentResponse>> getDocumentsPending(@AuthenticationPrincipal User agent) {
+        return ResponseEntity.ok(agentService.getDocumentsForAgent(agent, DocVerificationStatus.UPLOADED));
     }
 
     @GetMapping("/documents/in-review")
     @PreAuthorize("hasRole('ROLE_AGENT')")
-    @Operation(summary = "Obtenir les documents en révision", description = "Retourne les documents en cours de révision pour l'agent")
-    public ResponseEntity<List<Object>> getDocumentsInReview(@AuthenticationPrincipal User agent) {
-        // Pour l'instant, retourner une liste vide car nous n'avons pas encore implémenté la gestion des documents
-        return ResponseEntity.ok(List.of());
+    @Operation(summary = "Obtenir les documents en révision", description = "Retourne les documents IN_REVIEW dans les dossiers accessibles par l'agent")
+    public ResponseEntity<List<DocumentResponse>> getDocumentsInReview(@AuthenticationPrincipal User agent) {
+        return ResponseEntity.ok(agentService.getDocumentsForAgent(agent, DocVerificationStatus.IN_REVIEW));
     }
 
     // ── Profil agent self-service ────────────────────────────────────

@@ -124,6 +124,7 @@ public class GuarantAssignment {
      * avec le statut ACCEPTED permettent un accès complet du garant au dossier.</p>
      */
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     private AssignmentStatus status = AssignmentStatus.ASSIGNED;
 
     /**
@@ -147,6 +148,7 @@ public class GuarantAssignment {
      * comme VisApp Famiglia où les garants peuvent être dans différents pays.</p>
      */
     @Column(name = "assigned_at")
+    @Builder.Default
     private OffsetDateTime assignedAt = OffsetDateTime.now();
 
 }

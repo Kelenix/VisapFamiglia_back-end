@@ -147,6 +147,7 @@ public class Document {
      * pour l'audit et le suivi des activités utilisateur.</p>
      */
     @Column(name = "created_at")
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     /**
@@ -161,6 +162,7 @@ public class Document {
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
+    @Builder.Default
     private DocVerificationStatus verificationStatus = DocVerificationStatus.UPLOADED;
 
     /**
@@ -182,5 +184,6 @@ public class Document {
      * du document (upload, vérification, mise à jour des métadonnées).</p>
      */
     @Column(name = "updated_at")
+    @Builder.Default
     private Instant updatedAt = Instant.now();
 }

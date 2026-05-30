@@ -13,7 +13,9 @@ import it.vistafamiglia.user.service.UserService;
 import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.auth.dto.ForgotPasswordRequest;
 import it.vistafamiglia.auth.dto.ResetPasswordRequest;
+import it.vistafamiglia.auth.dto.ResendVerificationRequest;
 import it.vistafamiglia.auth.service.PasswordResetService;
+import it.vistafamiglia.auth.service.EmailVerificationService;
 import it.vistafamiglia.securite.LoginRateLimiterService;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,6 +57,7 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiterService rateLimiter;
     private final PasswordResetService passwordResetService;
+    private final EmailVerificationService emailVerificationService;
 
     /** Durée de vie du cookie alignée sur celle du JWT (24h). */
     private static final long COOKIE_MAX_AGE_SECONDS = 86400;
@@ -103,7 +106,7 @@ public class AuthController {
      */
     @PostMapping("/register")
     @Operation(summary = "Inscription d'un nouvel utilisateur", description = "Crée un nouveau compte utilisateur (STRUCTURE uniquement via cet endpoint public)")
-    public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest req, HttpServletResponse response) {
+    public ResponseEntity<JwtResponse> register(@RequestBody @Valid RegisterRequest req, HttpServletResponse response) {
         if (req.getRoles() != null && (
                 req.getRoles().contains(RoleName.ROLE_ADMIN) ||
                 req.getRoles().contains(RoleName.ROLE_AGENT))) {
@@ -129,7 +132,7 @@ public class AuthController {
      */
     @PostMapping("/register/student")
     @Operation(summary = "Inscription d'un nouvel étudiant", description = "Crée un nouveau compte étudiant avec profil complet et retourne un token JWT")
-    public ResponseEntity<JwtResponse> registerStudent(@RequestBody StudentRegisterRequest req, HttpServletResponse response) {
+    public ResponseEntity<JwtResponse> registerStudent(@RequestBody @Valid StudentRegisterRequest req, HttpServletResponse response) {
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
         }
@@ -149,6 +152,11 @@ public class AuthController {
         );
 
         onboardingService.initializeOnboarding(user);
+
+        // Déclenche la vérification email (mail envoyé si SMTP actif, auto-vérifié sinon).
+        // L'envoi ne doit jamais faire échouer l'inscription.
+        try { emailVerificationService.requestVerification(user); }
+        catch (Exception e) { /* swallow — never block registration */ }
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
         setAuthCookie(response, token);
@@ -170,7 +178,7 @@ public class AuthController {
      */
     @PostMapping("/register/parent")
     @Operation(summary = "Inscription d'un nouveau parent/tuteur", description = "Crée un nouveau compte parent avec profil complet et retourne un token JWT")
-    public ResponseEntity<JwtResponse> registerParent(@RequestBody ParentRegisterRequest req, HttpServletResponse response) {
+    public ResponseEntity<JwtResponse> registerParent(@RequestBody @Valid ParentRegisterRequest req, HttpServletResponse response) {
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
         }
@@ -184,6 +192,9 @@ public class AuthController {
                 req.getRelationshipWithStudent(),
                 req.getStudentEmail()
         );
+
+        try { emailVerificationService.requestVerification(user); }
+        catch (Exception e) { /* swallow — never block registration */ }
 
         String token = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
         setAuthCookie(response, token);
@@ -204,13 +215,16 @@ public class AuthController {
      */
     @PostMapping("/register/guarantor")
     @Operation(summary = "Inscription d'un nouveau garant/conseiller", description = "Crée un nouveau compte garant. Le compte doit être activé par l'administrateur avant de pouvoir se connecter.")
-    public ResponseEntity<Map<String, Object>> registerGuarantor(@RequestBody GuarantorRegisterRequest req) {
+    public ResponseEntity<Map<String, Object>> registerGuarantor(@RequestBody @Valid GuarantorRegisterRequest req) {
         // Validation des mots de passe
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
         }
 
         User user = userService.registerGuarantor(req);
+
+        try { emailVerificationService.requestVerification(user); }
+        catch (Exception e) { /* swallow — never block registration */ }
 
         // Ne pas retourner de token JWT car le compte est inactif
         // Le garant devra attendre l'activation par l'administrateur
@@ -237,6 +251,38 @@ public class AuthController {
      * @return Token JWT pour l'authentification des requêtes suivantes
      * @throws BadCredentialsException si les identifiants sont incorrects ou si c'est un agent
      */
+    /**
+     * Vérifie si un email correspond à un compte agent.
+     * Utilisé par le frontend pour afficher dynamiquement le champ "Code d'accès"
+     * AVANT que l'utilisateur ne soumette le formulaire de connexion.
+     *
+     * @param email L'adresse email à vérifier
+     * @return { "isAgent": true/false }
+     */
+    /**
+     * Vérifie si un email est déjà enregistré dans le système.
+     * Utilisé par le formulaire d'inscription pour valider l'unicité de l'email
+     * AVANT la soumission, dès que l'utilisateur quitte le champ email.
+     *
+     * @param email L'adresse email à vérifier
+     * @return { "exists": true/false }
+     */
+    @GetMapping("/check-email")
+    @Operation(summary = "Vérifier la disponibilité d'un email", description = "Vérifie si l'email est déjà utilisé par un compte existant")
+    public ResponseEntity<Map<String, Boolean>> checkEmail(@RequestParam String email) {
+        boolean exists = userRepository.existsByEmail(email);
+        return ResponseEntity.ok(Map.of("exists", exists));
+    }
+
+    @GetMapping("/check-role")
+    @Operation(summary = "Vérifier le rôle d'un email", description = "Vérifie si l'email appartient à un agent pour afficher le champ code d'accès")
+    public ResponseEntity<Map<String, Boolean>> checkRole(@RequestParam String email) {
+        boolean isAgent = userRepository.findByEmail(email)
+                .map(user -> user.getRoles().contains(RoleName.ROLE_AGENT))
+                .orElse(false);
+        return ResponseEntity.ok(Map.of("isAgent", isAgent));
+    }
+
     @PostMapping("/login")
     @Operation(summary = "Connexion utilisateur", description = "Authentifie un utilisateur avec email et mot de passe, retourne un token JWT")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest req,
@@ -349,6 +395,21 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> resetPassword(@RequestBody @Valid ResetPasswordRequest req) {
         passwordResetService.resetPassword(req.token(), req.newPassword());
         return ResponseEntity.ok(Map.of("message", "Mot de passe réinitialisé avec succès."));
+    }
+
+    @GetMapping("/verify-email")
+    @Operation(summary = "Vérifier l'adresse email via token", description = "Consomme le token reçu par email et marque l'utilisateur comme vérifié")
+    public ResponseEntity<Map<String, String>> verifyEmail(@RequestParam String token) {
+        emailVerificationService.verifyEmail(token);
+        return ResponseEntity.ok(Map.of("message", "Votre adresse email a été vérifiée avec succès."));
+    }
+
+    @PostMapping("/resend-verification")
+    @Operation(summary = "Renvoyer le mail de vérification", description = "Génère un nouveau token et renvoie l'email. Retourne toujours 200 (anti-énumération).")
+    public ResponseEntity<Map<String, String>> resendVerification(@RequestBody @Valid ResendVerificationRequest req) {
+        emailVerificationService.resendVerification(req.email());
+        return ResponseEntity.ok(Map.of("message",
+                "Si cet email existe et n'est pas encore vérifié, un nouveau lien vous a été envoyé."));
     }
 
     /**

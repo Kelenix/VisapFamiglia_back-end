@@ -75,5 +75,14 @@ public enum DocVerificationStatus {
      * avec les raisons du rejet et les actions correctives à entreprendre.
      * L'utilisateur peut alors soumettre une nouvelle version du document.</p>
      */
-    REJECTED
+    REJECTED,
+
+    /**
+     * Document archivé après la clôture du dossier associé (APPROVED ou REJECTED).
+     *
+     * <p>Ce statut préserve les documents sans les supprimer lorsqu'un dossier
+     * est finalisé. Les documents archivés restent consultables pour l'audit
+     * mais ne sont plus modifiables.</p>
+     */
+    ARCHIVED
 }

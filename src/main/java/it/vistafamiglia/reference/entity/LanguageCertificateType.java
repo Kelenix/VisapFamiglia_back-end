@@ -99,6 +99,7 @@ public class LanguageCertificateType {
      * types sans les supprimer de la base de données.</p>
      */
     @Column(name = "active", nullable = false)
+    @Builder.Default
     private Boolean active = true;
 
     /**
@@ -108,5 +109,6 @@ public class LanguageCertificateType {
      * déroulantes. Les types avec un ordre plus petit apparaissent en premier.</p>
      */
     @Column(name = "display_order")
+    @Builder.Default
     private Integer displayOrder = 0;
 }

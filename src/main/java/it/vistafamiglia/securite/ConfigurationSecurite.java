@@ -86,8 +86,12 @@ public class ConfigurationSecurite {
                         // Endpoint d'initialisation CSRF — public, non ignoré → force le cookie XSRF-TOKEN
                         .requestMatchers("/api/v1/csrf-init").permitAll()
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/agent").permitAll()
+                        .requestMatchers("/api/v1/auth/check-role").permitAll()
+                        .requestMatchers("/api/v1/auth/check-email").permitAll()
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/register/**").permitAll()
                         .requestMatchers("/api/v1/auth/logout", "/api/v1/auth/info-profile").permitAll()
+                        .requestMatchers("/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
+                        .requestMatchers("/api/v1/auth/verify-email", "/api/v1/auth/resend-verification").permitAll()
                         .requestMatchers("/api/v1/reference/**").permitAll()
                         .requestMatchers("/api/v1/student/**").authenticated()
                         .requestMatchers("/api/v1/students/**").authenticated()
@@ -115,6 +119,7 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/v1/admin/**").authenticated()
                 .requestMatchers("/api/v1/notifications/**").authenticated()
                 .requestMatchers("/api/v1/messaging/**").authenticated()
+                .requestMatchers("/api/v1/contact-requests/**").authenticated()
 
 
                 // User management
@@ -192,8 +197,9 @@ public class ConfigurationSecurite {
      */
     @Bean
     public AuthenticationProvider daoAuthenticationProvider() {
-        DaoAuthenticationProvider daoAuthenticationProvider = new DaoAuthenticationProvider();
-        daoAuthenticationProvider.setUserDetailsService(userDetailsService);
+        // Spring Security 6.x : le constructeur sans argument est déprécié.
+        // On passe le UserDetailsService au constructeur, le comportement est identique.
+        DaoAuthenticationProvider daoAuthenticationProvider = new DaoAuthenticationProvider(userDetailsService);
         daoAuthenticationProvider.setPasswordEncoder(passwordEncoder);
         return daoAuthenticationProvider;
 

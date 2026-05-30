@@ -128,4 +128,19 @@ public interface DocumentRepository extends JpaRepository<Document, UUID>{
                    "SELECT da.document_id FROM document_assignments da " +
                    "WHERE da.dossier_id = :dossierId)", nativeQuery = true)
     void deleteByDossierId(@Param("dossierId") UUID dossierId);
+
+    /**
+     * Récupère tous les documents appartenant à un ensemble de dossiers et ayant un statut donné.
+     * Utilisé par l'agent pour lister les documents en attente (UPLOADED) ou en révision (IN_REVIEW).
+     *
+     * @param dossierIds Liste des IDs de dossiers accessibles par l'agent
+     * @param status     Nom du statut de vérification (ex: "UPLOADED", "IN_REVIEW")
+     * @return Liste des documents correspondants
+     */
+    @Query(value = "SELECT d.* FROM documents d " +
+                   "INNER JOIN document_assignments da ON d.id = da.document_id " +
+                   "WHERE da.dossier_id IN (:dossierIds) AND d.status = :status",
+           nativeQuery = true)
+    List<Document> findByDossierIdsAndStatus(@Param("dossierIds") List<UUID> dossierIds,
+                                              @Param("status") String status);
 }

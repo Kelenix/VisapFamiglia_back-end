@@ -2,7 +2,6 @@ package it.vistafamiglia.securite;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
-import io.github.bucket4j.Refill;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -25,9 +24,13 @@ public class LoginRateLimiterService {
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
 
     private Bucket newBucket() {
-        return Bucket.builder()
-                .addLimit(Bandwidth.classic(MAX_ATTEMPTS, Refill.intervally(MAX_ATTEMPTS, WINDOW)))
+        // bucket4j 8.x : Bandwidth.builder() remplace Bandwidth.classic() + Refill.intervally().
+        // Comportement identique : MAX_ATTEMPTS jetons, recharge complète toutes les WINDOW.
+        Bandwidth limit = Bandwidth.builder()
+                .capacity(MAX_ATTEMPTS)
+                .refillIntervally(MAX_ATTEMPTS, WINDOW)
                 .build();
+        return Bucket.builder().addLimit(limit).build();
     }
 
     /**

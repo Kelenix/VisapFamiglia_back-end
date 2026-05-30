@@ -144,6 +144,30 @@ public class JwtService {
     }
 
     /**
+     * Retourne la durée de vie configurée des tokens en secondes.
+     * Utilisé par le mécanisme de sliding session pour déterminer si un token
+     * approche de son expiration.
+     */
+    public long getAccessTokenTtlSeconds() {
+        return accessTokenTtlSeconds;
+    }
+
+    /**
+     * Retourne le nombre de secondes restantes avant expiration du token.
+     * Retourne 0 si le token est déjà expiré ou invalide.
+     */
+    public long getRemainingValiditySeconds(String token) {
+        try {
+            long expMillis = extractExpiration(token).getTime();
+            long nowMillis = System.currentTimeMillis();
+            long remaining = (expMillis - nowMillis) / 1000L;
+            return Math.max(0L, remaining);
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    /**
      * Extrait la date d'expiration d'un token JWT
      *
      * @param token Le token JWT à analyser

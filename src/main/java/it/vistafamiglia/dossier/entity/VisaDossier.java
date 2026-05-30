@@ -76,8 +76,8 @@ public class VisaDossier {
      *   <li>Maintenir la traçabilité des actions</li>
      * </ul></p>
      */
-    @ManyToOne(optional = true)
-    @JoinColumn(name = "user_id", nullable = true)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
     /**
@@ -112,6 +112,7 @@ public class VisaDossier {
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
+    @Builder.Default
     private DossierStatus dossierStatus = DossierStatus.DRAFT;
 
     /**
@@ -130,6 +131,7 @@ public class VisaDossier {
      * </ul></p>
      */
     @Column(name = "created_at")
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     /**
@@ -143,6 +145,7 @@ public class VisaDossier {
      * du dossier, garantissant une traçabilité complète des actions.</p>
      */
     @Column(name = "updated_at")
+    @Builder.Default
     private Instant updatedAt = Instant.now();
 
     /**

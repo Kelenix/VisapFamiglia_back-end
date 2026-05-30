@@ -3,6 +3,7 @@ package it.vistafamiglia.notification.repository;
 import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -67,6 +68,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
      * @param userId L'ID de l'utilisateur
      * @return Nombre de notifications mises à jour
      */
+    @Modifying
     @Query("UPDATE Notification n SET n.isRead = true, n.readAt = CURRENT_TIMESTAMP WHERE n.user.id = :userId AND n.isRead = false")
     int markAllAsReadByUserId(@Param("userId") java.util.UUID userId);
 
@@ -76,6 +78,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
      * @param userId L'ID de l'utilisateur
      * @return Nombre de notifications supprimées
      */
+    @Modifying
     @Query("DELETE FROM Notification n WHERE n.user.id = :userId AND n.createdAt < :cutoffDate")
     int deleteOldNotificationsByUserId(@Param("userId") java.util.UUID userId, @Param("cutoffDate") java.time.LocalDateTime cutoffDate);
 }

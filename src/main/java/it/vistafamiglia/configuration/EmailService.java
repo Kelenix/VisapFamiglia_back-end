@@ -80,6 +80,35 @@ public class EmailService {
         send(to, subject, html);
     }
 
+    /** Email de vérification d'adresse envoyé après l'inscription. */
+    public void sendEmailVerification(String to, String firstName, String verificationToken) {
+        if (!isEnabled()) {
+            log.info("SMTP non configuré — email de vérification non envoyé à {}", to);
+            return;
+        }
+        String verifyUrl = baseUrl + "/verify-email?token=" + verificationToken;
+        String subject = appName + " — Vérifiez votre adresse email";
+        String html = buildHtml(
+            "Vérifiez votre email",
+            "Bonjour " + firstName + ",<br><br>Bienvenue sur " + appName + " ! "
+                + "Pour activer pleinement votre compte, veuillez confirmer votre adresse email. "
+                + "Ce lien est valide pendant <strong>24 heures</strong>.<br><br>"
+                + "Si vous n'avez pas créé de compte, ignorez simplement cet email.",
+            "Vérifier mon email", verifyUrl
+        );
+        send(to, subject, html);
+    }
+
+    /**
+     * Indique si le service email est actif (SMTP configuré).
+     * Utilisé par EmailVerificationService pour décider entre :
+     * - SMTP ON : envoyer le mail, garder emailVerified=false en attente du clic
+     * - SMTP OFF : auto-marquer emailVerified=true (graceful degradation)
+     */
+    public boolean isAvailable() {
+        return isEnabled();
+    }
+
     /** Email de réinitialisation de mot de passe avec lien sécurisé. */
     public void sendPasswordResetEmail(String to, String firstName, String resetToken) {
         if (!isEnabled()) {

@@ -5,6 +5,7 @@ import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.guarent.entity.AssignmentStatus;
 import it.vistafamiglia.guarent.entity.GuarantAssignment;
 import it.vistafamiglia.guarent.repository.GuarantAssignmentRepository;
+import it.vistafamiglia.user.entity.RoleName;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -140,8 +141,45 @@ public class GuarantAssignmentService {
      */
     @Transactional
     public GuarantAssignment updateStatus(UUID id, AssignmentStatus status) {
+        // Conservé pour compatibilité ascendante (ex. tâches internes ou appels admin sans contexte user).
+        // Pour les appels d'API authentifiés, utiliser la surcharge avec User pour la vérification de propriété.
         GuarantAssignment assignment = guarantAssignmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignation de garant non trouvée"));
+        assignment.setStatus(status);
+        return guarantAssignmentRepository.save(assignment);
+    }
+
+    /**
+     * Met à jour le statut d'une assignation en vérifiant que l'appelant en est bien le propriétaire.
+     *
+     * <p>Règles d'accès :
+     * <ul>
+     *   <li><strong>ROLE_ADMIN :</strong> peut modifier n'importe quelle assignation</li>
+     *   <li><strong>ROLE_GARANT :</strong> ne peut modifier que ses propres assignations</li>
+     *   <li><strong>Autres :</strong> 403</li>
+     * </ul></p>
+     *
+     * @throws ResponseStatusException 404 si l'assignation n'existe pas, 403 si l'utilisateur n'est pas autorisé.
+     */
+    @Transactional
+    public GuarantAssignment updateStatus(UUID id, AssignmentStatus status, User currentUser) {
+        GuarantAssignment assignment = guarantAssignmentRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignation de garant non trouvée"));
+
+        if (currentUser == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur non authentifié");
+        }
+
+        boolean isAdmin = currentUser.getRoles() != null && currentUser.getRoles().contains(RoleName.ROLE_ADMIN);
+        boolean isOwnerGuarant = assignment.getGuarant() != null
+                && assignment.getGuarant().getId() != null
+                && assignment.getGuarant().getId().equals(currentUser.getId());
+
+        if (!isAdmin && !isOwnerGuarant) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Vous ne pouvez modifier que vos propres assignations.");
+        }
+
         assignment.setStatus(status);
         return guarantAssignmentRepository.save(assignment);
     }

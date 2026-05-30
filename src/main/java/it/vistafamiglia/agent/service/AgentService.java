@@ -1,8 +1,13 @@
 package it.vistafamiglia.agent.service;
 
+import it.vistafamiglia.document.dto.DocumentResponse;
+import it.vistafamiglia.document.entity.DocVerificationStatus;
+import it.vistafamiglia.document.mapper.DocumentMapper;
+import it.vistafamiglia.document.repository.DocumentRepository;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
+import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.notification.entity.PremiumAssignment;
 import it.vistafamiglia.notification.repository.PremiumAssignmentRepository;
 import it.vistafamiglia.notification.service.NotificationService;
@@ -16,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +36,9 @@ public class AgentService {
     private final VisaDossierRepository visaDossierRepository;
     private final NotificationService notificationService;
     private final PremiumAssignmentRepository premiumAssignmentRepository;
+    private final DocumentRepository documentRepository;
+    private final DocumentMapper documentMapper;
+    private final DossierService dossierService;
 
     /**
      * Récupère le dashboard de l'agent avec ses statistiques et dossiers assignés
@@ -164,26 +173,28 @@ public class AgentService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Récupère les dossiers disponibles (non assignés) que l'agent peut s'assigner
-     * DÉSACTIVÉ: L'agent ne peut plus s'auto-assigner des dossiers.
-     * Seul l'admin peut assigner un étudiant à un agent via PremiumAssignment.
-     */
-    @Transactional(readOnly = true)
-    public List<VisaDossier> getAvailableDossiers() {
-        // Retourner une liste vide car l'auto-assignation n'est plus autorisée
-        return new ArrayList<>();
-    }
+    // NOTE: getAvailableDossiers() et assignDossierToAgent() ont été retirés.
+    // Seul l'admin peut assigner un étudiant à un agent (AdminService.assignDossierToAgent).
 
     /**
-     * Assigne un dossier à l'agent (auto-assignation)
-     * DÉSACTIVÉ: L'agent ne peut plus s'auto-assigner des dossiers.
-     * Seul l'admin peut assigner un étudiant à un agent via PremiumAssignment.
-     * Les dossiers sont automatiquement assignés à l'agent lors de l'assignation premium.
+     * Récupère les documents associés aux dossiers accessibles par l'agent, filtrés par statut.
+     * Utilisé pour les endpoints /documents/pending (UPLOADED) et /documents/in-review (IN_REVIEW).
+     *
+     * @param agent  L'agent authentifié
+     * @param status Le statut de vérification à filtrer
+     * @return Liste des DocumentResponse correspondants
      */
-    @Transactional
-    public VisaDossier assignDossierToAgent(UUID dossierId, User agent) {
-        throw new RuntimeException("L'auto-assignation de dossiers n'est plus autorisée. Seul l'administrateur peut assigner un étudiant à un agent.");
+    @Transactional(readOnly = true)
+    public List<DocumentResponse> getDocumentsForAgent(User agent, DocVerificationStatus status) {
+        List<VisaDossier> dossiers = getAllDossiers(agent);
+        if (dossiers.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<UUID> dossierIds = dossiers.stream().map(VisaDossier::getId).collect(Collectors.toList());
+        return documentRepository.findByDossierIdsAndStatus(dossierIds, status.name())
+                .stream()
+                .map(documentMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -203,7 +214,14 @@ public class AgentService {
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
         boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
 
-        if (!isAdmin && !isAssignedToAgent) {
+        // Vérifier également l'accès via PremiumAssignment
+        boolean isPremiumAssigned = false;
+        if (!isAdmin && !isAssignedToAgent && dossier.getOwner() != null) {
+            isPremiumAssigned = premiumAssignmentRepository.findActiveByAgent(agent).stream()
+                    .anyMatch(a -> a.getStudent().getId().equals(dossier.getOwner().getId()));
+        }
+
+        if (!isAdmin && !isAssignedToAgent && !isPremiumAssigned) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
 
@@ -231,7 +249,7 @@ public class AgentService {
                 it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_IN_REVIEW,
                 "Dossier en Révision",
                 "Votre dossier " + savedDossier.getDossierNumber() + " est maintenant en cours de révision par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".",
-                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
+                "{\"dossierId\": \"" + savedDossier.getId() + "\", \"agentId\": \"" + agent.getId() + "\"}"
             );
         } catch (Exception e) {
             log.warn("Erreur lors de la création de la notification: {}", e.getMessage());
@@ -242,104 +260,93 @@ public class AgentService {
     }
 
     /**
-     * Approuve un dossier
-     * Permet aux agents assignés et aux administrateurs d'approuver un dossier
+     * Approuve un dossier — délègue la logique core à DossierService.
+     * Permet aux agents assignés et aux administrateurs d'approuver un dossier.
      */
     @Transactional
     public VisaDossier approveDossier(UUID dossierId, User agent) {
-        log.debug("Tentative d'approbation du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
-        
+        log.debug("Approbation du dossier {} par l'utilisateur {}", dossierId, agent.getEmail());
+
+        // Vérification d'ownership avant de déléguer
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
-        log.debug("Dossier trouvé - ID: {}, Statut actuel: {}", dossier.getId(), dossier.getDossierStatus());
 
-        // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
-        boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
+        boolean isAssignedToAgent = dossier.getAssignedAgent() != null
+                && dossier.getAssignedAgent().getId().equals(agent.getId());
 
-        if (!isAdmin && !isAssignedToAgent) {
+        // Vérifier également l'accès via PremiumAssignment
+        boolean isPremiumAssigned = false;
+        if (!isAdmin && !isAssignedToAgent && dossier.getOwner() != null) {
+            isPremiumAssigned = premiumAssignmentRepository.findActiveByAgent(agent).stream()
+                    .anyMatch(a -> a.getStudent().getId().equals(dossier.getOwner().getId()));
+        }
+
+        if (!isAdmin && !isAssignedToAgent && !isPremiumAssigned) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
 
-        // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW
-        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
-            throw new RuntimeException("Ce dossier ne peut pas être approuvé dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
-        }
+        // Délègue le changement de statut + historique + archivage documents
+        dossierService.approve(dossierId);
 
-        dossier.setDossierStatus(DossierStatus.APPROVED);
-        dossier.setUpdatedAt(Instant.now());
+        // Recharge après la transaction interne
+        VisaDossier savedDossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé après approbation"));
+        Hibernate.initialize(savedDossier.getOwner());
 
-        VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        log.debug("Dossier approuvé avec succès - Statut: {}", savedDossier.getDossierStatus());
-        
-        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
-        if (savedDossier.getOwner() != null) {
-            Hibernate.initialize(savedDossier.getOwner());
-        }
-        
-        // Créer une notification pour l'étudiant
+        // Notification agent-specific
         try {
             User student = savedDossier.getOwner();
-            log.debug("Création de notification pour l'étudiant {} (ID: {}), type: DOSSIER_APPROVED, dossier: {}",
-                student.getEmail(), student.getId(), savedDossier.getDossierNumber());
-            
-            it.vistafamiglia.notification.entity.Notification notification = notificationService.createNotification(
+            notificationService.createNotification(
                 student,
                 it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_APPROVED,
                 "Dossier Approuvé",
                 "Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ".",
-                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + "}"
+                "{\"dossierId\": \"" + savedDossier.getId() + "\", \"agentId\": \"" + agent.getId() + "\"}"
             );
-            
-            log.debug("Notification créée avec succès - ID: {}, Type: {}, IsRead: {}", notification.getId(), notification.getType(), notification.getIsRead());
         } catch (Exception e) {
-            log.error("Erreur lors de la création de la notification: {}", e.getMessage(), e);
-            // Ne pas bloquer l'approbation si la notification échoue
+            log.warn("Erreur lors de la notification d'approbation: {}", e.getMessage());
         }
-        
+
+        log.debug("Dossier {} approuvé avec succès via AgentService", dossierId);
         return savedDossier;
     }
 
     /**
-     * Rejette un dossier avec une raison
-     * Permet aux agents assignés et aux administrateurs de rejeter un dossier
+     * Rejette un dossier avec une raison — délègue la logique core à DossierService.
+     * Permet aux agents assignés et aux administrateurs de rejeter un dossier.
      */
     @Transactional
     public VisaDossier rejectDossier(UUID dossierId, String reason, User agent) {
-        log.debug("Tentative de rejet du dossier {} par l'utilisateur {} avec raison: {}", dossierId, agent.getEmail(), reason);
-        
+        log.debug("Rejet du dossier {} par l'utilisateur {} — raison: {}", dossierId, agent.getEmail(), reason);
+
+        // Vérification d'ownership avant de déléguer
         VisaDossier dossier = visaDossierRepository.findById(dossierId)
                 .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
-        log.debug("Dossier trouvé - ID: {}, Statut actuel: {}", dossier.getId(), dossier.getDossierStatus());
 
-        // Vérifier que le dossier est assigné à cet agent OU que l'utilisateur est un administrateur
         boolean isAdmin = agent.getRoles().contains(RoleName.ROLE_ADMIN);
-        boolean isAssignedToAgent = dossier.getAssignedAgent() != null && dossier.getAssignedAgent().getId().equals(agent.getId());
+        boolean isAssignedToAgent = dossier.getAssignedAgent() != null
+                && dossier.getAssignedAgent().getId().equals(agent.getId());
 
-        if (!isAdmin && !isAssignedToAgent) {
+        boolean isPremiumAssigned = false;
+        if (!isAdmin && !isAssignedToAgent && dossier.getOwner() != null) {
+            isPremiumAssigned = premiumAssignmentRepository.findActiveByAgent(agent).stream()
+                    .anyMatch(a -> a.getStudent().getId().equals(dossier.getOwner().getId()));
+        }
+
+        if (!isAdmin && !isAssignedToAgent && !isPremiumAssigned) {
             throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
         }
 
-        // Vérifier que le dossier est en statut SUBMITTED ou IN_REVIEW
-        if (dossier.getDossierStatus() != DossierStatus.SUBMITTED && dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
-            throw new RuntimeException("Ce dossier ne peut pas être rejeté dans son état actuel. Statut actuel: " + dossier.getDossierStatus());
-        }
+        // Délègue le changement de statut + historique + archivage documents
+        dossierService.reject(dossierId, reason);
 
-        dossier.setDossierStatus(DossierStatus.REJECTED);
-        dossier.setRejectionReason(reason);
-        dossier.setUpdatedAt(Instant.now());
+        // Recharge après la transaction interne
+        VisaDossier savedDossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé après rejet"));
+        Hibernate.initialize(savedDossier.getOwner());
 
-        VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        log.debug("Dossier rejeté avec succès - Statut: {}, Raison: {}", savedDossier.getDossierStatus(), savedDossier.getRejectionReason());
-        
-        // Initialiser les relations lazy pour éviter les erreurs de sérialisation
-        if (savedDossier.getOwner() != null) {
-            Hibernate.initialize(savedDossier.getOwner());
-        }
-        
-        // Créer une notification pour l'étudiant
+        // Notification agent-specific
         try {
             User student = savedDossier.getOwner();
             notificationService.createNotification(
@@ -347,13 +354,13 @@ public class AgentService {
                 it.vistafamiglia.notification.entity.Notification.NotificationType.DOSSIER_REJECTED,
                 "Dossier Rejeté",
                 "Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'agent " + agent.getFirstName() + " " + agent.getLastName() + ". Raison: " + reason,
-                "{\"dossierId\": " + savedDossier.getId() + ", \"agentId\": " + agent.getId() + ", \"reason\": \"" + reason + "\"}"
+                "{\"dossierId\": \"" + savedDossier.getId() + "\", \"agentId\": \"" + agent.getId() + "\", \"reason\": \"" + reason.replace("\"", "\\\"") + "\"}"
             );
         } catch (Exception e) {
-            log.warn("Erreur lors de la création de la notification: {}", e.getMessage());
-            // Ne pas bloquer le rejet si la notification échoue
+            log.warn("Erreur lors de la notification de rejet: {}", e.getMessage());
         }
-        
+
+        log.debug("Dossier {} rejeté avec succès via AgentService", dossierId);
         return savedDossier;
     }
 
@@ -383,24 +390,27 @@ public class AgentService {
             return dossier;
         }
 
-        // Pour les agents, vérifier que le propriétaire du dossier est un étudiant assigné à cet agent via PremiumAssignment
-        User dossierOwner = dossier.getOwner();
-        List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
-        
-        boolean isStudentAssigned = assignments.stream()
-                .anyMatch(assignment -> assignment.getStudent().getId().equals(dossierOwner.getId()));
-        
-        if (!isStudentAssigned) {
-            throw new RuntimeException("Ce dossier n'est pas accessible. L'étudiant propriétaire n'est pas assigné à cet agent.");
+        // Pour les agents, vérifier que le dossier est accessible via l'une de ces sources :
+        // 1. Le dossier est directement assigné à cet agent (champ assignedAgent)
+        boolean isDirectlyAssigned = dossier.getAssignedAgent() != null
+                && dossier.getAssignedAgent().getId().equals(agent.getId());
+
+        // 2. Le propriétaire du dossier est un étudiant assigné à cet agent via PremiumAssignment
+        boolean isStudentAssigned = false;
+        if (!isDirectlyAssigned) {
+            User dossierOwner = dossier.getOwner();
+            List<PremiumAssignment> assignments = premiumAssignmentRepository.findActiveByAgent(agent);
+            isStudentAssigned = assignments.stream()
+                    .anyMatch(assignment -> assignment.getStudent().getId().equals(dossierOwner.getId()));
         }
-        
-        // Vérifier que le dossier est assigné à cet agent
-        if (dossier.getAssignedAgent() == null || !dossier.getAssignedAgent().getId().equals(agent.getId())) {
-            throw new RuntimeException("Ce dossier n'est pas assigné à cet agent");
+
+        if (!isDirectlyAssigned && !isStudentAssigned) {
+            throw new RuntimeException("Ce dossier n'est pas accessible. Il n'est ni assigné à cet agent, ni lié via un étudiant premium.");
         }
-        
+
         // Accès autorisé
-        log.debug("Accès autorisé aux détails du dossier {}", dossierId);
+        log.debug("Accès autorisé aux détails du dossier {} (directAssigned={}, premiumAssigned={})",
+                dossierId, isDirectlyAssigned, isStudentAssigned);
         return dossier;
     }
 }

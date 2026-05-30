@@ -77,12 +77,14 @@ public class StudentProfile {
      * Indique si l'étudiant a fourni un diplôme de langue B2
      */
     @Column(name = "b2_certificate_provided")
+    @Builder.Default
     private Boolean b2CertificateProvided = false;
 
     /**
      * Indique si le diplôme de langue B2 a été validé
      */
     @Column(name = "b2_certificate_validated")
+    @Builder.Default
     private Boolean b2CertificateValidated = false;
 
     /**

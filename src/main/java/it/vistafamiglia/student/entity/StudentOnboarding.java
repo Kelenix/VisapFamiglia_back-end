@@ -68,12 +68,14 @@ public class StudentOnboarding {
      * Indique si le diplôme de langue B2 a été fourni
      */
     @Column(name = "b2_certificate_provided")
+    @Builder.Default
     private Boolean b2CertificateProvided = false;
 
     /**
      * Indique si le diplôme de langue B2 a été validé par l'administration
      */
     @Column(name = "b2_certificate_validated")
+    @Builder.Default
     private Boolean b2CertificateValidated = false;
 
     /**

@@ -73,12 +73,14 @@ public class Notification {
      * Statut de lecture de la notification
      */
     @Column(name = "is_read", nullable = false)
+    @Builder.Default
     private Boolean isRead = Boolean.FALSE;
 
     /**
      * Date de création de la notification
      */
     @Column(name = "created_at", nullable = false)
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     /**

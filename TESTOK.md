@@ -166,7 +166,7 @@ CODE_AGENT_MARCO = [noter ici la valeur retournée lors de la création]
 | 2 | Remplir infos | Marie / Durand / parent.marie@visapp.test / +237690000002 / Parent@2026 | - |
 | 3 | Cliquer "Continuer" → conditions | - | URL sans password ✅ |
 | 4 | Accepter conditions | - | Vers `/verify-info` |
-| 5 | Sur verify-info | Email étudiant : etudiant.jean@visapp.test | Champ "Email de l'étudiant" visible ✅ |
+| 5 | Sur verify-info | Email étudiant : etudiant.jea@visapp.test | Champ "Email de l'étudiant" visible ✅ |
 | 6 | Créer le compte | - | Redirection vers `/login` avec message succès |
 
 ---

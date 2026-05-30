@@ -115,7 +115,7 @@ public class ParentLinkController {
      */
     @PostMapping("/by-email")
     @PreAuthorize("hasRole('ROLE_PARENT')")
-    @Operation(summary = "Créer un lien parent-enfant par email", description = "Crée un lien de parenté en utilisant l'email de l'enfant")
+    @Operation(summary = "Créer un lien parent-enfant par email", description = "Crée un lien de parenté en utilisant l'email de l'enfant. Accepte optionnellement relationship et message.")
     public ResponseEntity<?> createByEmail(@AuthenticationPrincipal User parent, @RequestBody Map<String, String> request) {
         log.debug("Endpoint /by-email appelé - Parent: {}", parent != null ? parent.getEmail() : "null");
         try {
@@ -123,6 +123,10 @@ public class ParentLinkController {
             if (childEmail == null || childEmail.trim().isEmpty()) {
                 return ResponseEntity.badRequest().body(Map.of("error", "L'email de l'enfant est requis"));
             }
+
+            // Champs optionnels : compatibilité ascendante (clients existants n'envoient que childEmail)
+            String relationship = request.get("relationship");
+            String message = request.get("message");
 
             User child = userRepository.findByEmail(childEmail.trim())
                 .orElseThrow(() -> new RuntimeException("Aucun étudiant trouvé avec l'email: " + childEmail));
@@ -139,7 +143,25 @@ public class ParentLinkController {
             }
 
             ParentLink link = parentLinkService.create(parent, child.getId());
-            log.debug("Lien créé avec succès - ID: {}, Parent: {}, Enfant: {}", link.getId(), parent.getEmail(), child.getEmail());
+
+            // Persiste les méta-données si fournies (validation simple : non vides)
+            boolean metaChanged = false;
+            if (relationship != null && !relationship.trim().isEmpty()) {
+                link.setRelationship(relationship.trim());
+                metaChanged = true;
+            }
+            if (message != null && !message.trim().isEmpty()) {
+                // Tronquer à 1000 pour respecter la contrainte de colonne
+                String trimmed = message.trim();
+                link.setMessage(trimmed.length() > 1000 ? trimmed.substring(0, 1000) : trimmed);
+                metaChanged = true;
+            }
+            if (metaChanged) {
+                parentLinkRepository.save(link);
+            }
+
+            log.debug("Lien créé avec succès - ID: {}, Parent: {}, Enfant: {}, Relation: {}",
+                    link.getId(), parent.getEmail(), child.getEmail(), relationship);
             return ResponseEntity.ok(toDto(link));
         } catch (RuntimeException e) {
             log.warn("Erreur lors de la création du lien: {}", e.getMessage());
@@ -234,7 +256,7 @@ public class ParentLinkController {
      * Liste tous les liens de parenté (ADMIN/AGENT).
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AGENT')")
     @Operation(summary = "Lister tous les liens parent-enfant", description = "Retourne tous les liens de parenté")
     public ResponseEntity<List<ParentLinkDto>> listAll() {
         var links = parentLinkService.getAll();
@@ -321,7 +343,7 @@ public class ParentLinkController {
      * @return ResponseEntity contenant les informations du lien mis à jour
      */
     @PostMapping("/{id}/verify")
-    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT','ROLE_ADMIN')")
     @Operation(summary = "Vérifier un lien de parenté", description = "Approuve ou rejette un lien (AGENT/ADMIN)")
     public ResponseEntity<ParentLinkDto> verify(@PathVariable UUID id, @RequestParam boolean approve) {
         // Vérifier le lien (modifie le statut)

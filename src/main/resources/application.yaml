@@ -44,7 +44,7 @@ spring:
   sql:
     init:
       mode: always
-      data-locations: classpath:db/data/data.sql
+      data-locations: classpath:db/data/data.sql,classpath:db/data/test-data.sql
 
   # Configuration des tâches et threads
   task:

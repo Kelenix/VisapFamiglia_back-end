@@ -599,6 +599,38 @@ public class UserService implements UserDetailsService {
     }
 
     /**
+     * Change le mot de passe de l'utilisateur connecté après vérification du mot de passe actuel.
+     *
+     * @param userId          ID de l'utilisateur
+     * @param currentPassword Mot de passe actuel (pour confirmation)
+     * @param newPassword     Nouveau mot de passe (validé par PasswordValidator)
+     * @throws IllegalArgumentException si le mot de passe actuel est incorrect ou le nouveau invalide
+     */
+    @Transactional
+    public void changePassword(UUID userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable avec l'ID: " + userId));
+
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new IllegalArgumentException("Le mot de passe actuel est requis.");
+        }
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Le mot de passe actuel est incorrect.");
+        }
+
+        // Valide la robustesse du nouveau mot de passe (mêmes règles que la réinitialisation)
+        it.vistafamiglia.securite.PasswordValidator.validate(newPassword);
+
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Le nouveau mot de passe doit être différent de l'ancien.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        log.info("Mot de passe modifié pour userId={} ({})", userId, user.getEmail());
+    }
+
+    /**
      * Restaure un compte soft-deleted (admin uniquement).
      */
     @Transactional

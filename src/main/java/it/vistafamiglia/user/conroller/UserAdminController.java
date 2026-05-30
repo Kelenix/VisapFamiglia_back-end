@@ -3,16 +3,19 @@ package it.vistafamiglia.user.conroller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.user.dto.UserDto;
+import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Contrôleur REST pour la gestion administrative des utilisateurs.
@@ -41,6 +44,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "User Admin", description = "Endpoints d'administration des utilisateurs")
 public class UserAdminController {
 
@@ -57,5 +61,39 @@ public class UserAdminController {
         var users = userRepository.findAll();
         var dtos = users.stream().map(userMapper::toDto).toList();
         return ResponseEntity.ok(dtos);
+    }
+
+    /**
+     * Active ou desactive le statut premium d'un utilisateur (ADMIN uniquement).
+     */
+    @PatchMapping("/{userId}/premium")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Transactional
+    @Operation(summary = "Changer le statut premium", description = "Active ou desactive le statut premium d'un utilisateur")
+    public ResponseEntity<?> togglePremium(@PathVariable UUID userId, @RequestBody Map<String, Boolean> body) {
+        try {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException("Utilisateur non trouve avec l'ID: " + userId));
+
+            Boolean premiumActive = body.get("premiumActive");
+            if (premiumActive == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Le champ premiumActive est requis"));
+            }
+
+            user.setPremiumActive(premiumActive);
+            userRepository.save(user);
+
+            log.info("Statut premium de l'utilisateur {} ({}) change a: {}", user.getEmail(), userId, premiumActive);
+
+            return ResponseEntity.ok(Map.of(
+                "message", premiumActive ? "Statut premium active" : "Statut premium desactive",
+                "userId", userId.toString(),
+                "premiumActive", premiumActive,
+                "user", userMapper.toDto(user)
+            ));
+        } catch (RuntimeException e) {
+            log.warn("Erreur changement premium pour {}: {}", userId, e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

@@ -7,8 +7,10 @@ import it.vistafamiglia.dossier.dto.ContactAgentResponse;
 import it.vistafamiglia.dossier.dto.CreateDossierRequest;
 import it.vistafamiglia.dossier.dto.DossierHistoryEntryDto;
 import it.vistafamiglia.dossier.dto.DossierResponse;
+import it.vistafamiglia.dossier.entity.ContactRequest;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.mapper.DossierMapper;
+import it.vistafamiglia.dossier.repository.ContactRequestRepository;
 import it.vistafamiglia.dossier.repository.DossierStatusHistoryRepository;
 import it.vistafamiglia.dossier.service.DossierService;
 import it.vistafamiglia.user.entity.User;
@@ -72,6 +74,7 @@ public class DossierController {
     private final MessageService messageService;
     private final PolicyService policyService;
     private final DossierStatusHistoryRepository historyRepository;
+    private final ContactRequestRepository contactRequestRepository;
 
     /**
      * Vérifie que l'utilisateur est le propriétaire du dossier.
@@ -369,27 +372,36 @@ public class DossierController {
 
     @PostMapping("/{id}/contact-agent")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Contacter un agent Visa", description = "Crée une demande de contact avec un agent Visa pour un dossier spécifique")
+    @Operation(summary = "Contacter un agent Visa", description = "Crée et persiste une demande de contact avec un agent Visa pour un dossier spécifique")
     public ResponseEntity<ContactAgentResponse> contactAgent(
             @PathVariable UUID id,
-            @RequestBody @Valid ContactAgentRequest request) {
-        
+            @RequestBody @Valid ContactAgentRequest request,
+            @AuthenticationPrincipal User currentUser) {
+
         // Vérifier que le dossier existe
         VisaDossier dossier = dossierService.get(id);
-        
-        // Simuler la création d'une demande de contact
-        String requestId = "REQ-" + System.currentTimeMillis();
-        
+
+        // Persister la demande de contact
+        ContactRequest saved = contactRequestRepository.save(
+            ContactRequest.builder()
+                .dossier(dossier)
+                .requester(currentUser)
+                .subject(request.getSubject())
+                .message(request.getMessage())
+                .preferredContactType(request.getPreferredContactType().name())
+                .build()
+        );
+
         ContactAgentResponse response = new ContactAgentResponse(
-            requestId,
+            saved.getId().toString(),
             "Votre demande de contact a été enregistrée. Un agent Visa vous contactera dans les plus brefs délais.",
             "PENDING",
             request.getPreferredContactType().name(),
-            java.time.Instant.now(),
+            saved.getCreatedAt(),
             24, // 24 heures de délai estimé
             null // Pas d'agent assigné immédiatement
         );
-        
+
         return ResponseEntity.ok(response);
     }
 
@@ -400,15 +412,27 @@ public class DossierController {
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Approuver un dossier", description = "Approuve un dossier de visa soumis (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> approve(@PathVariable UUID id) {
-        VisaDossier dossier = dossierService.get(id);
-        dossierService.approve(id);
-        
-        Map<String, String> response = new HashMap<>();
-        response.put("message", messageService.getDossierApprovalMessage(dossier.getDossierNumber()));
-        response.put("status", "APPROVED");
-        response.put("dossierId", id.toString());
-        
-        return ResponseEntity.ok(response);
+        try {
+            VisaDossier dossier = dossierService.get(id);
+            dossierService.approve(id);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", messageService.getDossierApprovalMessage(dossier.getDossierNumber()));
+            response.put("status", "APPROVED");
+            response.put("dossierId", id.toString());
+
+            return ResponseEntity.ok(response);
+        } catch (IllegalStateException e) {
+            log.warn("Approbation refusée pour le dossier {}: {}", id, e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            log.error("Erreur lors de l'approbation du dossier {}: {}", id, e.getMessage(), e);
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Erreur lors de l'approbation: " + e.getMessage());
+            return ResponseEntity.internalServerError().body(error);
+        }
     }
 
     /**
@@ -418,17 +442,29 @@ public class DossierController {
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Rejeter un dossier", description = "Rejette un dossier de visa avec une raison (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> reject(@PathVariable UUID id, @RequestBody Map<String, String> body) {
-        VisaDossier dossier = dossierService.get(id);
-        String reason = body != null ? body.get("reason") : "Raison non spécifiée";
-        dossierService.reject(id, reason);
-        
-        Map<String, String> response = new HashMap<>();
-        response.put("message", messageService.getDossierRejectionMessage(dossier.getDossierNumber(), reason));
-        response.put("status", "REJECTED");
-        response.put("dossierId", id.toString());
-        response.put("reason", reason);
-        
-        return ResponseEntity.ok(response);
+        try {
+            VisaDossier dossier = dossierService.get(id);
+            String reason = body != null ? body.get("reason") : "Raison non spécifiée";
+            dossierService.reject(id, reason);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", messageService.getDossierRejectionMessage(dossier.getDossierNumber(), reason));
+            response.put("status", "REJECTED");
+            response.put("dossierId", id.toString());
+            response.put("reason", reason);
+
+            return ResponseEntity.ok(response);
+        } catch (IllegalStateException e) {
+            log.warn("Rejet refusé pour le dossier {}: {}", id, e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            log.error("Erreur lors du rejet du dossier {}: {}", id, e.getMessage(), e);
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Erreur lors du rejet: " + e.getMessage());
+            return ResponseEntity.internalServerError().body(error);
+        }
     }
 
     /**
@@ -438,15 +474,27 @@ public class DossierController {
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_AGENT')")
     @Operation(summary = "Mettre en révision un dossier", description = "Met un dossier en révision pour examen détaillé (Admin/Agent uniquement)")
     public ResponseEntity<Map<String, String>> review(@PathVariable UUID id) {
-        VisaDossier dossier = dossierService.get(id);
-        dossierService.review(id);
-        
-        Map<String, String> response = new HashMap<>();
-        response.put("message", messageService.getDossierReviewMessage(dossier.getDossierNumber()));
-        response.put("status", "IN_REVIEW");
-        response.put("dossierId", id.toString());
-        
-        return ResponseEntity.ok(response);
+        try {
+            VisaDossier dossier = dossierService.get(id);
+            dossierService.review(id);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", messageService.getDossierReviewMessage(dossier.getDossierNumber()));
+            response.put("status", "IN_REVIEW");
+            response.put("dossierId", id.toString());
+
+            return ResponseEntity.ok(response);
+        } catch (IllegalStateException e) {
+            log.warn("Mise en révision refusée pour le dossier {}: {}", id, e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            log.error("Erreur lors de la mise en révision du dossier {}: {}", id, e.getMessage(), e);
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Erreur lors de la mise en révision: " + e.getMessage());
+            return ResponseEntity.internalServerError().body(error);
+        }
     }
 
     /**

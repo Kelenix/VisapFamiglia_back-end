@@ -7,7 +7,6 @@ import it.vistafamiglia.student.service.OnboardingStats;
 import it.vistafamiglia.student.service.StudentOnboardingService;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.service.UserService;
-import it.vistafamiglia.securite.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -15,8 +14,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -43,7 +40,6 @@ public class StudentOnboardingController {
 
     private final StudentOnboardingService onboardingService;
     private final UserService userService;
-    private final JwtService jwtService;
 
     @org.springframework.beans.factory.annotation.Value("${app.upload.path:uploads}")
     private String uploadBasePath;
@@ -476,29 +472,6 @@ public class StudentOnboardingController {
             return ResponseEntity.status(500).body(errorResponse);
         }
     }
-
-    /**
-     * DTO pour la soumission d'un diplôme B2
-     */
-
-    /**
-     *
-
-    public static class B2CertificateRequest {
-        private String filename;
-        private String certificateType;
-        private String score;
-
-        // Getters et setters
-        public String getFilename() { return filename; }
-        public void setFilename(String filename) { this.filename = filename; }
-        public String getCertificateType() { return certificateType; }
-        public void setCertificateType(String certificateType) { this.certificateType = certificateType; }
-        public String getScore() { return score; }
-        public void setScore(String score) { this.score = score; }
-    }
-*/
-
 
     /**
      * DTO pour la validation d'un diplôme B2

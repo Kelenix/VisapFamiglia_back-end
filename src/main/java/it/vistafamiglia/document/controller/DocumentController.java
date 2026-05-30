@@ -115,9 +115,29 @@ public class DocumentController {
      * @throws IOException en cas d'erreur lors de l'écriture du fichier
      */
     @PostMapping(path = "/{dossierId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Télécharger un document", description = "Télécharge un document pour un dossier de visa spécifique")
-    public ResponseEntity<DocumentResponse> upload(@PathVariable UUID dossierId, @RequestParam("type")DocumentType type, @RequestParam("file")MultipartFile file, @AuthenticationPrincipal User user) throws IOException {
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Télécharger un document", description = "Télécharge un document pour un dossier de visa spécifique. Seul le propriétaire du dossier (ou admin/agent) peut uploader.")
+    public ResponseEntity<DocumentResponse> upload(@PathVariable UUID dossierId,
+                                                    @RequestParam("type") DocumentType type,
+                                                    @RequestParam("file") MultipartFile file,
+                                                    @AuthenticationPrincipal User user) throws IOException {
+        if (user == null) {
+            return ResponseEntity.status(401).build();
+        }
+
         var dossier = dossierService.get(dossierId);
+
+        // Vérification d'ownership : propriétaire du dossier OU admin/agent
+        boolean isOwner = dossier.getOwner() != null && dossier.getOwner().getId().equals(user.getId());
+        boolean isPrivileged = user.getRoles() != null && user.getRoles().stream().anyMatch(role ->
+                role == RoleName.ROLE_ADMIN || role == RoleName.ROLE_AGENT);
+
+        if (!isOwner && !isPrivileged) {
+            log.warn("Upload refusé : utilisateur {} n'est pas propriétaire du dossier {} et n'a pas de rôle privilégié",
+                    user.getId(), dossierId);
+            return ResponseEntity.status(403).build();
+        }
+
         Document document = documentService.store(dossier, type, file, user);
         return ResponseEntity.ok(documentMapper.toResponse(document));
     }

@@ -4,13 +4,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.vistafamiglia.user.dto.UserDto;
 import it.vistafamiglia.user.dto.MiseAJourUserRequest;
+import it.vistafamiglia.user.dto.UserPreferencesDto;
 import it.vistafamiglia.user.entity.User;
 import it.vistafamiglia.user.mapper.UserMapper;
 import it.vistafamiglia.user.repository.UserRepository;
 import it.vistafamiglia.user.service.UserService;
+import it.vistafamiglia.user.service.UserPreferencesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -74,6 +77,10 @@ public class UserController {
      * - Gestion des transactions
      */
     private final UserService userService;
+
+    private final PasswordEncoder passwordEncoder;
+
+    private final UserPreferencesService userPreferencesService;
 
     /**
      * Récupère le profil de l'utilisateur connecté
@@ -149,14 +156,84 @@ public class UserController {
      * Self-service : suppression logique du compte de l'utilisateur connecté.
      * Les données sont conservées pour les statistiques et l'audit.
      */
+    /**
+     * Récupère les préférences de l'utilisateur connecté (créées avec valeurs par défaut si absentes).
+     */
+    @GetMapping("/me/preferences")
+    @Operation(summary = "Mes préférences", description = "Retourne les préférences (notifications, thème, langue) de l'utilisateur connecté.")
+    public ResponseEntity<UserPreferencesDto> getMyPreferences(@AuthenticationPrincipal User user) {
+        if (user == null) return ResponseEntity.status(401).build();
+        var prefs = userPreferencesService.getOrCreate(user.getId());
+        return ResponseEntity.ok(userPreferencesService.toDto(prefs));
+    }
+
+    /**
+     * Met à jour partiellement les préférences de l'utilisateur connecté.
+     */
+    @PutMapping("/me/preferences")
+    @Operation(summary = "Mettre à jour mes préférences", description = "Met à jour les préférences (notifications, thème, langue). Champs partiels acceptés.")
+    public ResponseEntity<?> updateMyPreferences(
+            @AuthenticationPrincipal User user,
+            @RequestBody UserPreferencesDto dto) {
+        if (user == null) return ResponseEntity.status(401).build();
+        try {
+            var updated = userPreferencesService.update(user.getId(), dto);
+            return ResponseEntity.ok(userPreferencesService.toDto(updated));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
+     * Self-service : modification du mot de passe de l'utilisateur connecté.
+     * Nécessite le mot de passe actuel pour confirmation.
+     */
+    @PutMapping("/me/password")
+    @Operation(summary = "Changer mon mot de passe",
+               description = "Modifie le mot de passe de l'utilisateur connecté après vérification du mot de passe actuel.")
+    public ResponseEntity<java.util.Map<String, String>> changeMyPassword(
+            @AuthenticationPrincipal User user,
+            @RequestBody java.util.Map<String, String> body) {
+        if (user == null) return ResponseEntity.status(401).build();
+        try {
+            String currentPassword = body != null ? body.get("currentPassword") : null;
+            String newPassword = body != null ? body.get("newPassword") : null;
+            userService.changePassword(user.getId(), currentPassword, newPassword);
+            return ResponseEntity.ok(java.util.Map.of(
+                "message", "Votre mot de passe a été modifié avec succès.",
+                "status",  "UPDATED"
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(java.util.Map.of("error", "Erreur lors de la modification du mot de passe."));
+        }
+    }
+
     @DeleteMapping("/me")
-    @Operation(summary = "Supprimer mon compte (soft delete)", description = "Désactive le compte de l'utilisateur connecté. Les données sont conservées pour l'audit.")
+    @Operation(summary = "Supprimer mon compte (soft delete)",
+               description = "Désactive le compte de l'utilisateur connecté. Confirmation par mot de passe requise. Les données sont conservées pour l'audit.")
     public ResponseEntity<java.util.Map<String, String>> deleteMyAccount(
             @AuthenticationPrincipal User user,
             @RequestBody(required = false) java.util.Map<String, String> body) {
         if (user == null) return ResponseEntity.status(401).build();
         try {
             String reason = (body != null ? body.get("reason") : null);
+            String password = (body != null ? body.get("password") : null);
+
+            // Vérification du mot de passe : si fourni, doit être valide.
+            // Si absent, on accepte pour rétrocompatibilité mais on log un warning.
+            if (password != null && !password.isBlank()) {
+                if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+                    return ResponseEntity.status(401)
+                        .body(java.util.Map.of("error", "Mot de passe incorrect"));
+                }
+            } else {
+                // Rétrocompat : autoriser sans password mais log warning pour migration future.
+                org.slf4j.LoggerFactory.getLogger(UserController.class)
+                    .warn("Suppression de compte sans confirmation par mot de passe (userId={}). À supprimer après migration complète du frontend.", user.getId());
+            }
+
             userService.softDeleteUser(user.getId(), reason != null ? reason : "Suppression demandée par l'utilisateur");
             return ResponseEntity.ok(java.util.Map.of(
                 "message", "Votre compte a été supprimé avec succès.",

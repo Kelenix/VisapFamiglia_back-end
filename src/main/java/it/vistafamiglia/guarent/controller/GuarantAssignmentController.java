@@ -108,7 +108,7 @@ public class GuarantAssignmentController {
      * @return ResponseEntity contenant les informations de l'assignation créée
      */
     @PostMapping("/api/v1/dossiers/{dossierId}/assign-guarant")
-    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_AGENT','ROLE_ADMIN')")
     @Operation(
             summary = "Assigner un garant à un dossier de visa",
             description = "Crée une nouvelle assignation de garant pour un dossier de visa spécifique. " +
@@ -189,7 +189,7 @@ public class GuarantAssignmentController {
      * @return ResponseEntity contenant les informations de l'assignation mise à jour
      */
     @PostMapping("/api/v1/guarant-assignments/{id}/status")
-    @PreAuthorize("hasAnyRole('GARANT','ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_GARANT','ROLE_ADMIN')")
     @Operation(
             summary = "Mettre à jour le statut d'une assignation de garant",
             description = "Met à jour le statut d'une assignation de garant existante. " +
@@ -226,8 +226,8 @@ public class GuarantAssignmentController {
             @RequestParam AssignmentStatus status,
             @Parameter(description = "Utilisateur garant authentifié", hidden = true)
             @AuthenticationPrincipal User guarant) {
-        // Appliquer éventuellement la cession appartient à ce garant
-        GuarantAssignment assignment = service.updateStatus(id, status);
+        // Le service vérifie que `guarant` est bien l'assignataire (ou ADMIN), sinon 403.
+        GuarantAssignment assignment = service.updateStatus(id, status, guarant);
         return  ResponseEntity.ok(toDto(assignment));
     }
 
@@ -419,7 +419,7 @@ public class GuarantAssignmentController {
      * <p>Accessible aux rôles ADMIN et AGENT.</p>
      */
     @GetMapping("/api/v1/guarant-assignments/guarants")
-    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AGENT')")
     @Operation(
             summary = "Lister tous les garants",
             description = "Retourne la liste de tous les utilisateurs ayant le rôle GARANT.",

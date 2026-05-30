@@ -55,18 +55,21 @@ public class PremiumAssignment {
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
+    @Builder.Default
     private AssignmentStatus status = AssignmentStatus.ACTIVE;
 
     /**
      * Date de création de l'assignation
      */
     @Column(name = "created_at", nullable = false)
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     /**
      * Date de dernière mise à jour
      */
     @Column(name = "updated_at", nullable = false)
+    @Builder.Default
     private Instant updatedAt = Instant.now();
 
     /**

@@ -88,6 +88,7 @@ public class ParentProfile {
      * Valeur par défaut : "fr"
      */
     @Column(name = "preferred_language")
+    @Builder.Default
     private String preferredLanguage = "fr";
 
     /**
@@ -118,5 +119,6 @@ public class ParentProfile {
      * mais ses données sont conservées pour l'audit
      */
     @Column(name = "is_active", nullable = false)
+    @Builder.Default
     private Boolean isActive = true;
 }

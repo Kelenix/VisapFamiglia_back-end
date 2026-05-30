@@ -14,6 +14,7 @@ import it.vistafamiglia.notification.entity.Notification;
 import it.vistafamiglia.notification.repository.NotificationRepository;
 import it.vistafamiglia.notification.service.NotificationService;
 import it.vistafamiglia.user.entity.User;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -79,14 +80,26 @@ public class DossierService {
     /** Repository pour l'historique des statuts de dossier */
     private final DossierStatusHistoryRepository historyRepo;
 
+    /** EntityManager pour rattacher les entités détachées (ex: User du SecurityContext) */
+    private final EntityManager entityManager;
+
     /** Enregistre une transition de statut dans l'historique. */
     private void recordHistory(VisaDossier dossier, DossierStatus oldStatus,
                                DossierStatus newStatus, User changedBy, String comment) {
+        // Le User du SecurityContext est potentiellement détaché (chargé par le filtre JWT
+        // dans une session Hibernate différente). On utilise getReference() pour obtenir
+        // un proxy managé sans requête supplémentaire, évitant le
+        // "detached entity passed to persist" de Hibernate.
+        User managedUser = null;
+        if (changedBy != null && changedBy.getId() != null) {
+            managedUser = entityManager.getReference(User.class, changedBy.getId());
+        }
+
         DossierStatusHistory entry = DossierStatusHistory.builder()
                 .dossier(dossier)
                 .oldStatus(oldStatus)
                 .newStatus(newStatus)
-                .changedBy(changedBy)
+                .changedBy(managedUser)
                 .comment(comment)
                 .build();
         historyRepo.save(entry);
@@ -484,8 +497,8 @@ public class DossierService {
      *
      * <p>Cette méthode change le statut d'un dossier de SUBMITTED à APPROVED,
      * marquant l'approbation officielle du dossier par un administrateur.
-     * Tous les documents du dossier sont automatiquement supprimés de la base de données
-     * pour libérer l'espace de stockage, mais le dossier reste pour les statistiques.</p>
+     * Tous les documents du dossier passent au statut ARCHIVED pour les conserver
+     * à des fins d'audit sans les supprimer.</p>
      *
      * @param id L'identifiant du dossier à approuver
      */
@@ -501,7 +514,8 @@ public class DossierService {
         dossier.setUpdatedAt(Instant.now());
         VisaDossier approvedDossier = repo.save(dossier);
         recordHistory(approvedDossier, oldStatusApprove, DossierStatus.APPROVED, currentUser(), "Dossier approuvé");
-        log.info("Dossier {} approuvé", id);
+        archiveDocuments(id);
+        log.info("Dossier {} approuvé — documents archivés", id);
     }
 
     /**
@@ -509,8 +523,8 @@ public class DossierService {
      *
      * <p>Cette méthode change le statut d'un dossier de SUBMITTED à REJECTED,
      * marquant le rejet du dossier par un administrateur avec une raison.
-     * Tous les documents du dossier sont automatiquement supprimés de la base de données
-     * pour libérer l'espace de stockage, mais le dossier reste pour les statistiques.</p>
+     * Tous les documents du dossier passent au statut ARCHIVED pour les conserver
+     * à des fins d'audit sans les supprimer.</p>
      *
      * @param id L'identifiant du dossier à rejeter
      * @param reason La raison du rejet
@@ -528,7 +542,26 @@ public class DossierService {
         dossier.setUpdatedAt(Instant.now());
         VisaDossier rejectedDossier = repo.save(dossier);
         recordHistory(rejectedDossier, oldStatusReject, DossierStatus.REJECTED, currentUser(), reason);
-        log.info("Dossier {} rejeté. Raison: {}", id, reason);
+        archiveDocuments(id);
+        log.info("Dossier {} rejeté — documents archivés. Raison: {}", id, reason);
+    }
+
+    /**
+     * Archive tous les documents d'un dossier (passe leur statut à ARCHIVED).
+     * Appelé après l'approbation ou le rejet d'un dossier pour préserver les documents.
+     */
+    private void archiveDocuments(UUID dossierId) {
+        try {
+            List<Document> documents = documentService.findByDossierId(dossierId);
+            for (Document doc : documents) {
+                doc.setVerificationStatus(DocVerificationStatus.ARCHIVED);
+                doc.setUpdatedAt(java.time.Instant.now());
+                documentRepository.save(doc);
+            }
+            log.debug("{} document(s) archivé(s) pour le dossier {}", documents.size(), dossierId);
+        } catch (Exception e) {
+            log.warn("Erreur lors de l'archivage des documents du dossier {}: {}", dossierId, e.getMessage());
+        }
     }
 
     /**
@@ -556,7 +589,7 @@ public class DossierService {
             // Les documents restent en attente de vérification
         }
         
-        System.out.println("=== DEBUG: Dossier " + id + " mis en révision avec " + documents.size() + " documents ===");
+        log.debug("Dossier {} mis en révision avec {} documents", id, documents.size());
     }
 
     /**
@@ -566,18 +599,18 @@ public class DossierService {
      */
     @Transactional
     public void renew(UUID id) {
-        System.out.println("=== DEBUG: Tentative de renouvellement du dossier ID: " + id + " ===");
-        
+        log.debug("Tentative de renouvellement du dossier ID: {}", id);
+
         try {
             VisaDossier dossier = get(id);
-            System.out.println("=== DEBUG: Dossier trouvé - ID: " + dossier.getId() + ", Statut: " + dossier.getDossierStatus() + " ===");
-            
+            log.debug("Dossier trouvé - ID: {}, Statut: {}", dossier.getId(), dossier.getDossierStatus());
+
             // Vérifier que le dossier est bien rejeté
             if (dossier.getDossierStatus() != DossierStatus.REJECTED) {
-                System.out.println("=== DEBUG: Erreur - Le dossier n'est pas rejeté, statut actuel: " + dossier.getDossierStatus() + " ===");
+                log.warn("Le dossier {} n'est pas rejeté, statut actuel: {}", id, dossier.getDossierStatus());
                 throw new IllegalStateException("Seuls les dossiers rejetés peuvent être renouvelés. Statut actuel: " + dossier.getDossierStatus());
             }
-            
+
             // Remettre le dossier en statut DRAFT
             DossierStatus oldStatusRenew = dossier.getDossierStatus();
             dossier.setDossierStatus(DossierStatus.DRAFT);
@@ -585,11 +618,10 @@ public class DossierService {
             dossier.setUpdatedAt(Instant.now());
             VisaDossier renewedDossier = repo.save(dossier);
             recordHistory(renewedDossier, oldStatusRenew, DossierStatus.DRAFT, dossier.getOwner(), "Dossier renouvelé après rejet");
-            System.out.println("=== DEBUG: Dossier renouvelé avec succès - Nouveau statut: " + dossier.getDossierStatus() + " ===");
-            
+            log.info("Dossier {} renouvelé avec succès - Nouveau statut: {}", id, dossier.getDossierStatus());
+
         } catch (Exception e) {
-            System.out.println("=== DEBUG: Erreur lors du renouvellement du dossier ID " + id + ": " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("Erreur lors du renouvellement du dossier ID {}: {}", id, e.getMessage(), e);
             throw e;
         }
     }

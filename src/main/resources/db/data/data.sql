@@ -162,4 +162,14 @@ INSERT INTO site_configs (config_key, config_value, description) VALUES
 ('navbar.item.8.url',  '/visa-premium',    'URL nav 8')
 ON CONFLICT (config_key) DO NOTHING;
 
+-- ──────────────────────────────────────────────────────────────
+-- Mise à jour du CHECK constraint sur documents.status
+-- Hibernate ddl-auto:update ne met pas à jour les CHECK constraints
+-- existants lorsque l'enum Java évolue. On drop/recreate de manière
+-- idempotente pour inclure toutes les valeurs de DocVerificationStatus.
+-- ──────────────────────────────────────────────────────────────
+ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_status_check;
+ALTER TABLE documents ADD CONSTRAINT documents_status_check
+    CHECK (status IN ('UPLOADED','IN_REVIEW','VERIFIED','REJECTED','ARCHIVED'));
+
 -- Soft delete columns handled by Hibernate ddl-auto:update

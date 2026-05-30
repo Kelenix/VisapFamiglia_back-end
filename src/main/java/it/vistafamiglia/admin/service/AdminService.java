@@ -1,5 +1,7 @@
 package it.vistafamiglia.admin.service;
 
+import it.vistafamiglia.admin.dto.DossierStatisticsDto;
+import it.vistafamiglia.admin.dto.UserStatisticsDto;
 import it.vistafamiglia.dossier.entity.DossierStatus;
 import it.vistafamiglia.dossier.entity.VisaDossier;
 import it.vistafamiglia.dossier.repository.VisaDossierRepository;
@@ -60,10 +62,42 @@ public class AdminService {
     private final GuarantAssignmentRepository guarantAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Retourne les statistiques de dossiers sous forme typée.
+     * Remplace le cast non sécurisé du Map.
+     */
+    @Transactional(readOnly = true)
+    public DossierStatisticsDto getDossierStatistics() {
+        return new DossierStatisticsDto(
+            visaDossierRepository.count(),
+            visaDossierRepository.countByDossierStatus(DossierStatus.SUBMITTED),
+            visaDossierRepository.countByDossierStatus(DossierStatus.IN_REVIEW),
+            visaDossierRepository.countByDossierStatus(DossierStatus.APPROVED),
+            visaDossierRepository.countByDossierStatus(DossierStatus.REJECTED),
+            visaDossierRepository.countByDossierStatus(DossierStatus.DRAFT)
+        );
+    }
+
+    /**
+     * Retourne les statistiques utilisateur sous forme typée.
+     * Remplace le cast non sécurisé du Map.
+     */
+    @Transactional(readOnly = true)
+    public UserStatisticsDto getUserStatistics() {
+        return new UserStatisticsDto(
+            userRepository.count(),
+            userRepository.countByRolesContaining(RoleName.ROLE_ETUDIANT),
+            userRepository.countByRolesContaining(RoleName.ROLE_PARENT),
+            userRepository.countByRolesContaining(RoleName.ROLE_GARANT),
+            userRepository.countByRolesContaining(RoleName.ROLE_AGENT),
+            userRepository.countByRolesContaining(RoleName.ROLE_ADMIN)
+        );
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> getGlobalStatistics() {
         Map<String, Object> stats = new HashMap<>();
-        
+
         // Statistiques des dossiers
         Map<String, Long> dossierStats = new HashMap<>();
         dossierStats.put("total", visaDossierRepository.count());
@@ -108,6 +142,38 @@ public class AdminService {
         }
     }
 
+    /**
+     * Recherche/filtre des étudiants côté serveur.
+     *
+     * <p>Méthode additive : si {@code search} est null/vide, retourne tous les étudiants
+     * (comportement identique à {@link #getAllStudents()}). Sinon, filtre par prénom,
+     * nom ou email (insensible à la casse).</p>
+     *
+     * @param search Terme de recherche optionnel (prénom, nom ou email)
+     * @return Liste des étudiants correspondants
+     */
+    @Transactional(readOnly = true)
+    public List<User> searchStudents(String search) {
+        try {
+            List<User> students = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+            if (search == null || search.isBlank()) {
+                return students;
+            }
+            final String term = search.trim().toLowerCase();
+            return students.stream()
+                    .filter(u -> {
+                        String first = u.getFirstName() != null ? u.getFirstName().toLowerCase() : "";
+                        String last  = u.getLastName()  != null ? u.getLastName().toLowerCase()  : "";
+                        String email = u.getEmail()     != null ? u.getEmail().toLowerCase()     : "";
+                        return first.contains(term) || last.contains(term) || email.contains(term);
+                    })
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error("Erreur lors de la recherche des étudiants (search={})", search, e);
+            return List.of();
+        }
+    }
+
     @Transactional(readOnly = true)
     public User getStudentDetails(UUID studentId) {
         return userRepository.findById(studentId)
@@ -116,7 +182,27 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getAllStudentsWithOnboardingStatus() {
+        return getAllStudentsWithOnboardingStatus(null);
+    }
+
+    /**
+     * Variante avec recherche serveur optionnelle.
+     * Si {@code search} est null/vide, comportement identique à la méthode sans paramètre.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getAllStudentsWithOnboardingStatus(String search) {
         List<User> students = userRepository.findByRolesContaining(RoleName.ROLE_ETUDIANT);
+        if (search != null && !search.isBlank()) {
+            final String term = search.trim().toLowerCase();
+            students = students.stream()
+                    .filter(u -> {
+                        String first = u.getFirstName() != null ? u.getFirstName().toLowerCase() : "";
+                        String last  = u.getLastName()  != null ? u.getLastName().toLowerCase()  : "";
+                        String email = u.getEmail()     != null ? u.getEmail().toLowerCase()     : "";
+                        return first.contains(term) || last.contains(term) || email.contains(term);
+                    })
+                    .collect(Collectors.toList());
+        }
         return students.stream()
                 .map(student -> {
                     Map<String, Object> studentInfo = new HashMap<>();
@@ -166,6 +252,9 @@ public class AdminService {
                         studentInfo.put("b2CertificateValidated", false);
                     }
                     
+                    // Statut premium de l'étudiant
+                    studentInfo.put("premiumActive", Boolean.TRUE.equals(student.getPremiumActive()));
+
                     return studentInfo;
                 })
                 .collect(Collectors.toList());
@@ -261,7 +350,7 @@ public class AdminService {
                 .type(Notification.NotificationType.DOSSIER_IN_REVIEW)
                 .title("Dossier en Révision")
                 .message("Votre dossier " + savedDossier.getDossierNumber() + " a été mis en révision par l'administrateur.")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + "}")
+                .metadata("{\"dossierId\": \"" + savedDossier.getId() + "\"}")
                 .isRead(false)
                 .createdAt(Instant.now())
                 .build();
@@ -275,111 +364,86 @@ public class AdminService {
 
     @Transactional
     public VisaDossier approveDossier(UUID dossierId) {
-        log.debug("Début de l'approbation du dossier {}", dossierId);
+        log.debug("Approbation du dossier {} via AdminService — délègue à DossierService", dossierId);
 
-        VisaDossier dossier = visaDossierRepository.findById(dossierId)
-                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
-        log.debug("Dossier trouvé - Statut actuel: {}", dossier.getDossierStatus());
-        
-        // Vérifier que le dossier est en statut IN_REVIEW
-        if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
-            throw new RuntimeException("Ce dossier ne peut pas être approuvé dans son état actuel");
-        }
-        
-        dossier.setDossierStatus(DossierStatus.APPROVED);
-        VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        
-        log.debug("Dossier approuvé - Nouveau statut: {}", savedDossier.getDossierStatus());
-        
-        // Créer une notification pour l'étudiant
+        // Délègue la logique core : validation statut + changement + historique + archivage documents
+        dossierService.approve(dossierId);
+
+        // Recharge le dossier mis à jour pour les notifications et le retour
+        VisaDossier savedDossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé après approbation"));
+
+        // Notifications admin-specific (étudiant + agent)
         try {
             User student = savedDossier.getOwner();
-            log.debug("Création de notification pour l'étudiant: {}", student.getEmail());
-            
-            Notification studentNotification = Notification.builder()
+            log.debug("Notification d'approbation pour l'étudiant: {}", student.getEmail());
+
+            notificationRepository.save(Notification.builder()
                 .user(student)
                 .type(Notification.NotificationType.DOSSIER_APPROVED)
                 .title("Dossier Approuvé")
                 .message("Félicitations ! Votre dossier " + savedDossier.getDossierNumber() + " a été approuvé par l'administrateur.")
-                .metadata("{\"dossierId\": " + savedDossier.getId() + "}")
+                .metadata("{\"dossierId\": \"" + savedDossier.getId() + "\"}")
                 .isRead(false)
                 .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(studentNotification);
-            
-            log.debug("Notification créée pour l'étudiant avec succès");
+                .build());
 
-            // Notifier l'agent si le dossier est assigné
             if (savedDossier.getAssignedAgent() != null) {
-                log.debug("Création de notification pour l'agent: {}", savedDossier.getAssignedAgent().getEmail());
-                
-                Notification agentNotification = Notification.builder()
+                notificationRepository.save(Notification.builder()
                     .user(savedDossier.getAssignedAgent())
                     .type(Notification.NotificationType.AGENT_DOSSIER_APPROVED)
                     .title("Dossier Approuvé")
                     .message("Le dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " a été approuvé par l'administrateur.")
-                    .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + "}")
+                    .metadata("{\"dossierId\": \"" + savedDossier.getId() + "\", \"studentId\": \"" + student.getId() + "\"}")
                     .isRead(false)
                     .createdAt(Instant.now())
-                    .build();
-                notificationRepository.save(agentNotification);
-                
-                log.debug("Notification créée pour l'agent avec succès");
-            } else {
-                log.debug("Aucun agent assigné à ce dossier");
+                    .build());
             }
         } catch (Exception e) {
-            log.error("Erreur lors de la création des notifications: {}", e.getMessage(), e);
+            log.error("Erreur lors de la création des notifications d'approbation: {}", e.getMessage(), e);
         }
 
-        log.debug("Fin de l'approbation du dossier {}", dossierId);
+        log.debug("Dossier {} approuvé avec succès", dossierId);
         return savedDossier;
     }
 
     @Transactional
     public VisaDossier rejectDossier(UUID dossierId, String reason) {
-        VisaDossier dossier = visaDossierRepository.findById(dossierId)
-                .orElseThrow(() -> new RuntimeException("Dossier non trouvé"));
-        
-        // Vérifier que le dossier est en statut IN_REVIEW
-        if (dossier.getDossierStatus() != DossierStatus.IN_REVIEW) {
-            throw new RuntimeException("Ce dossier ne peut pas être rejeté dans son état actuel");
-        }
-        
-        dossier.setDossierStatus(DossierStatus.REJECTED);
-        dossier.setRejectionReason(reason);
-        VisaDossier savedDossier = visaDossierRepository.save(dossier);
-        
-        // Créer une notification pour l'étudiant
+        log.debug("Rejet du dossier {} via AdminService — délègue à DossierService", dossierId);
+
+        // Délègue la logique core : validation statut + changement + historique + archivage documents
+        dossierService.reject(dossierId, reason);
+
+        // Recharge le dossier mis à jour pour les notifications et le retour
+        VisaDossier savedDossier = visaDossierRepository.findById(dossierId)
+                .orElseThrow(() -> new RuntimeException("Dossier non trouvé après rejet"));
+
+        // Notifications admin-specific (étudiant + agent)
         try {
             User student = savedDossier.getOwner();
-            Notification studentNotification = Notification.builder()
+            notificationRepository.save(Notification.builder()
                 .user(student)
                 .type(Notification.NotificationType.DOSSIER_REJECTED)
                 .title("Dossier Rejeté")
                 .message("Votre dossier " + savedDossier.getDossierNumber() + " a été rejeté par l'administrateur. Raison: " + reason)
-                .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"reason\": \"" + reason + "\"}")
+                .metadata("{\"dossierId\": \"" + savedDossier.getId() + "\", \"reason\": \"" + reason + "\"}")
                 .isRead(false)
                 .createdAt(Instant.now())
-                .build();
-            notificationRepository.save(studentNotification);
-            
-            // Notifier l'agent si le dossier est assigné
+                .build());
+
             if (savedDossier.getAssignedAgent() != null) {
-                Notification agentNotification = Notification.builder()
+                notificationRepository.save(Notification.builder()
                     .user(savedDossier.getAssignedAgent())
                     .type(Notification.NotificationType.AGENT_DOSSIER_REJECTED)
                     .title("Dossier Rejeté")
                     .message("Le dossier " + savedDossier.getDossierNumber() + " de " + student.getFirstName() + " " + student.getLastName() + " a été rejeté par l'administrateur. Raison: " + reason)
-                    .metadata("{\"dossierId\": " + savedDossier.getId() + ", \"studentId\": " + student.getId() + ", \"reason\": \"" + reason + "\"}")
+                    .metadata("{\"dossierId\": \"" + savedDossier.getId() + "\", \"studentId\": \"" + student.getId() + "\", \"reason\": \"" + reason + "\"}")
                     .isRead(false)
                     .createdAt(Instant.now())
-                    .build();
-                notificationRepository.save(agentNotification);
+                    .build());
             }
         } catch (Exception e) {
-            log.warn("Erreur lors de la création des notifications: {}", e.getMessage());
+            log.warn("Erreur lors de la création des notifications de rejet: {}", e.getMessage());
         }
 
         return savedDossier;

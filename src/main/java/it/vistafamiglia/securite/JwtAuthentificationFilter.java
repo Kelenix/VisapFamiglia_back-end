@@ -1,5 +1,6 @@
 package it.vistafamiglia.securite;
 
+import it.vistafamiglia.user.entity.User;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -8,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.Map;
 
 /**
  * Filtre d'authentification JWT pour Spring Security
@@ -92,6 +96,12 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                     log.debug("Authentification JWT réussie pour l’utilisateur : {} sur demande: {}", username, requestURI);
+
+                    // Sliding session : si le token a moins de 50% de TTL restant,
+                    // on régénère un JWT frais et on ré-émet le cookie httpOnly.
+                    // Une activité régulière maintient la session indéfiniment ;
+                    // une inactivité > TTL force la reconnexion.
+                    maybeSlideSession(jwt, userDetails, response);
                 }
             }
         } catch (Exception e) {
@@ -99,6 +109,41 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
             log.warn("Échec du traitement du jeton JWT pour la demande {}: {}", requestURI, e.getMessage());
         }
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Si le JWT courant a consommé plus de 50% de sa durée de vie, génère
+     * un nouveau token avec un TTL frais et le ré-émet via le cookie httpOnly.
+     * Aucun changement côté client : le cookie est simplement remplacé.
+     */
+    private void maybeSlideSession(String currentToken, UserDetails userDetails, HttpServletResponse response) {
+        try {
+            long ttl = jwtService.getAccessTokenTtlSeconds();
+            long remaining = jwtService.getRemainingValiditySeconds(currentToken);
+            if (remaining <= 0 || remaining > ttl / 2) {
+                return; // Token encore frais (> 50% TTL) ou invalide
+            }
+
+            // userDetails est une instance User dans cette application
+            if (!(userDetails instanceof User user)) {
+                return;
+            }
+
+            String newToken = jwtService.genereLeToken(user, Map.of("roles", user.getRoles()));
+            ResponseCookie cookie = ResponseCookie.from("authToken", newToken)
+                    .httpOnly(true)
+                    .secure(false)   // true en production (HTTPS) — aligné avec AuthController
+                    .sameSite("Lax")
+                    .maxAge(Duration.ofSeconds(ttl))
+                    .path("/")
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            log.debug("Sliding session : cookie authToken renouvelé pour {} ({}s restants → {}s)",
+                    user.getEmail(), remaining, ttl);
+        } catch (Exception e) {
+            // Échec du renouvellement non bloquant : le token actuel reste valide.
+            log.debug("Sliding session non appliquée : {}", e.getMessage());
+        }
     }
 
     private String extractFromCookie(HttpServletRequest request, String name) {

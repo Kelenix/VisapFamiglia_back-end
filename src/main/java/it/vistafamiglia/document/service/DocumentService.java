@@ -405,15 +405,4 @@ public class DocumentService {
     }
 
 
-    /**
-     * Expose le repository pour un usage interne si vraiment nécessaire.
-     *
-     * <p><strong>Attention :</strong> Cette méthode est exposée uniquement
-     * pour des cas d'usage internes spécifiques où l'accès direct au repository
-     * est nécessaire. Elle doit être utilisée avec précaution et uniquement
-     * dans des contextes où les méthodes publiques du service ne sont pas suffisantes.</p>
-     *
-     * @return Le repository des documents pour un usage interne
-     */
-    public DocumentRepository repository() { return documentRepository; }
 }

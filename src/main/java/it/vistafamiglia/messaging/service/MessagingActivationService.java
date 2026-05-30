@@ -145,26 +145,26 @@ public class MessagingActivationService {
     }
     
     /**
-     * Récupère le statut de la messagerie pour un étudiant
-     * 
+     * Récupère le statut de la messagerie pour un étudiant — vue ÉTUDIANT.
+     * Ne retourne JAMAIS le code d'activation lui-même ; l'étudiant doit le recevoir
+     * par un autre canal (admin lui communique de vive voix / par email externe).
+     *
      * @param studentId L'ID de l'étudiant
-     * @return Map contenant le statut d'activation
+     * @return Map contenant uniquement le statut d'activation et la présence d'un code (booléen)
      */
     @Transactional(readOnly = true)
     public Map<String, Object> getMessagingStatus(UUID studentId) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Étudiant non trouvé"));
-        
+
         Map<String, Object> status = new HashMap<>();
         status.put("activated", Boolean.TRUE.equals(student.getMessagingActivated()));
-        
-        // Vérifier s'il existe un code non utilisé
+
+        // Vérifier s'il existe un code non utilisé (sans révéler le code lui-même)
         Optional<MessagingActivationCode> unusedCode = activationCodeRepository.findUnusedByStudent(student);
         status.put("hasUnusedCode", unusedCode.isPresent());
-        if (unusedCode.isPresent()) {
-            status.put("activationCode", unusedCode.get().getActivationCode());
-        }
-        
+        // Le code lui-même n'est PAS renvoyé à l'étudiant (sécurité).
+
         return status;
     }
 }

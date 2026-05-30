@@ -124,6 +124,7 @@ public class ParentLink {
      * permettent un accès parental complet aux informations de l'enfant.</p>
      */
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     private VerificationStatus status = VerificationStatus.PENDING;
 
     /**
@@ -146,4 +147,20 @@ public class ParentLink {
      * comme VisApp Famiglia.</p>
      */
     private OffsetDateTime verifiedAt;
+
+    /**
+     * Type de relation déclarée par le parent au moment de la demande de liaison.
+     * <p>Valeurs typiques côté front : PARENT, TUTOR, GUARDIAN, FAMILY_MEMBER.
+     * Nullable pour compatibilité avec les liens créés avant l'introduction du champ.</p>
+     */
+    @Column(name = "relationship_type")
+    private String relationship;
+
+    /**
+     * Message optionnel laissé par le parent lors de la demande de liaison.
+     * <p>Utile pour aider l'agent à vérifier la légitimité du lien.
+     * Nullable, max 1000 caractères pour éviter les abus.</p>
+     */
+    @Column(name = "request_message", length = 1000)
+    private String message;
 }
