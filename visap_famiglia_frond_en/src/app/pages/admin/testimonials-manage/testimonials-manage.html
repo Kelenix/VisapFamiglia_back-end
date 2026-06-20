@@ -1,0 +1,131 @@
+<div class="admin-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button class="btn btn-back" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i> Retour
+        </button>
+      </div>
+      <h1><i class="fas fa-quote-left"></i> Gestion des temoignages</h1>
+      <p>Ajouter, modifier et supprimer les avis affiches sur la page d'accueil</p>
+    </div>
+  </header>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="alert alert-error">
+    <i class="fas fa-exclamation-triangle"></i> {{ error }}
+  </div>
+  <div *ngIf="success" class="alert alert-success">
+    <i class="fas fa-check-circle"></i> {{ success }}
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-bar">
+    <button class="btn btn-create" (click)="openCreateModal()">
+      <i class="fas fa-plus"></i> Nouveau temoignage
+    </button>
+    <span class="count-label">{{ testimonials.length }} temoignage(s)</span>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement...</p>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading" class="table-container">
+    <div *ngIf="testimonials.length === 0" class="empty-state">
+      <i class="fas fa-quote-right empty-icon"></i>
+      <p>Aucun temoignage pour le moment.</p>
+      <button class="btn btn-create" (click)="openCreateModal()">
+        <i class="fas fa-plus"></i> Ajouter un temoignage
+      </button>
+    </div>
+
+    <table *ngIf="testimonials.length > 0" class="data-table">
+      <thead>
+        <tr>
+          <th>Ordre</th>
+          <th>Auteur</th>
+          <th>Role</th>
+          <th>Avis (apercu)</th>
+          <th>Actif</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of testimonials">
+          <td class="td-order">{{ t.sortOrder }}</td>
+          <td class="td-author">
+            <div class="author-avatar">
+              <i class="fas fa-user"></i>
+            </div>
+            <span>{{ t.authorName }}</span>
+          </td>
+          <td>{{ t.authorRole }}</td>
+          <td class="td-text">{{ getTextPreview(t.text) }}</td>
+          <td>
+            <label class="toggle-switch">
+              <input type="checkbox" [checked]="t.active" (change)="toggleActive(t)">
+              <span class="toggle-slider"></span>
+            </label>
+          </td>
+          <td class="td-actions">
+            <button class="btn btn-edit" (click)="openEditModal(t)" title="Modifier">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-delete" (click)="deleteTestimonial(t)" title="Supprimer">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingItem ? 'Modifier le temoignage' : 'Nouveau temoignage' }}</h2>
+        <button class="btn-close" (click)="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nom de l'auteur *</label>
+          <input type="text" [(ngModel)]="form.authorName" placeholder="Ex: Sarah K." class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Role / Statut *</label>
+          <input type="text" [(ngModel)]="form.authorRole" placeholder="Ex: Etudiante en Master" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Temoignage *</label>
+          <textarea [(ngModel)]="form.text" rows="5" placeholder="Le texte du temoignage..." class="form-input form-textarea"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group half">
+            <label>Ordre d'affichage</label>
+            <input type="number" [(ngModel)]="form.sortOrder" min="1" class="form-input">
+          </div>
+          <div class="form-group half">
+            <label>Statut</label>
+            <label class="toggle-label">
+              <input type="checkbox" [(ngModel)]="form.active">
+              <span>{{ form.active ? 'Actif (visible)' : 'Inactif (masque)' }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel" (click)="closeModal()">Annuler</button>
+        <button class="btn btn-save" (click)="saveTestimonial()" [disabled]="!isFormValid()">
+          <i class="fas fa-save"></i>
+          {{ editingItem ? 'Mettre a jour' : 'Creer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

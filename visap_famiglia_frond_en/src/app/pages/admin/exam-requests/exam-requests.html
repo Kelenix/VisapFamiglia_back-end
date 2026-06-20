@@ -1,0 +1,223 @@
+<div class="exam-requests-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <button class="btn btn-back" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div>
+        <h1>Demandes d'Assistance aux Examens</h1>
+        <p>Gerez les demandes recues depuis la page VisApp TOLCs</p>
+      </div>
+    </div>
+    <button class="btn btn-refresh" (click)="loadRequests(); loadCounts()">
+      <i class="fas fa-sync-alt"></i> Actualiser
+    </button>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i> {{ error }}
+    <button class="alert-close" (click)="error = null">&times;</button>
+  </div>
+  <div *ngIf="success" class="alert alert-success">
+    <i class="fas fa-check-circle"></i> {{ success }}
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card stat-pending">
+      <div class="stat-number">{{ counts.PENDING }}</div>
+      <div class="stat-label">En attente</div>
+    </div>
+    <div class="stat-card stat-progress">
+      <div class="stat-number">{{ counts.IN_PROGRESS }}</div>
+      <div class="stat-label">En cours</div>
+    </div>
+    <div class="stat-card stat-completed">
+      <div class="stat-number">{{ counts.COMPLETED }}</div>
+      <div class="stat-label">Terminees</div>
+    </div>
+    <div class="stat-card stat-cancelled">
+      <div class="stat-number">{{ counts.CANCELLED }}</div>
+      <div class="stat-label">Annulees</div>
+    </div>
+    <div class="stat-card stat-total">
+      <div class="stat-number">{{ counts.total }}</div>
+      <div class="stat-label">Total</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label>Statut</label>
+      <select [(ngModel)]="statusFilter" (change)="onFilterChange()">
+        <option value="all">Tous</option>
+        <option value="PENDING">En attente</option>
+        <option value="IN_PROGRESS">En cours</option>
+        <option value="COMPLETED">Terminees</option>
+        <option value="CANCELLED">Annulees</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Type d'examen</label>
+      <select [(ngModel)]="examTypeFilter" (change)="onFilterChange()">
+        <option value="all">Tous</option>
+        <option value="TOLC">TOLC</option>
+        <option value="L2_ITALIAN">L2 / Italien</option>
+        <option value="IELTS_TOEFL">IELTS / TOEFL</option>
+        <option value="AGENT_FOLLOWUP">Suivi Agent</option>
+      </select>
+    </div>
+    <div class="filter-group search-group">
+      <label>Recherche</label>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (input)="onSearchChange()"
+        placeholder="Nom, email, examen...">
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-state">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement des demandes...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && filteredRequests.length === 0" class="empty-state">
+    <i class="fas fa-inbox"></i>
+    <h3>Aucune demande</h3>
+    <p>Aucune demande d'assistance aux examens pour le moment.</p>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading && filteredRequests.length > 0" class="requests-table">
+    <div class="table-head">
+      <span>Demandeur</span>
+      <span>Type</span>
+      <span>Examen</span>
+      <span>Pays</span>
+      <span>Statut</span>
+      <span>Date</span>
+      <span>Actions</span>
+    </div>
+
+    <div *ngFor="let req of filteredRequests" class="table-row" (click)="openDetail(req)">
+      <span class="cell-requester">
+        <strong>{{ req.fullName }}</strong>
+        <small>{{ req.email }}</small>
+      </span>
+      <span>
+        <span class="exam-type-badge" [class]="getExamTypeClass(req.examType)">
+          {{ getExamTypeLabel(req.examType) }}
+        </span>
+      </span>
+      <span class="cell-exam">{{ req.examTitle }}</span>
+      <span>{{ req.countryOfResidence }}</span>
+      <span>
+        <span class="status-badge" [class]="getStatusClass(req.status)">
+          {{ getStatusLabel(req.status) }}
+        </span>
+      </span>
+      <span>{{ req.createdAt | date:'dd/MM/yyyy' }}</span>
+      <span class="cell-actions" (click)="$event.stopPropagation()">
+        <select
+          class="action-select"
+          [ngModel]="req.status"
+          (ngModelChange)="updateStatus(req, $event)">
+          <option value="PENDING">En attente</option>
+          <option value="IN_PROGRESS">En cours</option>
+          <option value="COMPLETED">Termine</option>
+          <option value="CANCELLED">Annule</option>
+        </select>
+        <button class="btn-icon btn-delete" (click)="deleteRequest(req)" title="Supprimer">
+          <i class="fas fa-trash"></i>
+        </button>
+      </span>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div *ngIf="showDetailModal && selectedRequest" class="modal-overlay" (click)="closeDetail()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Detail de la demande</h2>
+        <button class="btn-close" (click)="closeDetail()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <label><i class="fas fa-user"></i> Nom complet</label>
+            <p>{{ selectedRequest.fullName }}</p>
+          </div>
+          <div class="detail-item">
+            <label><i class="fas fa-envelope"></i> Email</label>
+            <p>{{ selectedRequest.email }}</p>
+          </div>
+          <div class="detail-item">
+            <label><i class="fab fa-whatsapp"></i> WhatsApp</label>
+            <p>{{ selectedRequest.whatsappNumber }}</p>
+          </div>
+          <div class="detail-item">
+            <label><i class="fas fa-map-marker-alt"></i> Pays</label>
+            <p>{{ selectedRequest.countryOfResidence }}</p>
+          </div>
+          <div class="detail-item">
+            <label><i class="fas fa-list"></i> Type d'examen</label>
+            <p>
+              <span class="exam-type-badge" [class]="getExamTypeClass(selectedRequest.examType)">
+                {{ getExamTypeLabel(selectedRequest.examType) }}
+              </span>
+            </p>
+          </div>
+          <div class="detail-item">
+            <label><i class="fas fa-file-signature"></i> Intitule</label>
+            <p>{{ selectedRequest.examTitle }}</p>
+          </div>
+        </div>
+
+        <div *ngIf="selectedRequest.message" class="detail-message">
+          <label><i class="fas fa-comment-dots"></i> Message</label>
+          <p>{{ selectedRequest.message }}</p>
+        </div>
+
+        <div class="detail-status-section">
+          <label>Statut</label>
+          <select [(ngModel)]="selectedRequest.status" (change)="updateStatus(selectedRequest, selectedRequest.status)">
+            <option value="PENDING">En attente</option>
+            <option value="IN_PROGRESS">En cours</option>
+            <option value="COMPLETED">Termine</option>
+            <option value="CANCELLED">Annule</option>
+          </select>
+        </div>
+
+        <div class="detail-note-section">
+          <label><i class="fas fa-sticky-note"></i> Note de l'administrateur</label>
+          <textarea
+            [(ngModel)]="editNote"
+            rows="3"
+            placeholder="Ajoutez une note interne..."></textarea>
+          <button class="btn btn-save-note" (click)="saveNote(selectedRequest)">
+            <i class="fas fa-save"></i> Enregistrer la note
+          </button>
+        </div>
+
+        <div class="detail-meta">
+          <span>Cree le: {{ selectedRequest.createdAt | date:'dd/MM/yyyy a HH:mm' }}</span>
+          <span *ngIf="selectedRequest.updatedAt">Modifie le: {{ selectedRequest.updatedAt | date:'dd/MM/yyyy a HH:mm' }}</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" (click)="deleteRequest(selectedRequest)">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+        <button class="btn btn-secondary" (click)="closeDetail()">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

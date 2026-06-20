@@ -1,0 +1,320 @@
+<div class="admin-guarantors-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-info">
+        <i class="fas fa-handshake"></i>
+        <div class="header-text">
+          <h1>Gestion des Garants</h1>
+          <p>Gérez les comptes garants et activez leurs comptes</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          Retour
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'erreur et de succès -->
+  <div class="alert alert-danger" *ngIf="error" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ error }}
+  </div>
+
+  <div class="alert alert-success" *ngIf="success" role="alert">
+    <i class="fas fa-check-circle"></i>
+    {{ success }}
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-container">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-handshake"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.total }}</div>
+        <div class="stat-label">Total Garants</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-user-check"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.activated }}</div>
+        <div class="stat-label">Activés</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.pending }}</div>
+        <div class="stat-label">En Attente</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onglets -->
+  <div class="tabs-container">
+    <button class="tab-button" [class.active]="activeTab === 'pending'" (click)="setActiveTab('pending')">
+      <i class="fas fa-clock"></i>
+      En Attente d'Activation
+      <span class="badge" *ngIf="stats.pending > 0">{{ stats.pending }}</span>
+    </button>
+    <button class="tab-button" [class.active]="activeTab === 'all'" (click)="setActiveTab('all')">
+      <i class="fas fa-list"></i>
+      Tous les Garants
+    </button>
+    <button class="tab-button" [class.active]="activeTab === 'assignments'" (click)="setActiveTab('assignments')">
+      <i class="fas fa-link"></i>
+      Assignations Étudiant-Garant
+    </button>
+  </div>
+
+  <!-- Liste des garants -->
+  <div class="guarantors-container" *ngIf="activeTab !== 'assignments'">
+    <div class="guarantors-header">
+      <h2 *ngIf="activeTab === 'pending'">Garants en Attente d'Activation</h2>
+      <h2 *ngIf="activeTab === 'all'">Tous les Garants</h2>
+      <div class="guarantors-actions">
+        <button class="btn btn-outline-primary btn-sm" (click)="loadGuarantors()" [disabled]="isLoading">
+          <i class="fas fa-sync-alt"></i>
+          Actualiser
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-container" *ngIf="isLoading">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p>Chargement des garants...</p>
+    </div>
+
+    <!-- Liste des garants -->
+    <div class="guarantors-list" *ngIf="!isLoading">
+      <div class="guarantor-card" *ngFor="let guarantor of filteredGuarantors">
+        <div class="guarantor-info">
+          <div class="guarantor-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="guarantor-details">
+            <h3>{{ guarantor.firstName }} {{ guarantor.lastName }}</h3>
+            <p class="guarantor-email">{{ guarantor.email }}</p>
+            <div class="guarantor-meta">
+              <span class="guarantor-created">Créé le {{ guarantor.createdAt | date:'dd/MM/yyyy' }}</span>
+              <span class="guarantor-status" [ngClass]="getStatusClass(guarantor)">
+                {{ getStatusText(guarantor) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="guarantor-actions">
+          <button class="btn btn-info btn-sm" (click)="openDetailsModal(guarantor)" [disabled]="isLoading">
+            <i class="fas fa-eye"></i>
+            Détails
+          </button>
+          <button 
+            class="btn btn-success btn-sm" 
+            (click)="activateGuarantor(guarantor)" 
+            [disabled]="isLoading || guarantor.accountActivated"
+            *ngIf="!guarantor.accountActivated">
+            <i class="fas fa-check"></i>
+            Activer
+          </button>
+          <button 
+            class="btn btn-danger btn-sm" 
+            (click)="deleteGuarantor(guarantor)" 
+            [disabled]="isLoading || deletingGuarantorId === guarantor.id">
+            <i class="fas fa-trash" *ngIf="deletingGuarantorId !== guarantor.id"></i>
+            <i class="fas fa-spinner fa-spin" *ngIf="deletingGuarantorId === guarantor.id"></i>
+            {{ deletingGuarantorId === guarantor.id ? 'Suppression...' : 'Supprimer' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Message si aucun garant -->
+      <div class="no-guarantors" *ngIf="filteredGuarantors.length === 0">
+        <i class="fas fa-handshake"></i>
+        <h3 *ngIf="activeTab === 'pending'">Aucun garant en attente</h3>
+        <h3 *ngIf="activeTab === 'all'">Aucun garant trouvé</h3>
+        <p *ngIf="activeTab === 'pending'">Tous les garants ont été activés.</p>
+        <p *ngIf="activeTab === 'all'">Il n'y a aucun garant dans le système pour le moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des assignations -->
+  <div class="guarantors-container" *ngIf="activeTab === 'assignments'">
+    <div class="guarantors-header">
+      <h2>Assignations Étudiant-Garant</h2>
+      <div class="guarantors-actions">
+        <button class="btn btn-primary btn-sm" (click)="openAssignmentModal()" [disabled]="isLoading">
+          <i class="fas fa-plus"></i>
+          Assigner un étudiant
+        </button>
+        <button class="btn btn-outline-primary btn-sm" (click)="loadAssignments()" [disabled]="loadingAssignments">
+          <i class="fas fa-sync-alt"></i>
+          Actualiser
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-container" *ngIf="loadingAssignments">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p>Chargement des assignations...</p>
+    </div>
+
+    <!-- Liste des assignations -->
+    <div class="guarantors-list" *ngIf="!loadingAssignments">
+      <div class="guarantor-card" *ngFor="let assignment of assignments">
+        <div class="guarantor-info">
+          <div class="guarantor-avatar">
+            <i class="fas fa-user-graduate"></i>
+          </div>
+          <div class="guarantor-details">
+            <h3>{{ assignment.studentFirstName }} {{ assignment.studentLastName }}</h3>
+            <p class="guarantor-email">{{ assignment.studentEmail }}</p>
+            <div class="guarantor-meta">
+              <span class="guarantor-created">Assigné à: {{ assignment.guarantorFirstName }} {{ assignment.guarantorLastName }}</span>
+              <span class="guarantor-status" [ngClass]="assignment.status === 'ASSIGNED' ? 'status-pending' : 'status-activated'">
+                {{ assignment.status === 'ASSIGNED' ? 'En attente' : 'Accepté' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message si aucune assignation -->
+      <div class="no-guarantors" *ngIf="assignments.length === 0">
+        <i class="fas fa-link"></i>
+        <h3>Aucune assignation</h3>
+        <p>Il n'y a aucune assignation étudiant-garant pour le moment.</p>
+        <button class="btn btn-primary" (click)="openAssignmentModal()">
+          <i class="fas fa-plus"></i>
+          Créer la première assignation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal d'assignation étudiant-garant -->
+<div class="modal-overlay" *ngIf="showAssignmentModal" (click)="closeAssignmentModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Assigner un étudiant à un garant</h3>
+      <button class="btn-close" (click)="closeAssignmentModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="assignStudentToGuarantor()">
+        <div class="form-group">
+          <label for="student-select">Étudiant *</label>
+          <select 
+            id="student-select" 
+            [(ngModel)]="assignmentForm.studentId" 
+            name="studentId" 
+            class="form-select"
+            required>
+            <option value="">Sélectionner un étudiant</option>
+            <option *ngFor="let student of students" [value]="student.id">
+              {{ getStudentFullName(student) }} ({{ student.email }})
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="guarantor-select">Garant *</label>
+          <select 
+            id="guarantor-select" 
+            [(ngModel)]="assignmentForm.guarantorId" 
+            name="guarantorId" 
+            class="form-select"
+            required>
+            <option value="">Sélectionner un garant</option>
+            <option *ngFor="let guarantor of getActivatedGuarantors()" [value]="guarantor.id">
+              {{ getGuarantorFullName(guarantor) }} ({{ guarantor.email }})
+            </option>
+          </select>
+          <small class="form-hint">
+            <i class="fas fa-info-circle"></i>
+            Seuls les garants activés peuvent être assignés.
+          </small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeAssignmentModal()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!assignmentForm.studentId || !assignmentForm.guarantorId || assigning">
+            <i class="fas fa-spinner fa-spin" *ngIf="assigning"></i>
+            {{ assigning ? 'Assignation...' : 'Assigner' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de détails de garant -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModals()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Détails du garant</h3>
+      <button class="btn-close" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body" *ngIf="selectedGuarantor">
+      <div class="guarantor-details-view">
+        <div class="detail-row">
+          <label>Nom complet:</label>
+          <span>{{ selectedGuarantor.firstName }} {{ selectedGuarantor.lastName }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Email:</label>
+          <span>{{ selectedGuarantor.email }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Statut:</label>
+          <span class="guarantor-status" [ngClass]="getStatusClass(selectedGuarantor)">
+            {{ getStatusText(selectedGuarantor) }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Rôles:</label>
+          <span class="roles">
+            <span class="role-badge" *ngFor="let role of selectedGuarantor.roles">{{ role }}</span>
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Créé le:</label>
+          <span>{{ selectedGuarantor.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Modifié le:</label>
+          <span>{{ selectedGuarantor.updatedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" (click)="closeModals()">Fermer</button>
+        <button 
+          class="btn btn-success" 
+          (click)="activateGuarantor(selectedGuarantor); closeModals()"
+          *ngIf="!selectedGuarantor.accountActivated">
+          <i class="fas fa-check"></i>
+          Activer le compte
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

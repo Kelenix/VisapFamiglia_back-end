@@ -1,0 +1,107 @@
+    <div class="parent-dashboard">
+      <app-parent-nav></app-parent-nav>
+      
+      <div class="dashboard-container">
+        <div class="dashboard-header">
+          <h1>Tableau de Bord Parent</h1>
+          <p>Bienvenue, {{ dashboard?.parentInfo?.firstName }} {{ dashboard?.parentInfo?.lastName }}</p>
+        </div>
+
+        <div class="dashboard-content" *ngIf="!isLoading && dashboard">
+          <!-- Statistiques -->
+          <div class="stats-grid">
+            <div class="stat-card" [class.has-notification]="hasNotificationForCard('children')">
+              <div class="stat-icon">
+                <i class="fas fa-users"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ dashboard.statistics.totalChildren || 0 }}</h3>
+                <p>Enfants liés</p>
+              </div>
+              <div class="notification-badge" *ngIf="hasNotificationForCard('children')">
+                <i class="fas fa-bell"></i>
+              </div>
+            </div>
+            
+            <div class="stat-card" [class.has-notification]="hasNotificationForCard('verified')">
+              <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ dashboard.statistics.verifiedLinks || 0 }}</h3>
+                <p>Liens vérifiés</p>
+              </div>
+              <div class="notification-badge" *ngIf="hasNotificationForCard('verified')">
+                <i class="fas fa-bell"></i>
+              </div>
+            </div>
+            
+            <div class="stat-card" [class.has-notification]="hasNotificationForCard('pending')">
+              <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ dashboard.statistics.pendingLinks || 0 }}</h3>
+                <p>En attente</p>
+              </div>
+              <div class="notification-badge" *ngIf="hasNotificationForCard('pending')">
+                <i class="fas fa-bell"></i>
+              </div>
+            </div>
+            
+            <div class="stat-card" [class.has-notification]="hasNotificationForCard('dossiers')">
+              <div class="stat-icon">
+                <i class="fas fa-folder-open"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ dashboard.statistics.totalDossiers || 0 }}</h3>
+                <p>Dossiers totaux</p>
+              </div>
+              <div class="notification-badge" *ngIf="hasNotificationForCard('dossiers')">
+                <i class="fas fa-bell"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liste des enfants -->
+          <div class="children-section">
+            <h2>Mes Enfants</h2>
+            <div class="children-list" *ngIf="dashboard.children && dashboard.children.length > 0; else noChildren">
+              <div class="child-item" *ngFor="let child of dashboard.children">
+                <div class="child-name">{{ child.firstName }} {{ child.lastName }}</div>
+                <div class="child-email">{{ child.email }}</div>
+              </div>
+            </div>
+            
+            <ng-template #noChildren>
+              <div class="no-children">
+                <i class="fas fa-users"></i>
+                <h3>Aucun enfant lié</h3>
+                <p>Vous n'avez pas encore d'enfants liés à votre compte.</p>
+                <button class="btn-primary" (click)="linkChild()">
+                  Lier un enfant
+                </button>
+              </div>
+            </ng-template>
+          </div>
+
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-state" *ngIf="isLoading">
+          <div class="spinner"></div>
+          <p>Chargement de votre tableau de bord...</p>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-state" *ngIf="error">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Erreur de chargement</h3>
+          <p>{{ error }}</p>
+          <button class="btn-primary" (click)="loadDashboard()">
+            Réessayer
+          </button>
+        </div>
+      </div>
+    </div>
+  

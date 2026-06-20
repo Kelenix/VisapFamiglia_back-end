@@ -1,0 +1,141 @@
+    <div class="guarantor-profile">
+      <app-guarantor-nav></app-guarantor-nav>
+
+      <!-- Header — même structure que student-profile -->
+      <div class="profile-header">
+        <div class="profile-title">
+          <h1>Mon Profil Garant</h1>
+          <p>Gérez vos informations personnelles et vos préférences</p>
+        </div>
+        <div class="profile-actions">
+          <button class="btn btn-secondary" (click)="loadProfile()" [disabled]="isLoading">
+            <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i>
+            Actualiser
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages d'état -->
+      <div *ngIf="success" class="success-message">
+        <div class="success-card">
+          <i class="fas fa-check-circle"></i>
+          <p>{{ success }}</p>
+        </div>
+      </div>
+      <div *ngIf="error && !isLoading" class="error-message">
+        <div class="error-card">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p>{{ error }}</p>
+          <button class="btn btn-secondary" (click)="loadProfile()" style="margin-left:auto">Réessayer</button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading-container" *ngIf="isLoading && !profileData.email">
+        <div class="spinner"></div>
+      </div>
+
+      <!-- Contenu principal — identique à student-profile -->
+      <div class="profile-content" *ngIf="!isLoading || profileData.email">
+
+        <!-- Section : Informations personnelles -->
+        <div class="profile-section">
+          <h2>Informations personnelles</h2>
+          <form (ngSubmit)="updateProfile()" #profileForm="ngForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="firstName">Prénom <span class="required">*</span></label>
+                <input type="text" id="firstName" name="firstName"
+                  [(ngModel)]="profileData.firstName" #firstName="ngModel"
+                  required class="form-control"
+                  [class.error]="firstName.invalid && firstName.touched"
+                  placeholder="Votre prénom">
+                <span class="field-error" *ngIf="firstName.invalid && firstName.touched">Le prénom est obligatoire</span>
+              </div>
+
+              <div class="form-group">
+                <label for="lastName">Nom de famille <span class="required">*</span></label>
+                <input type="text" id="lastName" name="lastName"
+                  [(ngModel)]="profileData.lastName" #lastName="ngModel"
+                  required class="form-control"
+                  [class.error]="lastName.invalid && lastName.touched"
+                  placeholder="Votre nom de famille">
+                <span class="field-error" *ngIf="lastName.invalid && lastName.touched">Le nom est obligatoire</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Email</label>
+              <div class="email-display">
+                <i class="fas fa-envelope"></i>
+                <span>{{ profileData.email }}</span>
+                <small>Non modifiable</small>
+              </div>
+            </div>
+
+            <!-- Section : Préférences -->
+            <h2 style="margin-top:2rem">Préférences</h2>
+            <div class="form-group" style="max-width:300px">
+              <label for="preferredLocale">Langue préférée</label>
+              <select id="preferredLocale" name="preferredLocale"
+                [(ngModel)]="profileData.preferredLocale" class="form-control">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="it">Italiano</option>
+              </select>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions-buttons">
+              <button type="submit" class="btn btn-primary" [disabled]="!profileForm.valid || saving">
+                <i class="fas fa-spinner fa-spin" *ngIf="saving"></i>
+                <i class="fas fa-save" *ngIf="!saving"></i>
+                {{ saving ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="cancel()" [disabled]="saving">
+                Annuler
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Zone de danger -->
+        <div class="danger-zone">
+          <h2><i class="fas fa-exclamation-triangle"></i> Zone de danger</h2>
+          <p>La suppression de votre profil garant est <strong>irréversible</strong>. Vous perdrez l'accès à toutes vos assignations et fonctionnalités garant.</p>
+
+          <button class="btn btn-danger" (click)="confirmDelete()" *ngIf="!isDeleting" [disabled]="saving">
+            <i class="fas fa-trash"></i> Supprimer mon profil garant
+          </button>
+
+          <div class="delete-confirm-card" *ngIf="isDeleting">
+            <h4>Confirmer la suppression</h4>
+            <p>Êtes-vous <strong>sûr</strong> de vouloir supprimer votre profil garant ? Cette action est irréversible.</p>
+            <div class="form-group" style="margin-top:1rem">
+              <label for="confirm-password-garant">Confirmez votre mot de passe <span class="required">*</span></label>
+              <input
+                type="password"
+                id="confirm-password-garant"
+                name="confirmPassword"
+                class="form-control"
+                placeholder="Votre mot de passe actuel"
+                [(ngModel)]="confirmPassword"
+                [disabled]="deleting"
+                autocomplete="current-password" />
+            </div>
+            <div class="confirm-actions">
+              <button class="btn btn-danger" (click)="deleteProfile()" [disabled]="deleting || !confirmPassword">
+                <i class="fas fa-spinner fa-spin" *ngIf="deleting"></i>
+                <i class="fas fa-trash" *ngIf="!deleting"></i>
+                {{ deleting ? 'Suppression…' : 'Oui, supprimer' }}
+              </button>
+              <button class="btn btn-secondary" (click)="cancelDelete()" [disabled]="deleting">
+                Annuler
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  

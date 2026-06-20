@@ -1,0 +1,16 @@
+<section class="why-choose" id="services">
+  <div class="why-choose-container">
+    <h2 class="why-choose-title">Pourquoi choisir VisApp Famiglia ?</h2>
+    <p class="why-choose-subtitle">Une plateforme complète pour réaliser votre projet d'études en Italie</p>
+
+    <div class="why-choose-grid">
+      <div class="why-choose-card" [ngClass]="s.iconColor" *ngFor="let s of services">
+        <div class="why-choose-icon">
+          <i [class]="s.iconClass"></i>
+        </div>
+        <h3 class="why-choose-card-title">{{ s.title }}</h3>
+        <p class="why-choose-card-description">{{ s.description }}</p>
+      </div>
+    </div>
+  </div>
+</section>

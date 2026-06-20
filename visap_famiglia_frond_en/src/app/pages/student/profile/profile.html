@@ -1,0 +1,403 @@
+<div class="student-profile">
+  <!-- Navigation étudiante -->
+  <app-student-nav></app-student-nav>
+  <!-- Header du profil -->
+  <div class="profile-header">
+    <div class="profile-title">
+      <h1>Mon Profil Étudiant</h1>
+      <p>Gérez vos informations personnelles et académiques</p>
+    </div>
+    
+    <div class="profile-actions">
+      <button class="btn btn-secondary" (click)="loadProfile()" [disabled]="isLoading">
+        <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages d'état -->
+  <div *ngIf="error" class="error-message">
+    <div class="error-card">
+      <i class="fas fa-exclamation-triangle"></i>
+      <p>{{ error }}</p>
+      <div class="error-actions" *ngIf="error.includes('Aucun profil étudiant trouvé')">
+        <button class="btn btn-primary" (click)="createProfile()" [disabled]="isLoading">
+          <i class="fas fa-user-plus"></i>
+          Créer mon profil étudiant
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message d'erreur pour les données de référence -->
+  <div *ngIf="error && error.includes('Impossible de charger')" class="error-message">
+    <div class="error-card">
+      <i class="fas fa-database"></i>
+      <h3>Problème de connexion à la base de données</h3>
+      <p>{{ error }}</p>
+      <p><strong>Solution :</strong> Assurez-vous que le serveur backend Spring Boot est en cours d'exécution sur le port 8087.</p>
+    </div>
+  </div>
+
+  <div *ngIf="success" class="success-message">
+    <div class="success-card">
+      <i class="fas fa-check-circle"></i>
+      <p>{{ success }}</p>
+    </div>
+  </div>
+
+
+  <!-- Contenu principal -->
+  <div *ngIf="!isLoading && profile" class="profile-content">
+    
+    <!-- Informations de base -->
+    <div class="profile-section">
+      <h2>Informations personnelles</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="firstName">Prénom *</label>
+          <input 
+            type="text" 
+            id="firstName" 
+            [(ngModel)]="profile.firstName" 
+            class="form-control"
+            required>
+        </div>
+        
+        <div class="form-group">
+          <label for="lastName">Nom *</label>
+          <input 
+            type="text" 
+            id="lastName" 
+            [(ngModel)]="profile.lastName" 
+            class="form-control"
+            required>
+        </div>
+        
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input 
+            type="email" 
+            id="email" 
+            [value]="profile.email" 
+            class="form-control"
+            disabled>
+          <small class="form-text">L'email ne peut pas être modifié</small>
+        </div>
+        
+        <div class="form-group">
+          <label for="phone">Téléphone</label>
+          <input 
+            type="tel" 
+            id="phone" 
+            [(ngModel)]="profile.phone" 
+            class="form-control"
+            placeholder="+33 1 23 45 67 89">
+        </div>
+        
+        <div class="form-group">
+          <label for="countryOfResidence">Pays de résidence</label>
+          <select 
+            id="countryOfResidence" 
+            [(ngModel)]="profile.countryOfResidence" 
+            class="form-control"
+            [disabled]="!referenceDataLoaded">
+            <option value="">Sélectionnez votre pays de résidence</option>
+            <option *ngFor="let country of countries" [value]="country.name">
+              {{ country.name }} ({{ country.code }}) - {{ country.region }}
+            </option>
+          </select>
+          <small class="form-text" *ngIf="!referenceDataLoaded">Chargement des pays...</small>
+          <small class="form-text" *ngIf="referenceDataLoaded">Veuillez sélectionner votre pays de résidence</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Informations de naissance -->
+    <div class="profile-section">
+      <h2>Informations de naissance</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="birthDate">Date de naissance</label>
+          <input 
+            type="date" 
+            id="birthDate" 
+            [(ngModel)]="profile.birthDate" 
+            class="form-control">
+          <small class="form-text">Veuillez compléter votre date de naissance</small>
+        </div>
+        
+            <div class="form-group">
+              <label for="birthCountry">Pays de naissance</label>
+              <select 
+                id="birthCountry" 
+                [(ngModel)]="profile.birthCountry" 
+                class="form-control"
+                [disabled]="!referenceDataLoaded">
+                <option value="">Sélectionnez votre pays de naissance</option>
+                <option *ngFor="let country of countries" [value]="country.name">
+                  {{ country.name }} ({{ country.code }}) - {{ country.region }}
+                </option>
+              </select>
+              <small class="form-text" *ngIf="!referenceDataLoaded">Chargement des pays...</small>
+              <small class="form-text" *ngIf="referenceDataLoaded">Veuillez sélectionner votre pays de naissance</small>
+            </div>
+      </div>
+    </div>
+
+    <!-- Informations académiques -->
+    <div class="profile-section">
+      <h2>Informations académiques</h2>
+      <div class="form-grid">
+            <div class="form-group">
+              <label for="currentStudyLevel">Niveau d'études actuel</label>
+              <select
+                id="currentStudyLevel"
+                [(ngModel)]="profile.currentStudyLevel"
+                class="form-control">
+                <option value="">Sélectionnez votre niveau d'études</option>
+                <option value="Terminale">Terminale</option>
+                <option value="Licence 1">Licence 1 (Bac+1)</option>
+                <option value="Licence 2">Licence 2 (Bac+2)</option>
+                <option value="Licence 3">Licence 3 (Bac+3)</option>
+                <option value="Master 1">Master 1 (Bac+4)</option>
+                <option value="Master 2">Master 2 (Bac+5)</option>
+                <option value="Doctorat">Doctorat</option>
+                <option value="BTS">BTS</option>
+                <option value="DUT">DUT / BUT</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+        
+        <div class="form-group">
+          <label for="preferredLanguage">Langue préférée</label>
+          <select 
+            id="preferredLanguage" 
+            [(ngModel)]="profile.preferredLanguage" 
+            class="form-control">
+            <option value="">Sélectionnez votre langue préférée</option>
+            <option value="French">Français</option>
+            <option value="English">English</option>
+            <option value="Italian">Italiano</option>
+            <option value="Spanish">Español</option>
+            <option value="Arabic">Arabe</option>
+            <option value="Portuguese">Português</option>
+          </select>
+          <small class="form-text">Veuillez sélectionner votre langue préférée</small>
+        </div>
+        
+        <div class="form-group">
+          <label for="languageLevel">Niveau de langue</label>
+          <select
+            id="languageLevel"
+            [(ngModel)]="profile.languageLevel"
+            class="form-control">
+            <option value="">Sélectionnez votre niveau de langue</option>
+            <option value="A1">A1 — Débutant</option>
+            <option value="A2">A2 — Élémentaire</option>
+            <option value="B1">B1 — Intermédiaire</option>
+            <option value="B2">B2 — Intermédiaire avancé</option>
+            <option value="C1">C1 — Avancé</option>
+            <option value="C2">C2 — Maîtrise</option>
+          </select>
+          <small class="form-text">Niveau de langue enregistré lors de l'onboarding</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Informations de visa -->
+    <div class="profile-section">
+      <h2>Informations de visa</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="visaSubmissionCountry">Pays de dépôt de visa</label>
+          <select
+            id="visaSubmissionCountry"
+            [(ngModel)]="profile.visaSubmissionCountry"
+            class="form-control">
+            <option value="">Sélectionnez votre pays de dépôt de visa</option>
+            <option value="Italy">Italie</option>
+            <option value="France">France</option>
+            <option value="Germany">Allemagne</option>
+            <option value="Spain">Espagne</option>
+            <option value="Belgium">Belgique</option>
+            <option value="Switzerland">Suisse</option>
+            <option value="Canada">Canada</option>
+            <option value="United States">États-Unis</option>
+            <option value="United Kingdom">Royaume-Uni</option>
+            <option *ngFor="let country of countries" [value]="country.name">{{ country.name }}</option>
+          </select>
+          <small class="form-text">Veuillez sélectionner votre pays de dépôt de visa</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Informations du certificat de langue B2 -->
+    <div class="profile-section" *ngIf="profile.b2CertificateProvided">
+      <h2>Certificat de langue B2</h2>
+      <div class="certificate-info">
+        <div class="certificate-card">
+          <div class="certificate-header">
+            <i class="fas fa-certificate"></i>
+            <h3>Diplôme de langue B2</h3>
+            <span class="status-badge" [class.validated]="profile.b2CertificateValidated" [class.pending]="!profile.b2CertificateValidated">
+              {{ profile.b2CertificateValidated ? 'Validé' : 'En attente de validation' }}
+            </span>
+          </div>
+          
+          <div class="certificate-details" *ngIf="profile.b2CertificateType || profile.b2CertificateScore || profile.b2CertificateFilename">
+            <div class="detail-row" *ngIf="profile.b2CertificateType">
+              <label>Type de certificat :</label>
+              <span>{{ profile.b2CertificateType }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="profile.b2CertificateScore">
+              <label>Score obtenu :</label>
+              <span>{{ profile.b2CertificateScore }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="profile.b2CertificateFilename">
+              <label>Fichier soumis :</label>
+              <span>{{ profile.b2CertificateFilename }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="profile.b2CertificateSubmittedAt">
+              <label>Date de soumission :</label>
+              <span>{{ profile.b2CertificateSubmittedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="profile.b2CertificateValidatedAt">
+              <label>Date de validation :</label>
+              <span>{{ profile.b2CertificateValidatedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Adresse -->
+    <div class="profile-section">
+      <h2>Adresse de résidence</h2>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="address">Adresse</label>
+          <textarea 
+            id="address" 
+            [(ngModel)]="profile.address" 
+            class="form-control"
+            rows="3"
+            placeholder="Numéro, rue, code postal, ville"></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label for="city">Ville</label>
+          <input 
+            type="text" 
+            id="city" 
+            [(ngModel)]="profile.city" 
+            class="form-control"
+            placeholder="Paris">
+        </div>
+        
+        <div class="form-group">
+          <label for="countryOfResidence">Pays de résidence</label>
+          <input 
+            type="text" 
+            id="countryOfResidence" 
+            [(ngModel)]="profile.countryOfResidence" 
+            class="form-control"
+            placeholder="France">
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="profile-actions-section">
+      <div class="actions-buttons">
+        <button 
+          class="btn btn-secondary" 
+          (click)="cancelChanges()"
+          [disabled]="isSaving">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        
+        <button 
+          class="btn btn-primary" 
+          (click)="saveProfile()"
+          [disabled]="isSaving">
+          <i class="fas fa-save" [class.fa-spin]="isSaving"></i>
+          {{ isSaving ? 'Sauvegarde...' : 'Sauvegarder' }}
+        </button>
+        
+        <button
+          class="btn btn-danger"
+          (click)="confirmDeleteProfile()"
+          [disabled]="isSaving || isDeleting">
+          <i class="fas fa-trash-alt" [class.fa-spin]="isDeleting"></i>
+          {{ isDeleting ? 'Suppression...' : 'Supprimer mon profil' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Changement de mot de passe -->
+    <app-change-password></app-change-password>
+
+    <!-- Préférences utilisateur -->
+    <app-user-preferences></app-user-preferences>
+  </div>
+
+  <!-- État de chargement -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="loading-spinner">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+    <p>Chargement de votre profil...</p>
+  </div>
+
+  <!-- Modal de confirmation de suppression -->
+  <div *ngIf="showDeleteModal" class="modal-overlay" (click)="cancelDelete()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fas fa-exclamation-triangle"></i> Confirmer la suppression</h3>
+      </div>
+      <div class="modal-body">
+        <p><strong>Attention !</strong> Cette action est irréversible.</p>
+        <p>La suppression de votre profil étudiant entraînera :</p>
+        <ul>
+          <li>La suppression de tous vos dossiers de visa</li>
+          <li>La suppression de tous vos documents téléchargés</li>
+          <li>La perte de toutes vos données personnelles</li>
+        </ul>
+        <p>Êtes-vous sûr de vouloir continuer ?</p>
+
+        <div class="form-group" style="margin-top:1.5rem">
+          <label for="confirm-password-student">
+            <i class="fas fa-lock"></i>
+            Confirmez votre mot de passe <span style="color:#c00">*</span>
+          </label>
+          <input
+            type="password"
+            id="confirm-password-student"
+            name="confirmPassword"
+            class="form-control"
+            placeholder="Votre mot de passe actuel"
+            [(ngModel)]="confirmPassword"
+            [disabled]="isDeleting"
+            autocomplete="current-password" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cancelDelete()" [disabled]="isDeleting">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        <button class="btn btn-danger" (click)="deleteProfile()" [disabled]="isDeleting || !confirmPassword">
+          <i class="fas fa-trash-alt" [class.fa-spin]="isDeleting"></i>
+          {{ isDeleting ? 'Suppression...' : 'Oui, supprimer définitivement' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

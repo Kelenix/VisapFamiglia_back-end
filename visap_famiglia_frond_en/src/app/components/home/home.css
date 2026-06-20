@@ -1,0 +1,13 @@
+.home-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-container > * {
+  flex-shrink: 0;
+}
+
+.home-container app-hero {
+  flex-grow: 1;
+}

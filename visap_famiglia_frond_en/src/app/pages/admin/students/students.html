@@ -1,0 +1,223 @@
+<div class="students-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button class="btn btn-back" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i> Retour
+        </button>
+      </div>
+      <h1>Gestion des étudiants</h1>
+      <p>Liste et gestion de tous les étudiants</p>
+    </div>
+    <div class="header-actions">
+      <button (click)="loadStudents()" class="btn btn-outline">
+        <i class="fas fa-sync-alt"></i> Actualiser
+      </button>
+    </div>
+  </header>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement des étudiants...</p>
+  </div>
+
+  <!-- Filters -->
+  <div *ngIf="!isLoading && !error" class="filters-section">
+    <div class="filters-grid">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input 
+          type="text" 
+          placeholder="Rechercher un étudiant..." 
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()"
+        >
+      </div>
+      <div class="filter-box">
+        <select [(ngModel)]="statusFilter" (change)="onStatusFilterChange()">
+          <option value="all">Tous les statuts</option>
+          <option value="completed">Validés</option>
+          <option value="pending">En attente</option>
+          <option value="blocked">Bloqués</option>
+          <option value="deleted">Supprimés</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Students List -->
+  <div *ngIf="!isLoading && !error" class="students-list">
+    <div class="list-header">
+      <h3>Étudiants ({{ filteredStudents.length }})</h3>
+    </div>
+
+    <div *ngIf="filteredStudents.length === 0" class="empty-state">
+      <i class="fas fa-users"></i>
+      <h4>Aucun étudiant trouvé</h4>
+      <p>Modifiez vos critères de recherche pour voir plus de résultats.</p>
+    </div>
+
+    <!-- Table header -->
+    <div *ngIf="filteredStudents.length > 0" class="students-table">
+      <div class="table-head">
+        <div class="th-name">Nom</div>
+        <div class="th-status">Statut</div>
+        <div class="th-step">Étape actuelle</div>
+        <div class="th-cert">Certificat B2</div>
+        <div class="th-date">Soumis le</div>
+        <div class="th-premium">Premium</div>
+        <div class="th-actions">Actions</div>
+      </div>
+
+      <!-- Rows -->
+      <div *ngFor="let student of filteredStudents" class="table-row" [class.row-deleted]="student.deleted">
+        <!-- Name + email -->
+        <div class="td-name">
+          <div class="row-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          <div>
+            <span class="row-fullname">{{ student.firstName }} {{ student.lastName }}</span>
+            <span class="row-email">{{ student.email }}</span>
+          </div>
+        </div>
+
+        <!-- Status badge -->
+        <div class="td-status">
+          <span [class]="getStatusClass(student)">{{ getStatusText(student) }}</span>
+        </div>
+
+        <!-- Step -->
+        <div class="td-step">{{ student.stepDescription }}</div>
+
+        <!-- Certificate -->
+        <div class="td-cert">
+          <span *ngIf="student.b2CertificateType">
+            {{ student.b2CertificateType }}{{ student.b2CertificateScore ? ' - ' + student.b2CertificateScore : '' }}
+          </span>
+          <span class="text-muted" *ngIf="!student.b2CertificateType">Non soumis</span>
+        </div>
+
+        <!-- Date -->
+        <div class="td-date">
+          <span *ngIf="student.submittedAt">{{ student.submittedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span class="text-muted" *ngIf="!student.submittedAt">—</span>
+        </div>
+
+        <!-- Premium toggle -->
+        <div class="td-premium">
+          <label class="toggle-switch" [class.disabled]="togglingPremiumId === student.userId">
+            <input type="checkbox"
+              [checked]="student.premiumActive"
+              (change)="togglePremium(student)"
+              [disabled]="togglingPremiumId === student.userId || student.deleted">
+            <span class="toggle-slider"></span>
+          </label>
+          <i class="fas fa-spinner fa-spin toggle-spinner" *ngIf="togglingPremiumId === student.userId"></i>
+        </div>
+
+        <!-- Actions -->
+        <div class="td-actions">
+          <button class="btn btn-primary btn-sm" (click)="viewStudentDetails(student)" title="Voir détails">
+            <i class="fas fa-eye"></i>
+          </button>
+          <ng-container *ngIf="!student.deleted">
+            <button *ngIf="!student.b2CertificateValidated" class="btn btn-secondary btn-sm"
+              [routerLink]="['/admin/validation', student.userId]" title="Valider">
+              <i class="fas fa-check-circle"></i>
+            </button>
+            <button *ngIf="!student.messagingActivated" class="btn btn-info btn-sm"
+              (click)="generateMessagingCode(student)" [disabled]="isGeneratingCode" title="Code messagerie">
+              <i class="fas fa-spinner fa-spin" *ngIf="isGeneratingCode && selectedStudent?.userId === student.userId"></i>
+              <i class="fas fa-key" *ngIf="!(isGeneratingCode && selectedStudent?.userId === student.userId)"></i>
+            </button>
+            <span *ngIf="student.messagingActivated" class="badge-messaging-active" title="Messagerie active">
+              <i class="fas fa-comments"></i>
+            </span>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal code messagerie — 3 états -->
+  <div *ngIf="showCodeModal" class="modal-overlay" (click)="closeCodeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-student-avatar">
+            {{ (selectedStudent?.firstName?.charAt(0) || '?').toUpperCase() }}{{ (selectedStudent?.lastName?.charAt(0) || '').toUpperCase() }}
+          </div>
+          <div>
+            <h3>{{ selectedStudent?.firstName }} {{ selectedStudent?.lastName }}</h3>
+            <p class="modal-email">{{ selectedStudent?.email }}</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeCodeModal()"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- ✅ Code généré avec succès -->
+        <ng-container *ngIf="generatedCode && !codeInfoMessage && !codeError">
+          <div class="modal-success-banner">
+            <i class="fas fa-check-circle"></i>
+            Code d'activation de messagerie généré avec succès
+          </div>
+          <div class="code-display">
+            <label>Code à transmettre à l'étudiant :</label>
+            <div class="code-container">
+              <span class="activation-code">{{ generatedCode }}</span>
+              <button class="btn-copy" (click)="copyCode()" title="Copier le code">
+                <i class="fas fa-copy" *ngIf="!copySuccess"></i>
+                <i class="fas fa-check" *ngIf="copySuccess"></i>
+              </button>
+            </div>
+            <small *ngIf="copySuccess" class="copy-success-text">
+              <i class="fas fa-check-circle"></i> Copié dans le presse-papiers
+            </small>
+          </div>
+          <div class="modal-hint">
+            <i class="fas fa-info-circle"></i>
+            L'étudiant doit saisir ce code dans son espace pour activer la messagerie.
+          </div>
+        </ng-container>
+
+        <!-- ℹ️ Messagerie déjà activée -->
+        <ng-container *ngIf="codeInfoMessage">
+          <div class="modal-info-banner">
+            <i class="fas fa-comments"></i>
+            {{ codeInfoMessage }}
+          </div>
+          <p class="modal-info-text">
+            Cet étudiant a déjà activé sa messagerie. Aucune action supplémentaire n'est nécessaire.
+          </p>
+        </ng-container>
+
+        <!-- ❌ Erreur -->
+        <ng-container *ngIf="codeError">
+          <div class="modal-error-banner">
+            <i class="fas fa-exclamation-triangle"></i>
+            {{ codeError }}
+          </div>
+        </ng-container>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" (click)="closeCodeModal()">
+          <i class="fas fa-times"></i> Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

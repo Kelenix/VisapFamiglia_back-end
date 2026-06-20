@@ -1,0 +1,19 @@
+<section class="services">
+  <div class="services-container">
+    <h2 class="services-title">Nos Services</h2>
+    <div class="services-underline">
+      <div class="line green"></div>
+      <div class="line red"></div>
+    </div>
+
+    <div class="services-grid">
+      <div class="service-card" *ngFor="let s of services">
+        <div class="service-icon" [ngClass]="s.iconColor">
+          <i [class]="s.iconClass"></i>
+        </div>
+        <h3 class="service-title" [ngClass]="'title-' + s.iconColor">{{ s.title }}</h3>
+        <p class="service-description">{{ s.description }}</p>
+      </div>
+    </div>
+  </div>
+</section>

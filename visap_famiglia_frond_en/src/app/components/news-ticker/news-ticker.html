@@ -1,0 +1,39 @@
+<div class="ticker-bar" *ngIf="visible && items.length">
+
+  <!-- Zone cliquable centrée -->
+  <button class="ticker-center"
+          [class.has-link]="hasLink"
+          (click)="navigate()"
+          type="button">
+
+    <!-- Badge ACTU FLASH -->
+    <span class="ticker-badge" [style.background]="badgeColor">
+      <i class="fas fa-bolt"></i>
+      {{ badgeText }}
+    </span>
+
+    <!-- Texte animé -->
+    <span class="ticker-text" [class.fade-out]="animating">
+      {{ current.text }}
+    </span>
+
+    <!-- Flèche si lien défini -->
+    <span *ngIf="hasLink" class="ticker-arrow">
+      <i class="fas fa-chevron-right"></i>
+    </span>
+
+  </button>
+
+  <!-- Points de navigation (ne déclenchent pas navigate) -->
+  <div class="ticker-dots" *ngIf="items.length > 1">
+    <button
+      *ngFor="let item of items; let i = index"
+      class="ticker-dot"
+      [class.active]="i === currentIndex"
+      (click)="goTo(i, $event)"
+      type="button"
+      [attr.aria-label]="'Message ' + (i + 1)">
+    </button>
+  </div>
+
+</div>

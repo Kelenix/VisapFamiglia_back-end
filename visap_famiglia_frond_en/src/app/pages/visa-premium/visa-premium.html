@@ -1,0 +1,72 @@
+<app-header></app-header>
+
+<div class="visa-premium-page">
+  <!-- Hero -->
+  <div class="premium-hero">
+    <div class="hero-content">
+      <h1 class="hero-title"><i class="fas fa-star"></i> TOUS LES PACKS</h1>
+      <p class="hero-subtitle">Choisissez le pack qui correspond a vos besoins pour votre projet d'etudes en Italie</p>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-state">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement des packs...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error-state">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!isLoading && !error && packs.length === 0" class="empty-state">
+    <i class="fas fa-box-open"></i>
+    <h3>Aucun pack disponible</h3>
+    <p>Les packs seront bientot disponibles.</p>
+  </div>
+
+  <!-- Packs Grid -->
+  <div *ngIf="!isLoading && packs.length > 0" class="packs-section">
+    <div class="packs-grid">
+      <div
+        *ngFor="let pack of packs"
+        class="pack-card"
+        [class.recommended]="pack.recommended">
+
+        <!-- Badge recommande -->
+        <div *ngIf="pack.recommended" class="recommended-badge">
+          <i class="fas fa-check-circle"></i> Recommande
+        </div>
+
+        <!-- Header du pack -->
+        <div class="pack-header">
+          <h3 class="pack-name">{{ pack.name }}</h3>
+          <div class="pack-price">{{ formatPrice(pack.price) }} {{ pack.currency }}</div>
+          <span class="pack-tier">{{ pack.tierLabel }}</span>
+        </div>
+
+        <!-- Features -->
+        <ul class="pack-features">
+          <li *ngFor="let feature of getFeaturesList(pack)">
+            <i class="fas fa-check"></i>
+            <span>{{ feature }}</span>
+          </li>
+        </ul>
+
+        <!-- Bouton souscrire -->
+        <div class="pack-footer">
+          <button class="btn-subscribe" (click)="onSubscribe(pack)">
+            <i class="fas fa-external-link-alt"></i>
+            Souscrire
+          </button>
+          <p *ngIf="pack.paymentInfo" class="payment-info">{{ pack.paymentInfo }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

@@ -1,0 +1,161 @@
+    <div class="parent-dossier-detail">
+      <app-parent-nav></app-parent-nav>
+
+      <div class="detail-container">
+
+        <!-- Loading -->
+        <div class="loading-state" *ngIf="isLoading">
+          <div class="spinner"></div>
+          <p>Chargement du dossier...</p>
+        </div>
+
+        <!-- Erreur -->
+        <div class="error-state" *ngIf="error && !isLoading">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Impossible de charger le dossier</h3>
+          <p>{{ error }}</p>
+          <button class="btn btn-primary" (click)="goBack()">
+            <i class="fas fa-arrow-left"></i> Retour
+          </button>
+        </div>
+
+        <ng-container *ngIf="!isLoading && dossier">
+          <!-- En-tête -->
+          <div class="page-header">
+            <div class="page-header-content">
+              <div class="breadcrumb">
+                <span (click)="goBack()" class="breadcrumb-link">
+                  <i class="fas fa-arrow-left"></i> Dossiers
+                </span>
+                <span class="breadcrumb-sep">/</span>
+                <span>{{ dossier.dossierNumber }}</span>
+              </div>
+              <h1>
+                <i class="fas fa-folder-open"></i>
+                Dossier {{ dossier.dossierNumber }}
+              </h1>
+              <p>Suivi du dossier de visa de <strong>{{ getChildName() }}</strong></p>
+            </div>
+            <div class="page-header-actions">
+              <span class="status-badge" [class]="getStatusClass(dossier.status || dossier.dossierStatus)">
+                <i class="fas" [class]="getStatusIcon(dossier.status || dossier.dossierStatus)"></i>
+                {{ getStatusText(dossier.status || dossier.dossierStatus) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Info dossier -->
+          <div class="info-section">
+            <h2>Informations du dossier</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <label>Numéro</label>
+                <span>{{ dossier.dossierNumber }}</span>
+              </div>
+              <div class="info-item">
+                <label>Pays de destination</label>
+                <span><i class="fas fa-globe"></i> {{ dossier.visaCountry || 'Non spécifié' }}</span>
+              </div>
+              <div class="info-item">
+                <label>Statut</label>
+                <span class="status-badge" [class]="getStatusClass(dossier.status || dossier.dossierStatus)">
+                  {{ getStatusText(dossier.status || dossier.dossierStatus) }}
+                </span>
+              </div>
+              <div class="info-item">
+                <label>Créé le</label>
+                <span>{{ formatDate(dossier.createdAt) }}</span>
+              </div>
+              <div class="info-item" *ngIf="dossier.submittedAt">
+                <label>Soumis le</label>
+                <span>{{ formatDate(dossier.submittedAt) }}</span>
+              </div>
+              <div class="info-item" *ngIf="dossier.rejectionReason">
+                <label>Raison du rejet</label>
+                <span class="rejection-reason">{{ dossier.rejectionReason }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enfant -->
+          <div class="info-section" *ngIf="dossier.owner">
+            <h2>Étudiant concerné</h2>
+            <div class="student-card">
+              <div class="student-avatar">
+                {{ (dossier.owner.firstName?.charAt(0) || '?').toUpperCase() }}{{ (dossier.owner.lastName?.charAt(0) || '').toUpperCase() }}
+              </div>
+              <div>
+                <strong>{{ dossier.owner.firstName }} {{ dossier.owner.lastName }}</strong>
+                <p>{{ dossier.owner.email }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Documents -->
+          <div class="info-section">
+            <h2>
+              Documents
+              <span class="doc-count">{{ documents.length }} document{{ documents.length !== 1 ? 's' : '' }}</span>
+            </h2>
+
+            <div class="loading-docs" *ngIf="isLoadingDocs">
+              <i class="fas fa-spinner fa-spin"></i> Chargement des documents...
+            </div>
+
+            <div class="docs-grid" *ngIf="!isLoadingDocs && documents.length > 0">
+              <div class="doc-card" *ngFor="let doc of documents">
+                <div class="doc-icon">
+                  <i class="fas fa-file-pdf" *ngIf="doc.contentType === 'application/pdf'"></i>
+                  <i class="fas fa-image" *ngIf="doc.contentType?.startsWith('image/')"></i>
+                  <i class="fas fa-file" *ngIf="!doc.contentType?.startsWith('image/') && doc.contentType !== 'application/pdf'"></i>
+                </div>
+                <div class="doc-info">
+                  <span class="doc-name">{{ doc.originalFilename || doc.filename }}</span>
+                  <span class="doc-type">{{ getDocTypeName(doc.type) }}</span>
+                  <span class="doc-size">{{ formatSize(doc.sizeBytes) }}</span>
+                </div>
+                <div class="doc-status" [class]="getDocStatusClass(doc.verificationStatus || '')">
+                  {{ getDocStatusText(doc.verificationStatus || '') }}
+                </div>
+              </div>
+            </div>
+
+            <div class="empty-docs" *ngIf="!isLoadingDocs && documents.length === 0">
+              <i class="fas fa-folder-open"></i>
+              <p>Aucun document dans ce dossier.</p>
+            </div>
+          </div>
+
+          <!-- Progression -->
+          <div class="info-section progress-section">
+            <h2>Progression du dossier</h2>
+            <div class="progress-steps">
+              <div class="progress-step" [class.done]="isStepDone('DRAFT')">
+                <div class="step-dot"><i class="fas fa-check" *ngIf="isStepDone('DRAFT')"></i></div>
+                <span>Créé</span>
+              </div>
+              <div class="progress-line" [class.done]="isStepDone('SUBMITTED')"></div>
+              <div class="progress-step" [class.done]="isStepDone('SUBMITTED')">
+                <div class="step-dot"><i class="fas fa-check" *ngIf="isStepDone('SUBMITTED')"></i></div>
+                <span>Soumis</span>
+              </div>
+              <div class="progress-line" [class.done]="isStepDone('IN_REVIEW')"></div>
+              <div class="progress-step" [class.done]="isStepDone('IN_REVIEW')">
+                <div class="step-dot"><i class="fas fa-check" *ngIf="isStepDone('IN_REVIEW')"></i></div>
+                <span>En révision</span>
+              </div>
+              <div class="progress-line" [class.done]="isStepDone('APPROVED') || isStepDone('REJECTED')"></div>
+              <div class="progress-step" [class.done]="isStepDone('APPROVED')" [class.rejected]="isStepDone('REJECTED')">
+                <div class="step-dot">
+                  <i class="fas fa-check" *ngIf="isStepDone('APPROVED')"></i>
+                  <i class="fas fa-times" *ngIf="isStepDone('REJECTED')"></i>
+                </div>
+                <span>{{ isStepDone('REJECTED') ? 'Rejeté' : 'Approuvé' }}</span>
+              </div>
+            </div>
+          </div>
+
+        </ng-container>
+      </div>
+    </div>
+  

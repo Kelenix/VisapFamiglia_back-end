@@ -1,0 +1,104 @@
+<div class="contact-agent-page">
+  <div class="page-header">
+    <button class="back-button" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+      Retour
+    </button>
+    <h1>Contacter un Agent Visa</h1>
+    <p *ngIf="dossierId" class="dossier-ref">Dossier : {{ dossierId }}</p>
+  </div>
+
+  <!-- Formulaire -->
+  <div class="contact-form-container" *ngIf="!successMessage && !errorMessage">
+    <form class="contact-form" (ngSubmit)="submit()" #contactForm="ngForm">
+
+      <div class="form-group">
+        <label for="subject">Sujet *</label>
+        <input
+          type="text"
+          id="subject"
+          name="subject"
+          [(ngModel)]="form.subject"
+          #subjectCtrl="ngModel"
+          required
+          minlength="5"
+          maxlength="200"
+          class="form-control"
+          [class.error]="subjectCtrl.invalid && subjectCtrl.touched"
+          placeholder="Décrivez brièvement votre demande..."
+        />
+        <div class="error-message" *ngIf="subjectCtrl.invalid && subjectCtrl.touched">
+          <span *ngIf="subjectCtrl.errors?.['required']">Le sujet est obligatoire</span>
+          <span *ngIf="subjectCtrl.errors?.['minlength']">Au moins 5 caractères requis</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="message">Message *</label>
+        <textarea
+          id="message"
+          name="message"
+          [(ngModel)]="form.message"
+          #messageCtrl="ngModel"
+          required
+          minlength="10"
+          maxlength="2000"
+          rows="6"
+          class="form-control"
+          [class.error]="messageCtrl.invalid && messageCtrl.touched"
+          placeholder="Décrivez en détail votre demande ou votre question..."
+        ></textarea>
+        <div class="char-count">{{ form.message.length }} / 2000</div>
+        <div class="error-message" *ngIf="messageCtrl.invalid && messageCtrl.touched">
+          <span *ngIf="messageCtrl.errors?.['required']">Le message est obligatoire</span>
+          <span *ngIf="messageCtrl.errors?.['minlength']">Au moins 10 caractères requis</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="contactType">Mode de contact préféré *</label>
+        <select
+          id="contactType"
+          name="preferredContactType"
+          [(ngModel)]="form.preferredContactType"
+          class="form-control"
+        >
+          <option *ngFor="let ct of contactTypes" [value]="ct.value">{{ ct.label }}</option>
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="goBack()" [disabled]="isSubmitting">
+          Annuler
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="contactForm.invalid || isSubmitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+          <span *ngIf="!isSubmitting">Envoyer la demande</span>
+          <span *ngIf="isSubmitting">Envoi en cours...</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Message de succès -->
+  <div class="success-message" *ngIf="successMessage">
+    <i class="fas fa-check-circle"></i>
+    <h3>Demande envoyée !</h3>
+    <p>{{ successMessage }}</p>
+    <p *ngIf="requestId" class="request-id">
+      Référence de votre demande : <strong>{{ requestId }}</strong>
+    </p>
+    <div class="success-actions">
+      <button class="btn-secondary" (click)="retry()">Nouvelle demande</button>
+      <button class="btn-primary" (click)="goToDossier()">Retour au dossier</button>
+    </div>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Erreur lors de l'envoi</h3>
+    <p>{{ errorMessage }}</p>
+    <button class="btn-primary" (click)="retry()">Réessayer</button>
+  </div>
+</div>

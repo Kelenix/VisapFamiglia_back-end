@@ -1,0 +1,132 @@
+<app-header></app-header>
+<div class="contact-page">
+
+  <!-- Hero -->
+  <div class="contact-hero">
+    <div class="hero-content">
+      <h1 class="hero-title">Contactez-nous</h1>
+      <p class="hero-subtitle">Nous sommes là pour vous aider dans vos démarches d'immigration et d'études en Italie</p>
+    </div>
+  </div>
+
+  <div class="contact-body">
+
+    <div class="contact-info">
+      <div class="contact-card">
+        <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+        <h3>Adresse</h3>
+        <p>60125 Le Grazie (An), Italy</p>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon"><i class="fas fa-clock"></i></div>
+        <h3>Heures</h3>
+        <p>24/7</p>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon"><i class="fab fa-whatsapp"></i></div>
+        <h3>WhatsApp</h3>
+        <p>+237 6 53596474</p>
+        <p class="card-detail">Support direct</p>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon"><i class="fas fa-envelope"></i></div>
+        <h3>Email</h3>
+        <p>info&#64;vistoapplicazione.com</p>
+        <p class="card-detail">Support communautaire</p>
+      </div>
+    </div>
+
+    <div class="contact-form-section">
+      <h2>Formulaire de contact</h2>
+      <form class="contact-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Votre prénom *</label>
+            <input type="text" id="firstName" name="firstName" placeholder="Entrez votre prénom ici" required>
+          </div>
+          <div class="form-group">
+            <label for="lastName">Votre nom *</label>
+            <input type="text" id="lastName" name="lastName" placeholder="Entrez votre nom ici" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Votre adresse e-mail *</label>
+          <input type="email" id="email" name="email" placeholder="Entrez votre e-mail ici" required>
+        </div>
+
+        <div class="form-group">
+          <label for="message">Votre message *</label>
+          <textarea id="message" name="message" rows="5" placeholder="Écrivez votre message ici" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Votre niveau d'étude *</label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="studyLevel" value="bac" required>
+              <span class="radio-text">Niveau BAC</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="studyLevel" value="licence" required>
+              <span class="radio-text">Licence</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="studyLevel" value="master" required>
+              <span class="radio-text">Master</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="studyLevel" value="doctorat" required>
+              <span class="radio-text">Doctorat</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="whatsapp">Numéro WhatsApp *</label>
+          <input type="tel" id="whatsapp" name="whatsapp" placeholder="Numéro WhatsApp" required>
+        </div>
+
+        <button type="submit" class="submit-button">Soumettre votre demande</button>
+
+        <p class="privacy-notice">
+          En soumettant, vous acceptez notre <a routerLink="/privacy-policy" class="privacy-link">Politique de Confidentialité</a>.
+        </p>
+      </form>
+    </div>
+
+    <div class="map-section">
+      <h2>Notre localisation</h2>
+      <p>Retrouvez-nous à Ancona, en Italie</p>
+      <div class="map-container">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3008.1234567890!2d13.509337!3d43.600899!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x132d9789ee48b3c5%3A0x3082c90e3e48000!2sProvincia%20di%20Ancona%2C%20Italia!5e0!3m2!1sit!2sit!4v1699123456789!5m2!1sit!2sit"
+          width="100%"
+          height="400"
+          style="border:0;"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Localisation Visto Applicazione - Ancona, Italie">
+        </iframe>
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <h2>Votre partenaire pour étudier en Italie</h2>
+      <p>Visto Applicazione accompagne les étudiants africains dans leurs démarches d'immigration et d'études en Italie, offrant un soutien personnalisé à chaque étape de leur projet académique.</p>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-number">500+</div>
+          <div class="stat-label">Accompagnement personnalisé annuel</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">05</div>
+          <div class="stat-label">5 ans d'expérience</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<app-footer></app-footer>

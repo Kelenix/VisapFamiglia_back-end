@@ -1,0 +1,98 @@
+<div class="all-users-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button class="btn btn-back" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i> Retour
+        </button>
+      </div>
+      <h1>Tous les utilisateurs</h1>
+      <p>Vue complete de tous les comptes du site</p>
+    </div>
+    <div class="header-actions">
+      <button (click)="loadUsers()" class="btn btn-outline" [disabled]="isLoading">
+        <i class="fas fa-sync-alt"></i> Actualiser
+      </button>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="mini-stat"><span class="stat-num">{{ stats.total }}</span><span class="stat-lbl">Total</span></div>
+    <div class="mini-stat"><span class="stat-num">{{ stats.students }}</span><span class="stat-lbl">Etudiants</span></div>
+    <div class="mini-stat"><span class="stat-num">{{ stats.parents }}</span><span class="stat-lbl">Parents</span></div>
+    <div class="mini-stat"><span class="stat-num">{{ stats.guarantors }}</span><span class="stat-lbl">Garants</span></div>
+    <div class="mini-stat"><span class="stat-num">{{ stats.agents }}</span><span class="stat-lbl">Agents</span></div>
+    <div class="mini-stat"><span class="stat-num">{{ stats.admins }}</span><span class="stat-lbl">Admins</span></div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement des utilisateurs...</p>
+  </div>
+
+  <!-- Main content -->
+  <div *ngIf="!isLoading && !error" class="users-container">
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Rechercher par nom ou email..."
+          [(ngModel)]="searchTerm" (input)="onSearchChange()">
+      </div>
+      <div class="role-filter">
+        <select [(ngModel)]="roleFilter" (change)="onRoleFilterChange()">
+          <option value="all">Tous les roles</option>
+          <option value="ROLE_ETUDIANT">Etudiants</option>
+          <option value="ROLE_PARENT">Parents</option>
+          <option value="ROLE_GARANT">Garants</option>
+          <option value="ROLE_AGENT">Agents</option>
+          <option value="ROLE_ADMIN">Administrateurs</option>
+          <option value="ROLE_STRUCTURE">Structures</option>
+        </select>
+      </div>
+      <span class="results-count">{{ filteredUsers.length }} resultat(s)</span>
+    </div>
+
+    <!-- Table -->
+    <div class="users-table" *ngIf="filteredUsers.length > 0">
+      <div class="table-head">
+        <span class="th-name">Nom</span>
+        <span class="th-email">Email</span>
+        <span class="th-roles">Roles</span>
+        <span class="th-verified">Email</span>
+      </div>
+
+      <div class="table-row" *ngFor="let user of filteredUsers">
+        <span class="td-name">
+          <span class="row-avatar">{{ (user.firstName ? user.firstName.charAt(0) : '?').toUpperCase() }}</span>
+          <span class="name-text">{{ user.firstName }} {{ user.lastName }}</span>
+        </span>
+        <span class="td-email">{{ user.email }}</span>
+        <span class="td-roles">
+          <span *ngFor="let badge of getRoleBadges(user)" [class]="'role-badge ' + badge.cls">
+            {{ badge.label }}
+          </span>
+        </span>
+        <span class="td-verified">
+          <span [class]="getVerifiedClass(user)">{{ getVerifiedText(user) }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="filteredUsers.length === 0" class="empty-state">
+      <i class="fas fa-users"></i>
+      <h4>Aucun utilisateur trouve</h4>
+      <p>Modifiez vos criteres de recherche ou le filtre de role.</p>
+    </div>
+  </div>
+</div>

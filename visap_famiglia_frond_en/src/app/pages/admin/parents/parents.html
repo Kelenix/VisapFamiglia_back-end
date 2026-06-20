@@ -1,0 +1,265 @@
+<div class="admin-parents-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-info">
+        <i class="fas fa-user-friends"></i>
+        <div class="header-text">
+          <h1>Gestion des Parents</h1>
+          <p>Gérez les comptes parents et leurs liens avec les étudiants</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" (click)="openCreateModal()" [disabled]="isLoading">
+          <i class="fas fa-plus"></i>
+          Nouveau Parent
+        </button>
+        <button class="btn btn-secondary" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          Retour
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'erreur et de succès -->
+  <div class="alert alert-danger" *ngIf="error" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ error }}
+  </div>
+
+  <div class="alert alert-success" *ngIf="success" role="alert">
+    <i class="fas fa-check-circle"></i>
+    {{ success }}
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-container">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-user-friends"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.total }}</div>
+        <div class="stat-label">Total Parents</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-user-check"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.active }}</div>
+        <div class="stat-label">Actifs</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-user-times"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.inactive }}</div>
+        <div class="stat-label">Inactifs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des parents -->
+  <div class="parents-container">
+    <div class="parents-header">
+      <h2>Liste des Parents</h2>
+      <div class="parents-actions">
+        <button class="btn btn-outline-primary btn-sm" (click)="loadParents()" [disabled]="isLoading">
+          <i class="fas fa-sync-alt"></i>
+          Actualiser
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-container" *ngIf="isLoading">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p>Chargement des parents...</p>
+    </div>
+
+    <!-- Liste des parents -->
+    <div class="parents-list" *ngIf="!isLoading">
+      <div class="parent-card" *ngFor="let parent of filteredParents">
+        <div class="parent-info">
+          <div class="parent-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="parent-details">
+            <h3>{{ parent.firstName }} {{ parent.lastName }}</h3>
+            <p class="parent-email">{{ parent.email }}</p>
+            <div class="parent-meta">
+              <span class="parent-created">Créé le {{ parent.createdAt | date:'dd/MM/yyyy' }}</span>
+              <span class="parent-status" [ngClass]="getStatusClass(parent)">
+                {{ getStatusText(parent) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="parent-actions">
+          <button class="btn btn-info btn-sm" (click)="openDetailsModal(parent)" [disabled]="isLoading">
+            <i class="fas fa-eye"></i>
+            Détails
+          </button>
+          <button class="btn btn-warning btn-sm" (click)="openEditModal(parent)" [disabled]="isLoading">
+            <i class="fas fa-edit"></i>
+            Modifier
+          </button>
+          <button class="btn btn-danger btn-sm" (click)="deleteParent(parent)" [disabled]="isLoading">
+            <i class="fas fa-trash"></i>
+            Supprimer
+          </button>
+        </div>
+      </div>
+
+      <!-- Message si aucun parent -->
+      <div class="no-parents" *ngIf="filteredParents.length === 0">
+        <i class="fas fa-user-friends"></i>
+        <h3>Aucun parent trouvé</h3>
+        <p>Il n'y a aucun parent dans le système pour le moment.</p>
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <i class="fas fa-plus"></i>
+          Créer le premier parent
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de création de parent -->
+<div class="modal-overlay" *ngIf="showCreateModal" (click)="closeModals()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Créer un nouveau parent</h3>
+      <button class="btn-close" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="createParent()">
+        <div class="form-group">
+          <label for="create-email">Email *</label>
+          <input type="email" id="create-email" [(ngModel)]="parentForm.email" name="email" required>
+        </div>
+        <div class="form-group">
+          <label for="create-password">Mot de passe *</label>
+          <input type="password" id="create-password" [(ngModel)]="parentForm.password" name="password" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="create-firstName">Prénom *</label>
+            <input type="text" id="create-firstName" [(ngModel)]="parentForm.firstName" name="firstName" required>
+          </div>
+          <div class="form-group">
+            <label for="create-lastName">Nom *</label>
+            <input type="text" id="create-lastName" [(ngModel)]="parentForm.lastName" name="lastName" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="create-phone">Téléphone</label>
+          <input type="tel" id="create-phone" [(ngModel)]="parentForm.phone" name="phone">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            <i class="fas fa-plus"></i>
+            Créer le parent
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de modification de parent -->
+<div class="modal-overlay" *ngIf="showEditModal" (click)="closeModals()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Modifier le parent</h3>
+      <button class="btn-close" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form (ngSubmit)="updateParent()">
+        <div class="form-group">
+          <label for="edit-email">Email *</label>
+          <input type="email" id="edit-email" [(ngModel)]="parentForm.email" name="email" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-firstName">Prénom *</label>
+            <input type="text" id="edit-firstName" [(ngModel)]="parentForm.firstName" name="firstName" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-lastName">Nom *</label>
+            <input type="text" id="edit-lastName" [(ngModel)]="parentForm.lastName" name="lastName" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-password">Nouveau mot de passe (laisser vide pour ne pas changer)</label>
+          <input type="password" id="edit-password" [(ngModel)]="parentForm.password" name="password">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">Annuler</button>
+          <button type="submit" class="btn btn-warning" [disabled]="isLoading">
+            <i class="fas fa-save"></i>
+            Sauvegarder
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de détails de parent -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeModals()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Détails du parent</h3>
+      <button class="btn-close" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body" *ngIf="selectedParent">
+      <div class="parent-details-view">
+        <div class="detail-row">
+          <label>Nom complet:</label>
+          <span>{{ selectedParent.firstName }} {{ selectedParent.lastName }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Email:</label>
+          <span>{{ selectedParent.email }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Rôles:</label>
+          <span class="roles">
+            <span class="role-badge" *ngFor="let role of selectedParent.roles">{{ role }}</span>
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Créé le:</label>
+          <span>{{ selectedParent.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Modifié le:</label>
+          <span>{{ selectedParent.updatedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" (click)="closeModals()">Fermer</button>
+        <button class="btn btn-warning" (click)="openEditModal(selectedParent); closeModals()">
+          <i class="fas fa-edit"></i>
+          Modifier
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

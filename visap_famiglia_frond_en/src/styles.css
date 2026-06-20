@@ -1,0 +1,442 @@
+/* Global styles for VisApp Famiglia */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #333;
+  background-color: #fff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Reset button styles */
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Reset link styles */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ═══════════════════════════════════════════════════════
+   NAVBAR UNIFIÉE — s'applique à TOUS les espaces
+   (student-nav, parent-nav, guarantor-nav, agent-nav)
+   ═══════════════════════════════════════════════════════ */
+
+.student-nav,
+.parent-nav,
+.guarantor-nav,
+.agent-nav {
+  background: linear-gradient(135deg, #1A472A 0%, #2d5a27 60%, #4a7c59 100%);
+  color: white;
+  padding: 0;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  /* FIXED — toujours visible en haut */
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 1000;
+}
+
+/* Conteneur principal */
+.student-nav .nav-container,
+.parent-nav .nav-container,
+.guarantor-nav .nav-container,
+.agent-nav .nav-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  height: 64px;          /* hauteur fixe pour tous */
+  gap: 1.5rem;
+  max-width: 100%;
+}
+
+/* Logo / Marque */
+.student-nav .brand-link,
+.parent-nav .brand-link,
+.guarantor-nav .brand-link,
+.agent-nav .brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;    /* empêche le retour à la ligne */
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+
+.student-nav .brand-link:hover,
+.parent-nav .brand-link:hover,
+.guarantor-nav .brand-link:hover,
+.agent-nav .brand-link:hover { opacity: 0.85; }
+
+.student-nav .brand-link i,
+.parent-nav .brand-link i,
+.guarantor-nav .brand-link i,
+.agent-nav .brand-link i { font-size: 1.3rem; }
+
+/* Menu centré */
+.student-nav .nav-menu,
+.parent-nav .nav-menu,
+.guarantor-nav .nav-menu,
+.agent-nav .nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: 1;
+  justify-content: center;
+}
+
+/* Liens de nav */
+.student-nav .nav-link,
+.parent-nav .nav-link,
+.guarantor-nav .nav-link,
+.agent-nav .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  text-decoration: none;
+  color: rgba(255, 255, 255, 0.88);
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.student-nav .nav-link:hover,
+.parent-nav .nav-link:hover,
+.guarantor-nav .nav-link:hover,
+.agent-nav .nav-link:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+/* Lien actif — fond vert foncé, texte blanc */
+.student-nav .nav-link.active,
+.parent-nav .nav-link.active,
+.guarantor-nav .nav-link.active,
+.agent-nav .nav-link.active {
+  background: rgba(0, 0, 0, 0.25);
+  color: white;
+  font-weight: 600;
+}
+
+.student-nav .nav-link.active:hover,
+.parent-nav .nav-link.active:hover,
+.guarantor-nav .nav-link.active:hover,
+.agent-nav .nav-link.active:hover {
+  background: rgba(0, 0, 0, 0.30);
+  color: white;
+}
+
+/* Infos utilisateur */
+.student-nav .user-info,
+.parent-nav .user-info,
+.guarantor-nav .user-info,
+.agent-nav .user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 1rem;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: default;
+}
+
+/* Avatar */
+.student-nav .user-avatar,
+.parent-nav .user-avatar,
+.guarantor-nav .user-avatar,
+.agent-nav .user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  color: #1A472A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.student-nav .user-name,
+.parent-nav .user-name,
+.guarantor-nav .user-name,
+.agent-nav .user-name { font-size: 0.88rem; font-weight: 600; }
+
+.student-nav .user-role,
+.parent-nav .user-role,
+.guarantor-nav .user-role,
+.agent-nav .user-role { font-size: 0.75rem; opacity: 0.75; }
+
+/* Bouton déconnexion */
+.student-nav .btn,
+.parent-nav .btn,
+.guarantor-nav .btn,
+.agent-nav .btn,
+.student-nav .desktop-logout,
+.parent-nav .desktop-logout,
+.guarantor-nav .desktop-logout,
+.agent-nav .desktop-logout {
+  padding: 0.5rem 1.1rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.student-nav .btn:hover,
+.parent-nav .btn:hover,
+.guarantor-nav .btn:hover,
+.agent-nav .btn:hover,
+.student-nav .desktop-logout:hover,
+.parent-nav .desktop-logout:hover,
+.guarantor-nav .desktop-logout:hover,
+.agent-nav .desktop-logout:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: translateY(-1px);
+}
+
+/* Select mobile */
+.student-nav .mobile-action-select,
+.parent-nav .mobile-action-select,
+.guarantor-nav .mobile-action-select,
+.agent-nav .mobile-action-select {
+  display: none;
+  padding: 0.4rem 2rem 0.4rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 0.85rem;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='white' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+}
+
+/* ── Responsive nav ──────────────────────────────────── */
+@media (max-width: 1024px) {
+  .student-nav .nav-link span,
+  .parent-nav .nav-link span,
+  .guarantor-nav .nav-link span,
+  .agent-nav .nav-link span { display: none; }
+
+  .student-nav .nav-link,
+  .parent-nav .nav-link,
+  .guarantor-nav .nav-link,
+  .agent-nav .nav-link { padding: 0.5rem 0.7rem; }
+}
+
+@media (max-width: 768px) {
+  .student-nav .nav-menu,
+  .parent-nav .nav-menu,
+  .guarantor-nav .nav-menu,
+  .agent-nav .nav-menu { display: none; }
+
+  .student-nav .nav-user,
+  .parent-nav .nav-user,
+  .guarantor-nav .nav-user,
+  .agent-nav .nav-user { display: none; }
+
+  .student-nav .desktop-logout,
+  .parent-nav .desktop-logout,
+  .guarantor-nav .desktop-logout,
+  .agent-nav .desktop-logout { display: none; }
+
+  .student-nav .mobile-action-select,
+  .parent-nav .mobile-action-select,
+  .guarantor-nav .mobile-action-select,
+  .agent-nav .mobile-action-select { display: block; }
+
+  .student-nav .nav-actions,
+  .parent-nav .nav-actions,
+  .guarantor-nav .nav-actions,
+  .agent-nav .nav-actions { margin-left: auto; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   CARDS PROFESSIONNELLES — séparation et ombre uniformes
+   ═══════════════════════════════════════════════════════ */
+
+/* Espacement entre les sections de contenu */
+.profile-content,
+.dossiers-content,
+.assignments-content {
+  gap: 1.5rem !important;
+}
+
+/* Utility classes */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+/* Color variables */
+:root {
+  --primary-green: #1A472A;
+  --secondary-green: #2D5A3D;
+  --accent-green: #28a745;
+  --primary-red: #dc3545;
+  --accent-red: #8B4513;
+  --gold: #FFD700;
+  --orange: #FFA500;
+  --light-green: #80B380;
+  --gray-light: #f8f9fa;
+  --gray-medium: #6c757d;
+  --gray-dark: #333;
+  --white: #ffffff;
+}
+
+/* Logo de marque — affiché à côté du texte dans les barres de navigation */
+.brand-logo {
+  height: 42px;
+  width: 42px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+
+h2 {
+  font-size: 2rem;
+}
+
+h3 {
+  font-size: 1.5rem;
+}
+
+h4 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin-bottom: 1rem;
+}
+
+/* Button styles */
+.btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background-color: var(--accent-green);
+  color: var(--white);
+}
+
+.btn-primary:hover {
+  background-color: #218838;
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.btn-secondary {
+  background-color: var(--accent-red);
+  color: var(--white);
+}
+
+.btn-secondary:hover {
+  background-color: #7a3d0a;
+  box-shadow: 0 4px 12px rgba(139, 69, 19, 0.3);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  h1 {
+    font-size: 2rem;
+  }
+  
+  h2 {
+    font-size: 1.75rem;
+  }
+  
+  h3 {
+    font-size: 1.25rem;
+  }
+  
+  .btn {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.75rem;
+  }
+  
+  h2 {
+    font-size: 1.5rem;
+  }
+  
+  .btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
+}

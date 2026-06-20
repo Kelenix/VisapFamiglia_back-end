@@ -1,0 +1,53 @@
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f4f4f4; }
+.auth-container { width: 100%; max-width: 480px; padding: 16px; }
+.auth-card { background: #fff; border-radius: 12px; padding: 40px 32px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+h2 { margin: 0 0 24px; font-size: 24px; color: #111827; }
+h3 { margin: 0 0 16px; font-size: 16px; color: #374151; }
+
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+label { font-size: 14px; font-weight: 500; color: #374151; }
+input { padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; outline: none; transition: border-color .2s; width: 100%; box-sizing: border-box; }
+input:focus { border-color: var(--accent-green, #28a745); }
+
+.btn-primary {
+  width: 100%; padding: 11px;
+  background: var(--accent-green, #28a745); color: #fff;
+  border: none; border-radius: 8px;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-green, #1A472A); }
+.btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+
+.loading-box {
+  text-align: center; padding: 24px; color: #374151;
+}
+.loading-box i { font-size: 36px; color: var(--accent-green, #28a745); display: block; margin-bottom: 12px; }
+
+.success-box {
+  text-align: center; color: #065f46;
+  background: #ecfdf5; border: 1px solid #a7f3d0;
+  border-radius: 8px; padding: 24px;
+}
+.success-box i { font-size: 36px; color: #10b981; display: block; margin-bottom: 12px; }
+.success-box p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; }
+
+.error-box {
+  text-align: center; color: #92400e;
+  background: #fffbeb; border: 1px solid #fde68a;
+  border-radius: 8px; padding: 20px; margin-bottom: 20px;
+}
+.error-box i { font-size: 28px; color: #f59e0b; display: block; margin-bottom: 10px; }
+.error-box p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+.resend-block { border-top: 1px solid #e5e7eb; padding-top: 24px; margin-top: 8px; }
+
+.info-message {
+  margin-top: 12px; padding: 10px 14px;
+  background: #eff6ff; color: #1e40af;
+  border-radius: 6px; font-size: 13px; text-align: center;
+}
+
+.btn-link { color: var(--accent-green, #28a745); text-decoration: none; font-size: 14px; font-weight: 500; }
+.links { text-align: center; margin-top: 16px; }
+.links a { color: var(--accent-green, #28a745); font-size: 14px; text-decoration: none; }

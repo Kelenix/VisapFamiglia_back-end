@@ -1,0 +1,582 @@
+<div class="admin-dashboard">
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button class="btn btn-back" routerLink="/">
+          <i class="fas fa-arrow-left"></i> Retour à l'accueil
+        </button>
+      </div>
+      <h1>Tableau de bord administrateur</h1>
+      <p>Vue globale et statistiques de tous les utilisateurs</p>
+    </div>
+  </header>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement des statistiques...</p>
+  </div>
+
+  <!-- Global Statistics -->
+  <div *ngIf="stats && !isLoading" class="global-stats-section">
+    <h2>Statistiques globales du système</h2>
+    
+    <!-- Dossiers Statistics -->
+    <div class="stats-section">
+      <h3><i class="fas fa-folder-open"></i> Dossiers de Visa</h3>
+      <div class="metrics-grid">
+        <div class="metric-card total-dossiers">
+          <div class="metric-icon">
+            <i class="fas fa-file-alt"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.total }}</h3>
+            <p>Total dossiers</p>
+          </div>
+        </div>
+
+        <div class="metric-card submitted">
+          <div class="metric-icon">
+            <i class="fas fa-paper-plane"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.submitted }}</h3>
+            <p>Soumis</p>
+          </div>
+        </div>
+
+        <div class="metric-card in-review">
+          <div class="metric-icon">
+            <i class="fas fa-search"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.inReview }}</h3>
+            <p>En révision</p>
+          </div>
+        </div>
+
+        <div class="metric-card approved">
+          <div class="metric-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.approved }}</h3>
+            <p>Approuvés</p>
+            <div class="metric-rate">{{ getCompletionPercentage() }}%</div>
+          </div>
+        </div>
+
+        <div class="metric-card rejected">
+          <div class="metric-icon">
+            <i class="fas fa-times-circle"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.rejected }}</h3>
+            <p>Rejetés</p>
+            <div class="metric-rate">{{ getRejectionPercentage() }}%</div>
+          </div>
+        </div>
+
+        <div class="metric-card draft">
+          <div class="metric-icon">
+            <i class="fas fa-edit"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.dossiers.draft }}</h3>
+            <p>Brouillons</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Statistics -->
+    <div class="stats-section">
+      <h3><i class="fas fa-users"></i> Utilisateurs</h3>
+      <div class="metrics-grid">
+        <div class="metric-card total-users">
+          <div class="metric-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.total }}</h3>
+            <p>Total utilisateurs</p>
+          </div>
+        </div>
+
+        <div class="metric-card students">
+          <div class="metric-icon">
+            <i class="fas fa-graduation-cap"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.students }}</h3>
+            <p>Étudiants</p>
+          </div>
+        </div>
+
+        <div class="metric-card parents">
+          <div class="metric-icon">
+            <i class="fas fa-user-friends"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.parents }}</h3>
+            <p>Parents</p>
+          </div>
+        </div>
+
+        <div class="metric-card guarantors">
+          <div class="metric-icon">
+            <i class="fas fa-handshake"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.guarantors }}</h3>
+            <p>Garants</p>
+          </div>
+        </div>
+
+        <div class="metric-card agents">
+          <div class="metric-icon">
+            <i class="fas fa-user-tie"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.agents }}</h3>
+            <p>Agents</p>
+          </div>
+        </div>
+
+        <div class="metric-card admins">
+          <div class="metric-icon">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ stats.users.admins }}</h3>
+            <p>Administrateurs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Statistics -->
+    <div class="stats-section">
+      <h3><i class="fas fa-chart-bar"></i> Performance du système</h3>
+      <div class="performance-grid">
+        <div class="performance-card perf-approval">
+          <div class="performance-icon perf-icon-green">
+            <i class="fas fa-check-double"></i>
+          </div>
+          <div class="performance-content">
+            <h3>{{ stats.performance.approvalRate | number:'1.0-2' }}%</h3>
+            <p>Taux d'approbation</p>
+          </div>
+        </div>
+
+        <div class="performance-card perf-rejection">
+          <div class="performance-icon perf-icon-red">
+            <i class="fas fa-times"></i>
+          </div>
+          <div class="performance-content">
+            <h3>{{ stats.performance.rejectionRate | number:'1.0-2' }}%</h3>
+            <p>Taux de rejet</p>
+          </div>
+        </div>
+
+        <div class="performance-card perf-pending">
+          <div class="performance-icon perf-icon-orange">
+            <i class="fas fa-hourglass-half"></i>
+          </div>
+          <div class="performance-content">
+            <h3>{{ stats.performance.pendingRate | number:'1.0-2' }}%</h3>
+            <p>Taux en attente</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- User Management Section -->
+  <div class="user-management-section">
+    <h2>Gestion des utilisateurs</h2>
+    <div class="management-grid">
+
+      <!-- Tous les utilisateurs -->
+      <div class="management-card all-users">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-users-cog"></i>
+          </div>
+          <h3>Tous les utilisateurs</h3>
+        </div>
+        <div class="card-content">
+          <p>Vue complete de tous les comptes du site avec filtrage par role et recherche</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/all-users">
+              <i class="fas fa-list"></i>
+              Voir tous les utilisateurs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demandes de contact -->
+      <div class="management-card contact-requests">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-headset"></i>
+          </div>
+          <h3>Demandes de contact</h3>
+          <span *ngIf="pendingContactCount > 0" class="card-badge">{{ pendingContactCount }}</span>
+        </div>
+        <div class="card-content">
+          <p>Gérer et assigner les demandes de contact des étudiants premium aux agents</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/contact-requests">
+              <i class="fas fa-list"></i>
+              Voir les demandes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Packs Premium -->
+      <div class="management-card premium-packs">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-crown"></i>
+          </div>
+          <h3>Packs Visa Premium</h3>
+        </div>
+        <div class="card-content">
+          <p>Creer et gerer les packs premium affiches sur la page Visa Premium</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/premium-packs">
+              <i class="fas fa-edit"></i>
+              Gerer les packs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demandes d'assistance aux examens -->
+      <div class="management-card exam-requests">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-graduation-cap"></i>
+          </div>
+          <h3>Assistance Examens (TOLCs)</h3>
+          <span *ngIf="pendingExamCount > 0" class="card-badge">{{ pendingExamCount }}</span>
+        </div>
+        <div class="card-content">
+          <p>Gerer les demandes d'assistance aux examens TOLC, L2, IELTS/TOEFL et suivi agent</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/exam-requests">
+              <i class="fas fa-list"></i>
+              Voir les demandes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Temoignages -->
+      <div class="management-card testimonials-manage">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-quote-left"></i>
+          </div>
+          <h3>Temoignages</h3>
+        </div>
+        <div class="card-content">
+          <p>Gerer les avis et temoignages affiches sur la page d'accueil du site</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/testimonials">
+              <i class="fas fa-edit"></i>
+              Gerer les temoignages
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Services du site -->
+      <div class="management-card services-manage">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-concierge-bell"></i>
+          </div>
+          <h3>Services du site</h3>
+        </div>
+        <div class="card-content">
+          <p>Gerer les services affiches dans la section "Nos Services" de la page d'accueil</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/services">
+              <i class="fas fa-edit"></i>
+              Gerer les services
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dossiers de Visa -->
+      <div class="management-card dossiers">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-file-alt"></i>
+          </div>
+          <h3>Dossiers de Visa</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer et traiter les dossiers de visa soumis par les étudiants</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/dossiers">
+              <i class="fas fa-list"></i>
+              Gérer les dossiers
+            </button>
+            <button class="btn btn-secondary" disabled>
+              <i class="fas fa-chart-bar"></i>
+              Statistiques
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Étudiants -->
+      <div class="management-card students">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-graduation-cap"></i>
+          </div>
+          <h3>Étudiants</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les comptes étudiants, leurs dossiers et leur progression</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/students">
+              <i class="fas fa-list"></i>
+              Voir tous les étudiants
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/students">
+              <i class="fas fa-plus"></i>
+              Ajouter un étudiant
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parents -->
+      <div class="management-card parents">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-user-friends"></i>
+          </div>
+          <h3>Parents</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les comptes parents et leurs liens avec les étudiants</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/parents">
+              <i class="fas fa-list"></i>
+              Voir tous les parents
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/parents">
+              <i class="fas fa-plus"></i>
+              Ajouter un parent
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Garants -->
+      <div class="management-card guarantors">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-handshake"></i>
+          </div>
+          <h3>Garants</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les comptes garants et leurs assignations</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/guarantors">
+              <i class="fas fa-list"></i>
+              Voir tous les garants
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/guarantors">
+              <i class="fas fa-check"></i>
+              Activer les garants
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Assignations Premium -->
+      <div class="management-card premium-assignments">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-crown"></i>
+          </div>
+          <h3>Assignations Premium</h3>
+        </div>
+        <div class="card-content">
+          <p>Assigner des étudiants premium à des agents pour un suivi personnalisé</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/premium-assignments">
+              <i class="fas fa-link"></i>
+              Gérer les assignations
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/premium-assignments">
+              <i class="fas fa-plus"></i>
+              Nouvelle assignation
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Relations Parent-Enfant -->
+      <div class="management-card parent-links">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <h3>Relations Parent-Enfant</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les relations entre les parents et leurs enfants</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/parent-links">
+              <i class="fas fa-list"></i>
+              Voir toutes les relations
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Structures -->
+      <div class="management-card structures">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-building"></i>
+          </div>
+          <h3>Structures</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les comptes des institutions et structures partenaires</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/structures">
+              <i class="fas fa-list"></i>
+              Voir toutes les structures
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/create-structure">
+              <i class="fas fa-plus"></i>
+              Ajouter une structure
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Administrateurs -->
+      <div class="management-card administrators">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <h3>Administrateurs</h3>
+        </div>
+        <div class="card-content">
+          <p>Gérer les comptes administrateurs et leurs permissions</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/admins">
+              <i class="fas fa-list"></i>
+              Voir tous les admins
+            </button>
+            <button class="btn btn-primary" routerLink="/admin/create-admin">
+              <i class="fas fa-plus"></i>
+              Ajouter un admin
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agents -->
+      <div class="management-card agents">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-user-tie"></i>
+          </div>
+          <h3>Gestion des Agents</h3>
+        </div>
+        <div class="card-content">
+          <p>Créer et gérer les comptes agents Visapp pour le traitement des dossiers</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/create-agent">
+              <i class="fas fa-user-plus"></i>
+              Créer un agent
+            </button>
+            <button class="btn btn-secondary" routerLink="/admin/agents">
+              <i class="fas fa-list"></i>
+              Gérer les agents
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuration du Site Hero -->
+      <div class="management-card hero-config-card">
+        <div class="card-header">
+          <div class="card-icon">
+            <i class="fas fa-paint-brush"></i>
+          </div>
+          <h3>Configuration du Site</h3>
+        </div>
+        <div class="card-content">
+          <p>Modifier le titre, la description, le bouton WhatsApp et les textes de la page d'accueil en temps réel.</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/hero-config">
+              <i class="fas fa-edit"></i>
+              Modifier la page d'accueil
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Statistiques détaillées -->
+      <div class="management-card statistics">
+        <div class="card-header">
+          <div class="card-icon"><i class="fas fa-chart-line"></i></div>
+          <h3>Statistiques détaillées</h3>
+        </div>
+        <div class="card-content">
+          <p>Analyse par pays, volume mensuel et performance des agents</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/statistics">
+              <i class="fas fa-chart-bar"></i> Voir les statistiques
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dossiers archivés -->
+      <div class="management-card archive">
+        <div class="card-header">
+          <div class="card-icon"><i class="fas fa-archive"></i></div>
+          <h3>Archives</h3>
+        </div>
+        <div class="card-content">
+          <p>Consulter et restaurer les dossiers archivés automatiquement</p>
+          <div class="card-actions">
+            <button class="btn btn-primary" routerLink="/admin/archived">
+              <i class="fas fa-box-archive"></i> Voir les archives
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

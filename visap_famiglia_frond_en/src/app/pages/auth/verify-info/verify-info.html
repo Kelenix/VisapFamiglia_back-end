@@ -1,0 +1,186 @@
+<div class="verify-page">
+
+  <!-- Bouton retour -->
+  <app-back-button></app-back-button>
+
+  <!-- Header -->
+  <div class="verify-header">
+    <div class="verify-logo"><i class="fas fa-user-shield"></i></div>
+    <h1 class="verify-title">Rejoignez VisApp Famiglia</h1>
+    <p class="verify-subtitle">Créez votre compte pour commencer votre parcours vers l'Italie</p>
+  </div>
+
+  <!-- Indicateur de progression -->
+  <div class="step-progress" style="width:100%;max-width:680px;margin-bottom:1.5rem;padding:0 0.5rem;">
+    <div class="step-dot done"><i class="fas fa-check"></i></div>
+    <div class="step-line done"></div>
+    <div class="step-dot done"><i class="fas fa-check"></i></div>
+    <div class="step-line done"></div>
+    <div class="step-dot active">3</div>
+  </div>
+
+  <!-- Carte principale -->
+  <div class="verify-card">
+
+    <!-- En-tête de la carte -->
+    <div class="card-header">
+      <div class="card-header-icon"><i class="fas fa-clipboard-check"></i></div>
+      <div class="card-header-text">
+        <h2>Complétez votre profil</h2>
+        <p>Vérifiez vos informations et ajoutez les données manquantes</p>
+      </div>
+    </div>
+
+    <!-- Corps -->
+    <div class="card-body">
+
+      <!-- Message d'erreur -->
+      <div *ngIf="error" class="error-message">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>{{ error }}</span>
+      </div>
+
+      <!-- Récapitulatif -->
+      <div class="info-summary">
+        <div class="info-chip">
+          <span class="info-chip-label"><i class="fas fa-tag info-chip-icon"></i> Type de compte</span>
+          <span class="info-chip-value">{{ accountInfo.accountType }}</span>
+        </div>
+        <div class="info-chip">
+          <span class="info-chip-label"><i class="fas fa-envelope info-chip-icon"></i> Email</span>
+          <span class="info-chip-value">{{ accountInfo.email }}</span>
+        </div>
+        <div class="info-chip">
+          <span class="info-chip-label"><i class="fas fa-user info-chip-icon"></i> Nom complet</span>
+          <span class="info-chip-value">{{ fullName }}</span>
+        </div>
+        <div class="info-chip">
+          <span class="info-chip-label"><i class="fas fa-phone info-chip-icon"></i> Téléphone</span>
+          <span class="info-chip-value">{{ accountInfo.phone || '—' }}</span>
+        </div>
+      </div>
+
+      <!-- ── Champs ÉTUDIANT ────────────────────────── -->
+      <div class="extra-section" *ngIf="isStudent()">
+        <h3 class="extra-section-title">
+          <i class="fas fa-graduation-cap"></i>
+          Informations étudiant
+        </h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Date de naissance <span class="required">*</span></label>
+            <input type="date" class="form-input"
+              [(ngModel)]="studentExtra.birthDate" name="birthDate" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pays de naissance <span class="required">*</span></label>
+            <input type="text" class="form-input"
+              [(ngModel)]="studentExtra.birthCountry" name="birthCountry"
+              placeholder="Ex : Cameroun" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Pays de dépôt du visa</label>
+            <input type="text" class="form-input"
+              [(ngModel)]="studentExtra.visaDepositCountry" name="visaDepositCountry"
+              placeholder="Ex : Italy">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Niveau d'études actuel <span class="required">*</span></label>
+            <select class="form-input"
+              [(ngModel)]="studentExtra.currentStudyLevel" name="currentStudyLevel" required>
+              <option value="">-- Sélectionnez --</option>
+              <option *ngFor="let level of studyLevels" [value]="level">{{ level }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Champs PARENT ─────────────────────────── -->
+      <div class="extra-section" *ngIf="isParent()">
+        <h3 class="extra-section-title">
+          <i class="fas fa-users"></i>
+          Informations parent / tuteur
+        </h3>
+
+        <!-- Affichage en lecture seule — email déjà saisi à l'étape précédente -->
+        <div class="form-group" *ngIf="parentExtra.studentEmail">
+          <label class="form-label">Étudiant à lier</label>
+          <div class="form-input-readonly">
+            <i class="fas fa-graduation-cap"></i>
+            {{ parentExtra.studentEmail }}
+          </div>
+          <small class="form-hint">
+            <i class="fas fa-check-circle" style="color:#2E7D32"></i>
+            Lien défini depuis l'étape précédente.
+          </small>
+        </div>
+
+        <!-- Champ de saisie uniquement si l'email n'a pas été fourni à l'étape précédente -->
+        <div class="form-group" *ngIf="!parentExtra.studentEmail">
+          <label class="form-label">Email de l'étudiant à lier <span class="required">*</span></label>
+          <input type="email" class="form-input"
+            [(ngModel)]="parentExtra.studentEmail" name="studentEmail"
+            placeholder="email.etudiant@exemple.com" required>
+          <small class="form-hint">
+            <i class="fas fa-info-circle"></i>
+            L'étudiant doit déjà avoir un compte VisApp Famiglia.
+          </small>
+        </div>
+      </div>
+
+      <!-- ── Champs GARANT ─────────────────────────── -->
+      <div class="extra-section" *ngIf="isGuarantor()">
+        <h3 class="extra-section-title">
+          <i class="fas fa-briefcase"></i>
+          Informations garant / conseiller
+        </h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Organisation / Employeur</label>
+            <input type="text" class="form-input"
+              [(ngModel)]="guarantorExtra.organization" name="organization"
+              placeholder="Nom de votre organisation">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Poste / Fonction</label>
+            <input type="text" class="form-input"
+              [(ngModel)]="guarantorExtra.position" name="position"
+              placeholder="Ex : Comptable, Directeur…">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Expérience en accompagnement d'étudiants</label>
+          <input type="text" class="form-input"
+            [(ngModel)]="guarantorExtra.experience" name="experience"
+            placeholder="Ex : 3 ans d'accompagnement d'étudiants">
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button class="btn btn-secondary" (click)="goBack()" [disabled]="isLoading">
+          <i class="fas fa-arrow-left"></i>
+          Retour
+        </button>
+        <button class="btn btn-primary" (click)="createAccount()" [disabled]="isLoading">
+          <i *ngIf="isLoading" class="fas fa-spinner fa-spin"></i>
+          <i *ngIf="!isLoading" class="fas fa-rocket"></i>
+          {{ isLoading ? 'Création en cours…' : 'Créer mon compte' }}
+        </button>
+      </div>
+
+    </div><!-- /card-body -->
+  </div><!-- /verify-card -->
+
+  <div class="footer-link">
+    <span>Vous avez déjà un compte ? </span>
+    <a routerLink="/login" class="link">Connectez-vous</a>
+  </div>
+
+</div>

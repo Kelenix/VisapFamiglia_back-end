@@ -1,0 +1,98 @@
+<div class="validation-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button class="btn btn-back" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i> Retour
+        </button>
+      </div>
+      <h1>Validation du diplôme B2</h1>
+      <p>Examiner et valider le certificat de langue de l'étudiant</p>
+    </div>
+  </header>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Chargement des détails de l'étudiant...</p>
+  </div>
+
+  <!-- Student Details -->
+  <div *ngIf="student && !isLoading" class="student-details">
+    <div class="student-card">
+      <div class="student-header">
+        <div class="student-avatar">
+          <i class="fas fa-user"></i>
+        </div>
+        <div class="student-info">
+          <h2>{{ student.firstName }} {{ student.lastName }}</h2>
+          <p>{{ student.email }}</p>
+        </div>
+        <div class="student-status">
+          <span class="status-pending">En attente de validation</span>
+        </div>
+      </div>
+
+      <div class="certificate-details">
+        <h3>Détails du certificat B2</h3>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">Type de certificat:</span>
+            <span class="value">{{ student.b2CertificateType || 'Non spécifié' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Score obtenu:</span>
+            <span class="value">{{ student.b2CertificateScore || 'Non spécifié' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Fichier soumis:</span>
+            <span class="value">{{ getDisplayFilename(student.b2CertificateFilename) }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Date de soumission:</span>
+            <span class="value">{{ student.submittedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="validation-section">
+        <h3>Validation</h3>
+        <div class="notes-section">
+          <label for="validationNotes">Notes de validation:</label>
+          <textarea 
+            id="validationNotes"
+            [(ngModel)]="validationNotes"
+            placeholder="Ajoutez vos commentaires sur la validation du certificat..."
+            rows="4"
+          ></textarea>
+        </div>
+
+        <div class="action-buttons">
+          <button 
+            class="btn btn-success" 
+            (click)="validateCertificate()"
+            [disabled]="isSubmitting || !validationNotes.trim()"
+          >
+            <i class="fas fa-check"></i>
+            Valider le certificat
+          </button>
+          <button 
+            class="btn btn-danger" 
+            (click)="rejectCertificate()"
+            [disabled]="isSubmitting || !validationNotes.trim()"
+          >
+            <i class="fas fa-times"></i>
+            Rejeter le certificat
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

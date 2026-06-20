@@ -1,0 +1,355 @@
+.admission-page {
+  min-height: 100vh;
+  background: #f5f7f5;
+  padding-top: 80px;
+}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.admission-hero {
+  padding: 3.5rem 2rem 3rem;
+  background: linear-gradient(135deg, #1A472A 0%, #2D5A3D 50%, #1A472A 100%);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.admission-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 700px; margin: 0 auto; }
+.hero-title { font-size: 2.2rem; font-weight: 800; color: #FFD700; letter-spacing: 1px; margin-bottom: 0.8rem; text-shadow: 0 0 20px rgba(255, 215, 0, 0.15); }
+.hero-subtitle { color: rgba(255, 255, 255, 0.85); font-size: 1.05rem; line-height: 1.6; }
+
+/* ── Body ─────────────────────────────────────────────────── */
+.admission-body {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.documents-section,
+.financial-section,
+.services-section,
+.important-notes,
+.download-section {
+  background: white;
+  border-radius: 10px;
+  padding: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e8efe8;
+}
+
+.documents-section h2,
+.financial-section h2,
+.services-section h2,
+.important-notes h2,
+.download-section h2 {
+  color: #1A472A;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e8efe8;
+}
+
+/* Documents List */
+.documents-list,
+.financial-list,
+.notes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.document-item,
+.financial-item,
+.note-item {
+  background: #f8faf8;
+  border-radius: 8px;
+  padding: 0.85rem 1.25rem;
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  border: 1px solid #e8efe8;
+  transition: background-color 0.3s ease;
+}
+
+.document-item:hover,
+.financial-item:hover,
+.note-item:hover {
+  background: #eef5ee;
+}
+
+.document-number {
+  background: linear-gradient(135deg, #28a745, #1A472A);
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.document-content,
+.financial-content,
+.note-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.document-content strong,
+.financial-content strong,
+.note-content strong {
+  color: #2c3e50;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.document-description,
+.financial-description,
+.note-description {
+  color: #718096;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.financial-icon,
+.note-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #28a745, #1A472A);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: white;
+  flex-shrink: 0;
+}
+
+.amount {
+  color: #28a745 !important;
+  font-weight: bold !important;
+  font-size: 1.1rem !important;
+}
+
+/* Services */
+.services-offer {
+  text-align: left;
+}
+
+.additional-options,
+.personal-assistance,
+.superior-offers {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: #f8faf8;
+  border-radius: 8px;
+  border: 1px solid #e8efe8;
+}
+
+.additional-options h3,
+.personal-assistance h3,
+.superior-offers h3 {
+  color: #1A472A;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.additional-options h3 i,
+.personal-assistance h3 i,
+.superior-offers h3 i {
+  color: #28a745;
+}
+
+.options-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.options-list li {
+  color: #4a5568;
+  font-size: 0.95rem;
+  margin-bottom: 0.6rem;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.options-list li:before {
+  content: "\2022";
+  color: #28a745;
+  font-weight: bold;
+  position: absolute;
+  left: 0;
+}
+
+.personal-assistance p {
+  color: #4a5568;
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.personal-assistance strong {
+  color: #28a745;
+}
+
+.benefits-list {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 1.25rem;
+}
+
+.benefits-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  color: #2c3e50;
+}
+
+.benefits-list i {
+  color: #FFD700;
+  font-size: 1rem;
+}
+
+.premium-button {
+  background: linear-gradient(135deg, #28a745, #1A472A);
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: inline-block;
+  transition: all 0.3s ease;
+}
+
+.premium-button:hover {
+  background: linear-gradient(135deg, #1A472A, #0d2b14);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(26, 71, 42, 0.25);
+}
+
+.offers-list {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.offers-list li {
+  color: #2c3e50;
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  background: #f8faf8;
+  border-radius: 6px;
+  border: 1px solid #e8efe8;
+}
+
+/* Download */
+.download-card {
+  background: #f8faf8;
+  border-radius: 10px;
+  padding: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  border: 2px solid #28a745;
+}
+
+.download-icon {
+  width: 65px;
+  height: 65px;
+  background: linear-gradient(135deg, #28a745, #1A472A);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: white;
+  flex-shrink: 0;
+}
+
+.download-content h3 {
+  color: #1A472A;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.download-content p {
+  color: #718096;
+  font-size: 0.92rem;
+  margin-bottom: 1rem;
+}
+
+.download-button {
+  background: linear-gradient(135deg, #28a745, #1A472A);
+  color: white;
+  padding: 0.65rem 1.25rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  font-size: 0.92rem;
+}
+
+.download-button:hover {
+  background: linear-gradient(135deg, #1A472A, #0d2b14);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(26, 71, 42, 0.25);
+}
+
+@media (max-width: 768px) {
+  .admission-page { padding-top: 60px; }
+  .admission-hero { padding: 2.5rem 1.5rem 2rem; }
+  .hero-title { font-size: 1.6rem; }
+  .admission-body { padding: 1.5rem 1rem 3rem; }
+
+  .document-item, .financial-item, .note-item {
+    padding: 0.7rem 0.85rem;
+  }
+
+  .document-number, .financial-icon, .note-icon {
+    width: 24px; height: 24px; font-size: 0.75rem;
+  }
+
+  .download-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-title { font-size: 1.35rem; }
+
+  .documents-section, .financial-section, .services-section,
+  .important-notes, .download-section {
+    padding: 1.25rem;
+  }
+}

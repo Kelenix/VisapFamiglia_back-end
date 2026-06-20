@@ -1,0 +1,643 @@
+<div class="agent-dashboard">
+  <app-agent-nav></app-agent-nav>
+
+  <div class="dashboard-main">
+    <!-- Header -->
+    <div class="dashboard-header">
+      <div class="header-content">
+        <div class="header-info">
+          <div class="header-title">
+            <div class="title-icon">
+              <i class="fas fa-user-tie"></i>
+            </div>
+            <div class="title-text">
+              <h1>Dashboard Agent VisApp</h1>
+              <p>Accompagnement des étudiants &bull; Validation des dossiers &bull; Suivi des procédures</p>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-outline" (click)="loadDashboard()" [disabled]="isLoading">
+            <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i>
+            <span>Actualiser</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages de feedback -->
+    <div *ngIf="success" class="alert alert-success">
+      <div class="alert-content">
+        <i class="fas fa-check-circle"></i>
+        <span>{{ success }}</span>
+      </div>
+      <button class="alert-close" (click)="success = null">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger">
+      <div class="alert-content">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+      </div>
+      <button class="alert-close" (click)="error = null">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="dashboard-nav">
+      <nav class="nav-tabs">
+        <button class="nav-tab" [class.active]="activeTab === 'dashboard'" (click)="setActiveTab('dashboard')">
+          <i class="fas fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-tab" [class.active]="activeTab === 'dossiers'" (click)="setActiveTab('dossiers')">
+          <i class="fas fa-folder-open"></i>
+          <span>Dossiers à Traiter</span>
+          <span class="badge-count" *ngIf="(pendingDossiers.length + inReviewDossiers.length) > 0">
+            {{ pendingDossiers.length + inReviewDossiers.length }}
+          </span>
+        </button>
+        <button class="nav-tab" [class.active]="activeTab === 'all-dossiers'" (click)="setActiveTab('all-dossiers')">
+          <i class="fas fa-list"></i>
+          <span>Tous les Dossiers</span>
+          <span class="badge-count" *ngIf="allDossiers.length > 0">{{ allDossiers.length }}</span>
+        </button>
+        <button class="nav-tab" [class.active]="activeTab === 'reports'" (click)="setActiveTab('reports')">
+          <i class="fas fa-chart-line"></i>
+          <span>Rapports</span>
+        </button>
+        <button class="nav-tab" routerLink="/messaging">
+          <i class="fas fa-envelope"></i>
+          <span>Messagerie</span>
+          <span class="badge-count" *ngIf="unreadMessageCount > 0">{{ unreadMessageCount }}</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement en cours...</p>
+    </div>
+
+    <!-- ═══════════════ Dashboard Tab ═══════════════ -->
+    <div *ngIf="activeTab === 'dashboard' && !isLoading" class="dashboard-content">
+      <div *ngIf="dashboard" class="stats-grid">
+        <div class="stat-card total">
+          <div class="stat-icon"><i class="fas fa-folder"></i></div>
+          <div class="stat-content">
+            <h3>{{ dashboard.statistics.totalDossiers }}</h3>
+            <p>Total Dossiers</p>
+          </div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-icon"><i class="fas fa-clock"></i></div>
+          <div class="stat-content">
+            <h3>{{ dashboard.statistics.pendingDossiers }}</h3>
+            <p>En Attente</p>
+          </div>
+        </div>
+        <div class="stat-card review">
+          <div class="stat-icon"><i class="fas fa-search"></i></div>
+          <div class="stat-content">
+            <h3>{{ dashboard.statistics.inReviewDossiers }}</h3>
+            <p>En Révision</p>
+          </div>
+        </div>
+        <div class="stat-card completed">
+          <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-content">
+            <h3>{{ dashboard.statistics.approvedDossiers }}</h3>
+            <p>Approuvés</p>
+          </div>
+        </div>
+        <div class="stat-card rejected">
+          <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+          <div class="stat-content">
+            <h3>{{ dashboard.statistics.rejectedDossiers }}</h3>
+            <p>Rejetés</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="quick-actions">
+        <h3><i class="fas fa-bolt"></i> Actions Rapides</h3>
+        <div class="actions-grid">
+          <button class="action-btn" (click)="setActiveTab('dossiers')">
+            <i class="fas fa-folder-open"></i>
+            <span>Gérer les Dossiers</span>
+            <small *ngIf="(pendingDossiers.length + inReviewDossiers.length) > 0">
+              {{ pendingDossiers.length + inReviewDossiers.length }} à traiter
+            </small>
+          </button>
+          <button class="action-btn" (click)="setActiveTab('documents')">
+            <i class="fas fa-file-alt"></i>
+            <span>Vérifier les Documents</span>
+          </button>
+          <button class="action-btn" routerLink="/messaging">
+            <i class="fas fa-envelope"></i>
+            <span>Messagerie</span>
+            <small *ngIf="unreadMessageCount > 0">{{ unreadMessageCount }} non lu(s)</small>
+          </button>
+          <button class="action-btn" (click)="setActiveTab('reports')">
+            <i class="fas fa-chart-line"></i>
+            <span>Rapports</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Demandes de contact assignées -->
+      <div class="contact-requests-section" *ngIf="contactRequests.length > 0">
+        <h3><i class="fas fa-headset"></i> Demandes de contact ({{ contactRequests.length }})</h3>
+        <div class="cr-list">
+          <div class="cr-item" *ngFor="let cr of contactRequests">
+            <div class="cr-header">
+              <div class="cr-student">
+                <span class="cr-avatar">{{ (cr.requesterName?.charAt(0) || '?').toUpperCase() }}</span>
+                <div>
+                  <span class="cr-name">{{ cr.requesterName }}</span>
+                  <span class="cr-email">{{ cr.requesterEmail }}</span>
+                </div>
+              </div>
+              <span [class]="'cr-status ' + (cr.status === 'ASSIGNED' ? 'cr-assigned' : 'cr-resolved')">
+                {{ cr.status === 'ASSIGNED' ? 'À traiter' : 'Résolue' }}
+              </span>
+            </div>
+            <div class="cr-body">
+              <p class="cr-subject"><strong>{{ cr.subject }}</strong></p>
+              <p class="cr-message">{{ cr.message }}</p>
+              <div class="cr-meta">
+                <span><i class="fas fa-folder"></i> {{ cr.dossierNumber }}</span>
+                <span><i class="fas fa-phone"></i> {{ cr.preferredContactType }}</span>
+                <span><i class="fas fa-calendar"></i> {{ cr.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+            </div>
+            <div class="cr-actions" *ngIf="cr.status === 'ASSIGNED'">
+              <button class="btn-resolve" (click)="resolveRequest(cr)" [disabled]="resolvingId === cr.id">
+                <i class="fas fa-check" *ngIf="resolvingId !== cr.id"></i>
+                <i class="fas fa-spinner fa-spin" *ngIf="resolvingId === cr.id"></i>
+                Marquer comme résolue
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ Dossiers Tab ═══════════════ -->
+    <div *ngIf="activeTab === 'dossiers' && !isLoading" class="dossiers-content">
+      <div class="dossiers-container">
+        <!-- Dossiers en attente -->
+        <div class="dossiers-section">
+          <div class="section-header">
+            <div class="section-title">
+              <div class="title-icon pending-icon"><i class="fas fa-clock"></i></div>
+              <div class="title-content">
+                <h3>Dossiers en Attente</h3>
+                <span class="count-badge">{{ pendingDossiers.length }}</span>
+              </div>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-sm btn-outline" (click)="loadPendingDossiers()" [disabled]="isLoading">
+                <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i> Actualiser
+              </button>
+            </div>
+          </div>
+
+          <div class="dossiers-grid" *ngIf="pendingDossiers.length > 0">
+            <div *ngFor="let dossier of pendingDossiers" class="dossier-card pending">
+              <div class="card-header">
+                <div class="dossier-number">
+                  <h4>{{ dossier.dossierNumber }}</h4>
+                  <span class="badge badge-warning">{{ getStatusLabel(dossier.dossierStatus) }}</span>
+                </div>
+                <div class="dossier-meta">
+                  <span class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    {{ dossier.submittedAt | date:'dd/MM/yyyy' }}
+                  </span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="dossier-info">
+                  <div class="info-item"><i class="fas fa-globe"></i><span>{{ dossier.visaCountry }}</span></div>
+                  <div class="info-item"><i class="fas fa-user"></i><span>{{ dossier.owner.firstName }} {{ dossier.owner.lastName }}</span></div>
+                  <div class="info-item"><i class="fas fa-envelope"></i><span>{{ dossier.owner.email }}</span></div>
+                </div>
+              </div>
+              <div class="card-footer">
+                <div class="action-buttons">
+                  <button class="btn btn-primary btn-sm" (click)="reviewDossier(dossier.id)" [disabled]="isLoading">
+                    <i class="fas fa-search"></i> Réviser
+                  </button>
+                  <button class="btn btn-info btn-sm" (click)="viewDossierDetails(dossier)">
+                    <i class="fas fa-eye"></i> Détails
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="pendingDossiers.length === 0" class="empty-state">
+            <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+            <h4>Aucun dossier en attente</h4>
+            <p>Tous les dossiers ont été traités ou assignés.</p>
+          </div>
+        </div>
+
+        <!-- Dossiers en révision -->
+        <div class="dossiers-section">
+          <div class="section-header">
+            <div class="section-title">
+              <div class="title-icon review-icon"><i class="fas fa-search"></i></div>
+              <div class="title-content">
+                <h3>Dossiers en Révision</h3>
+                <span class="count-badge">{{ inReviewDossiers.length }}</span>
+              </div>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-sm btn-outline" (click)="loadInReviewDossiers()" [disabled]="isLoading">
+                <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i> Actualiser
+              </button>
+            </div>
+          </div>
+
+          <div class="dossiers-grid" *ngIf="inReviewDossiers.length > 0">
+            <div *ngFor="let dossier of inReviewDossiers" class="dossier-card review">
+              <div class="card-header">
+                <div class="dossier-number">
+                  <h4>{{ dossier.dossierNumber }}</h4>
+                  <span class="badge badge-info">{{ getStatusLabel(dossier.dossierStatus) }}</span>
+                </div>
+                <div class="dossier-meta">
+                  <span class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    {{ dossier.submittedAt | date:'dd/MM/yyyy' }}
+                  </span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="dossier-info">
+                  <div class="info-item"><i class="fas fa-globe"></i><span>{{ dossier.visaCountry }}</span></div>
+                  <div class="info-item"><i class="fas fa-user"></i><span>{{ dossier.owner.firstName }} {{ dossier.owner.lastName }}</span></div>
+                  <div class="info-item"><i class="fas fa-envelope"></i><span>{{ dossier.owner.email }}</span></div>
+                </div>
+              </div>
+              <div class="card-footer">
+                <div class="action-buttons">
+                  <button class="btn btn-success btn-sm" (click)="approveDossier(dossier.id)" [disabled]="isLoading">
+                    <i class="fas fa-check"></i> Approuver
+                  </button>
+                  <button class="btn btn-danger btn-sm" (click)="rejectDossier(dossier.id)" [disabled]="isLoading">
+                    <i class="fas fa-times"></i> Rejeter
+                  </button>
+                  <button class="btn btn-info btn-sm" (click)="viewDossierDetails(dossier)">
+                    <i class="fas fa-eye"></i> Détails
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="inReviewDossiers.length === 0" class="empty-state">
+            <div class="empty-icon"><i class="fas fa-search"></i></div>
+            <h4>Aucun dossier en révision</h4>
+            <p>Mettez des dossiers en attente en révision pour commencer.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ Documents Tab ═══════════════ -->
+    <div *ngIf="activeTab === 'documents' && !isLoading" class="documents-content">
+      <div class="dossiers-section">
+        <div class="section-header">
+          <div class="section-title">
+            <div class="title-icon"><i class="fas fa-file-alt"></i></div>
+            <div class="title-content">
+              <h3>Vérification des Documents</h3>
+            </div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-sm btn-outline" (click)="setActiveTab('dashboard')">
+              <i class="fas fa-arrow-left"></i> Retour
+            </button>
+          </div>
+        </div>
+
+        <div class="empty-state">
+          <div class="empty-icon"><i class="fas fa-file-alt"></i></div>
+          <h4>Aucun document en attente de vérification</h4>
+          <p>La vérification individuelle des documents n'est pas encore disponible. Vous pouvez consulter les documents depuis les détails de chaque dossier.</p>
+          <button class="btn btn-primary" style="margin-top: 1.5rem;" (click)="setActiveTab('dossiers')">
+            <i class="fas fa-folder-open"></i> Voir les dossiers
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ Tous les Dossiers Tab ═══════════════ -->
+    <div *ngIf="activeTab === 'all-dossiers' && !isLoading" class="all-dossiers-content">
+      <div class="dossiers-section">
+        <div class="section-header">
+          <div class="section-title">
+            <div class="title-icon"><i class="fas fa-list"></i></div>
+            <div class="title-content">
+              <h3>Tous les Dossiers</h3>
+              <span class="count-badge">{{ allDossiers.length }}</span>
+            </div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-sm btn-outline" (click)="loadAllDossiers()" [disabled]="isLoading">
+              <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i> Actualiser
+            </button>
+          </div>
+        </div>
+
+        <div class="dossiers-list" *ngIf="allDossiers.length > 0">
+          <div *ngFor="let dossier of allDossiers" class="dossier-card" [ngClass]="getDossierCardClass(dossier.dossierStatus)">
+            <div class="dossier-header">
+              <h4>{{ dossier.dossierNumber }}</h4>
+              <span class="badge" [ngClass]="getStatusBadgeClass(dossier.dossierStatus, dossier.rejectionReason)">
+                {{ getStatusLabel(dossier.dossierStatus, dossier.rejectionReason) }}
+              </span>
+            </div>
+            <div class="dossier-info">
+              <div class="info-row">
+                <span class="info-label">Pays:</span>
+                <span class="info-value">{{ dossier.visaCountry }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Étudiant:</span>
+                <span class="info-value">{{ dossier.owner.firstName }} {{ dossier.owner.lastName }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">{{ dossier.owner.email }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Créé:</span>
+                <span class="info-value">{{ dossier.createdAt | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <div *ngIf="dossier.submittedAt" class="info-row">
+                <span class="info-label">Soumis:</span>
+                <span class="info-value">{{ dossier.submittedAt | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <div *ngIf="dossier.rejectionReason" class="rejection-reason">
+                <strong>Motif de rejet:</strong> {{ dossier.rejectionReason }}
+              </div>
+            </div>
+            <div class="dossier-actions">
+              <button *ngIf="canProcessDossier(dossier)"
+                class="btn btn-success btn-sm"
+                (click)="approveDossier(dossier.id)"
+                [disabled]="isLoading"
+                title="Approuver le dossier">
+                <i class="fas fa-check"></i> Approuver
+              </button>
+              <button *ngIf="canProcessDossier(dossier)"
+                class="btn btn-danger btn-sm"
+                (click)="rejectDossier(dossier.id)"
+                [disabled]="isLoading"
+                title="Rejeter le dossier">
+                <i class="fas fa-times"></i> Rejeter
+              </button>
+              <button class="btn btn-info btn-sm"
+                (click)="viewDossierDetails(dossier)"
+                [disabled]="isLoading"
+                title="Voir les détails">
+                <i class="fas fa-eye"></i> Détails
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="allDossiers.length === 0" class="empty-state">
+          <div class="empty-icon"><i class="fas fa-folder-open"></i></div>
+          <h4>Aucun dossier assigné</h4>
+          <p>Vous n'avez pas encore de dossiers assignés. L'administrateur doit assigner un étudiant à votre compte.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ Rapports Tab ═══════════════ -->
+    <div *ngIf="activeTab === 'reports' && !isLoading" class="reports-content">
+      <div class="dossiers-section">
+        <div class="section-header">
+          <div class="section-title">
+            <div class="title-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="title-content">
+              <h3>Rapports &amp; Statistiques</h3>
+            </div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-sm btn-outline" (click)="loadAllDossiers()" [disabled]="isLoading">
+              <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i> Actualiser
+            </button>
+          </div>
+        </div>
+
+        <div class="reports-body" *ngIf="allDossiers.length > 0">
+          <!-- KPI Cards -->
+          <div class="report-kpi-grid">
+            <div class="kpi-card success-kpi">
+              <div class="kpi-value">{{ reportStats.approvalRate }}%</div>
+              <div class="kpi-label">Taux d'approbation</div>
+              <div class="kpi-detail">{{ reportStats.approved }} / {{ reportStats.total }} dossiers</div>
+            </div>
+            <div class="kpi-card danger-kpi">
+              <div class="kpi-value">{{ reportStats.rejectionRate }}%</div>
+              <div class="kpi-label">Taux de rejet</div>
+              <div class="kpi-detail">{{ reportStats.rejected }} / {{ reportStats.total }} dossiers</div>
+            </div>
+            <div class="kpi-card info-kpi">
+              <div class="kpi-value">{{ reportStats.processingRate }}%</div>
+              <div class="kpi-label">Taux de traitement</div>
+              <div class="kpi-detail">{{ reportStats.approved + reportStats.rejected }} traités sur {{ reportStats.total }}</div>
+            </div>
+            <div class="kpi-card total-kpi">
+              <div class="kpi-value">{{ reportStats.total }}</div>
+              <div class="kpi-label">Total Dossiers</div>
+              <div class="kpi-detail">Tous statuts confondus</div>
+            </div>
+          </div>
+
+          <!-- Distribution par Statut -->
+          <div class="report-card">
+            <h4><i class="fas fa-chart-bar"></i> Distribution par Statut</h4>
+            <div class="status-bars">
+              <div class="status-bar-item" *ngIf="reportStats.pending > 0">
+                <div class="bar-label">
+                  <span class="bar-dot pending-dot"></span>
+                  <span>En Attente</span>
+                  <span class="bar-count">{{ reportStats.pending }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill pending-fill" [style.width.%]="reportStats.total > 0 ? (reportStats.pending / reportStats.total * 100) : 0"></div>
+                </div>
+              </div>
+              <div class="status-bar-item" *ngIf="reportStats.inReview > 0">
+                <div class="bar-label">
+                  <span class="bar-dot review-dot"></span>
+                  <span>En Révision</span>
+                  <span class="bar-count">{{ reportStats.inReview }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill review-fill" [style.width.%]="reportStats.total > 0 ? (reportStats.inReview / reportStats.total * 100) : 0"></div>
+                </div>
+              </div>
+              <div class="status-bar-item" *ngIf="reportStats.approved > 0">
+                <div class="bar-label">
+                  <span class="bar-dot approved-dot"></span>
+                  <span>Approuvés</span>
+                  <span class="bar-count">{{ reportStats.approved }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill approved-fill" [style.width.%]="reportStats.total > 0 ? (reportStats.approved / reportStats.total * 100) : 0"></div>
+                </div>
+              </div>
+              <div class="status-bar-item" *ngIf="reportStats.rejected > 0">
+                <div class="bar-label">
+                  <span class="bar-dot rejected-dot"></span>
+                  <span>Rejetés</span>
+                  <span class="bar-count">{{ reportStats.rejected }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill rejected-fill" [style.width.%]="reportStats.total > 0 ? (reportStats.rejected / reportStats.total * 100) : 0"></div>
+                </div>
+              </div>
+              <div class="status-bar-item" *ngIf="reportStats.draft > 0">
+                <div class="bar-label">
+                  <span class="bar-dot draft-dot"></span>
+                  <span>Brouillon</span>
+                  <span class="bar-count">{{ reportStats.draft }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill draft-fill" [style.width.%]="reportStats.total > 0 ? (reportStats.draft / reportStats.total * 100) : 0"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distribution par Pays -->
+          <div class="report-card" *ngIf="reportStats.countries.length > 0">
+            <h4><i class="fas fa-globe"></i> Distribution par Pays</h4>
+            <div class="country-grid">
+              <div *ngFor="let c of reportStats.countries" class="country-item">
+                <div class="country-name">
+                  <i class="fas fa-map-marker-alt"></i>
+                  {{ c.country }}
+                </div>
+                <div class="country-stats">
+                  <span class="country-count">{{ c.count }} dossier{{ c.count > 1 ? 's' : '' }}</span>
+                  <span class="country-pct">{{ c.percentage }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill country-fill" [style.width.%]="c.percentage"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="allDossiers.length === 0" class="empty-state">
+          <div class="empty-icon"><i class="fas fa-chart-line"></i></div>
+          <h4>Aucune donnée disponible</h4>
+          <p>Les rapports seront disponibles une fois que des dossiers vous seront assignés.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.dashboard-main -->
+</div>
+
+<!-- Modal de rejet de dossier -->
+<div *ngIf="showRejectModal" class="modal-overlay" (click)="closeRejectModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-content">
+        <div class="header-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="header-text">
+          <h3>Rejeter le dossier</h3>
+          <p class="header-subtitle">Dossier ID: {{ selectedDossierId }}</p>
+        </div>
+      </div>
+      <button class="modal-close" (click)="closeRejectModal()" [disabled]="isLoading">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-alert">
+        <i class="fas fa-info-circle"></i>
+        <span><strong>Attention :</strong> Cette action marquera le dossier comme rejeté et l'étudiant sera notifié.</span>
+      </div>
+
+      <div class="form-section">
+        <div class="form-group">
+          <label for="rejectReason" class="form-label">
+            <i class="fas fa-comment-alt"></i>
+            Motif du rejet
+            <span class="required-indicator">*</span>
+          </label>
+          <textarea
+            id="rejectReason"
+            [(ngModel)]="rejectReason"
+            class="form-control"
+            rows="4"
+            placeholder="Expliquez clairement pourquoi ce dossier est rejeté..."
+            maxlength="500"
+            [class.error]="rejectReason.trim().length < 10 && rejectReason.length > 0"
+            (input)="onReasonInput()">
+          </textarea>
+          <div class="input-footer">
+            <div class="char-counter" [class.warning]="rejectReason.length > 400">
+              {{ rejectReason.length }}/500 caractères
+            </div>
+            <div class="min-length" *ngIf="rejectReason.trim().length < 10 && rejectReason.length > 0">
+              Minimum 10 caractères requis
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-reasons">
+          <label class="quick-reasons-label">
+            <i class="fas fa-bolt"></i>
+            Motifs rapides
+          </label>
+          <div class="quick-reasons-buttons">
+            <button type="button" class="quick-reason-btn"
+              *ngFor="let reason of quickReasons"
+              (click)="selectQuickReason(reason)"
+              [class.selected]="rejectReason === reason">
+              {{ reason }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="footer-info">
+        <i class="fas fa-shield-alt"></i>
+        <span>Cette action sera enregistrée dans l'historique</span>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn btn-secondary" (click)="closeRejectModal()" [disabled]="isLoading">
+          <i class="fas fa-times"></i> Annuler
+        </button>
+        <button type="button" class="btn btn-danger" (click)="confirmReject()" [disabled]="isLoading || !canConfirmReject()">
+          <i class="fas fa-check" *ngIf="!isLoading"></i>
+          <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+          {{ isLoading ? 'Rejet en cours...' : 'Confirmer le rejet' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

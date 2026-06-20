@@ -1,0 +1,195 @@
+    <div class="parent-profile">
+      <app-parent-nav></app-parent-nav>
+      
+      <div class="profile-container">
+        <div class="profile-header">
+          <h1>Mon Profil Parent</h1>
+          <p>Gérez vos informations personnelles et vos préférences</p>
+        </div>
+
+        <div class="profile-content" *ngIf="!isLoading">
+
+          <!-- Alertes -->
+          <div class="alert-success" *ngIf="success">
+            <i class="fas fa-check-circle"></i> {{ success }}
+          </div>
+          <div class="alert-error" *ngIf="error">
+            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+          </div>
+
+          <form class="profile-form" (ngSubmit)="updateProfile()" #profileForm="ngForm">
+            <div class="form-section">
+              <h3>Informations personnelles</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="firstName">Prénom *</label>
+                  <input
+                    type="text"
+                    id="firstName"
+                    name="firstName"
+                    [(ngModel)]="profileData.firstName"
+                    #firstName="ngModel"
+                    required
+                    class="form-control"
+                    [class.error]="firstName.invalid && firstName.touched"
+                    placeholder="Votre prénom"
+                  >
+                  <div class="error-message" *ngIf="firstName.invalid && firstName.touched">
+                    <span *ngIf="firstName.errors?.['required']">Le prénom est obligatoire</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="lastName">Nom de famille *</label>
+                  <input
+                    type="text"
+                    id="lastName"
+                    name="lastName"
+                    [(ngModel)]="profileData.lastName"
+                    #lastName="ngModel"
+                    required
+                    class="form-control"
+                    [class.error]="lastName.invalid && lastName.touched"
+                    placeholder="Votre nom de famille"
+                  >
+                  <div class="error-message" *ngIf="lastName.invalid && lastName.touched">
+                    <span *ngIf="lastName.errors?.['required']">Le nom est obligatoire</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  [(ngModel)]="profileData.email"
+                  class="form-control"
+                  disabled
+                  placeholder="Votre email"
+                >
+                <small class="form-help">L'email ne peut pas être modifié</small>
+              </div>
+
+              <div class="form-group">
+                <label for="phone">Téléphone</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  [(ngModel)]="profileData.phone"
+                  class="form-control"
+                  placeholder="Votre numéro de téléphone"
+                >
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3>Préférences</h3>
+              
+              <div class="form-group">
+                <label for="preferredLocale">Langue préférée</label>
+                <select
+                  id="preferredLocale"
+                  name="preferredLocale"
+                  [(ngModel)]="profileData.preferredLocale"
+                  class="form-control"
+                >
+                  <option value="fr">Français</option>
+                  <option value="en">English</option>
+                  <option value="it">Italiano</option>
+                  <option value="es">Español</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="cancel()"
+                [disabled]="isSubmitting"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="profileForm.invalid || isSubmitting"
+              >
+                <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+                <span *ngIf="!isSubmitting">Mettre à jour</span>
+                <span *ngIf="isSubmitting">Mise à jour...</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Section de suppression du profil -->
+          <div class="danger-section">
+            <h3>Zone de danger</h3>
+            <div class="danger-content">
+              <div class="danger-info">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div>
+                  <h4>Supprimer mon profil parent</h4>
+                  <p>Cette action supprimera votre rôle de parent et tous les liens associés. Cette action est irréversible.</p>
+                </div>
+              </div>
+              <button class="btn-danger"
+                      *ngIf="!isPasswordConfirmVisible"
+                      (click)="openPasswordConfirm()"
+                      [disabled]="isDeleting">
+                <i class="fas fa-trash"></i>
+                Supprimer mon compte
+              </button>
+
+              <div class="password-confirm-card" *ngIf="isPasswordConfirmVisible" style="margin-top:1rem;padding:1rem;border:1px solid #c00;border-radius:8px;background:#fff5f5">
+                <h4>Confirmation requise</h4>
+                <p>Saisissez votre mot de passe pour confirmer la suppression.</p>
+                <div class="form-group">
+                  <label for="confirm-password-parent">Mot de passe <span style="color:#c00">*</span></label>
+                  <input
+                    type="password"
+                    id="confirm-password-parent"
+                    name="confirmPassword"
+                    class="form-control"
+                    placeholder="Votre mot de passe actuel"
+                    [(ngModel)]="confirmPassword"
+                    [disabled]="isDeleting"
+                    autocomplete="current-password" />
+                </div>
+                <div style="display:flex;gap:.5rem;margin-top:.75rem">
+                  <button class="btn-danger" (click)="deleteProfile()" [disabled]="isDeleting || !confirmPassword">
+                    <i class="fas fa-spinner fa-spin" *ngIf="isDeleting"></i>
+                    <i class="fas fa-trash" *ngIf="!isDeleting"></i>
+                    {{ isDeleting ? 'Suppression...' : 'Confirmer la suppression' }}
+                  </button>
+                  <button class="btn-secondary" (click)="cancelPasswordConfirm()" [disabled]="isDeleting">
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-state" *ngIf="isLoading">
+          <div class="spinner"></div>
+          <p>Chargement de votre profil...</p>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-state" *ngIf="error">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Erreur de chargement</h3>
+          <p>{{ error }}</p>
+          <button class="btn-primary" (click)="loadProfile()">
+            Réessayer
+          </button>
+        </div>
+      </div>
+    </div>
+  

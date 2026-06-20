@@ -1,0 +1,93 @@
+<div class="student-documents-list">
+  <app-student-nav></app-student-nav>
+  
+  <div class="documents-list-content">
+    <div class="documents-list-header">
+      <h1>Mes Documents</h1>
+      <p>Gérez les documents de vos dossiers de visa</p>
+    </div>
+
+    <!-- Messages d'erreur et de succès -->
+    <div *ngIf="error" class="alert alert-danger">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{ error }}
+    </div>
+
+    <div *ngIf="success" class="alert alert-success">
+      <i class="fas fa-check-circle"></i>
+      {{ success }}
+    </div>
+
+    <!-- Liste des dossiers avec leurs documents -->
+    <div class="dossiers-list">
+      <div *ngIf="isLoading" class="loading-message">
+        <i class="fas fa-spinner fa-spin"></i>
+        Chargement des dossiers...
+      </div>
+
+      <div *ngIf="!isLoading && dossiers.length === 0" class="empty-state">
+        <i class="fas fa-folder-open"></i>
+        <h3>Aucun dossier trouvé</h3>
+        <p>Vous n'avez pas encore créé de dossier de visa.</p>
+        <button 
+          class="btn btn-primary" 
+          [routerLink]="['/student/dossier']">
+          <i class="fas fa-plus"></i>
+          Créer mon premier dossier
+        </button>
+      </div>
+
+      <div *ngIf="!isLoading && dossiers.length > 0" class="dossiers-grid">
+        <div *ngFor="let dossier of dossiers" class="dossier-card">
+          <div class="dossier-header">
+            <div class="dossier-info">
+              <h3>{{ dossier.dossierNumber }}</h3>
+              <p class="dossier-country">{{ dossier.visaCountry }}</p>
+            </div>
+            <div class="dossier-status">
+              <span class="status-badge" [class]="getStatusClass(dossier.status)">
+                {{ getStatusLabel(dossier.status) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="dossier-details">
+            <div class="detail-row">
+              <label>Créé le :</label>
+              <span>{{ dossier.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="dossier.submittedAt">
+              <label>Soumis le :</label>
+              <span>{{ dossier.submittedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            </div>
+
+            <div class="detail-row">
+              <label>Documents :</label>
+              <span class="documents-count">
+                <i class="fas fa-file-alt"></i>
+                {{ getDocumentsCount(dossier.id) }} document(s)
+              </span>
+            </div>
+          </div>
+
+          <div class="dossier-actions">
+            <button 
+              class="btn btn-primary"
+              [routerLink]="['/student/documents', dossier.id]">
+              <i class="fas fa-file-alt"></i>
+              Gérer les Documents
+            </button>
+
+            <button 
+              class="btn btn-outline-secondary"
+              [routerLink]="['/student/dossier']">
+              <i class="fas fa-arrow-left"></i>
+              Retour aux Dossiers
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

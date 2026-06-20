@@ -1,0 +1,104 @@
+    <div class="parent-notifications">
+      <app-parent-nav></app-parent-nav>
+      
+      <div class="notifications-container">
+        <div class="notifications-header">
+          <h1>Mes Notifications</h1>
+          <p>Restez informé des dernières activités concernant vos enfants</p>
+          <div class="header-actions">
+            <button class="btn-secondary" (click)="markAllAsRead()" [disabled]="isLoading">
+              <i class="fas fa-check-double"></i>
+              Tout marquer comme lu
+            </button>
+            <button class="btn-primary" (click)="refreshNotifications()" [disabled]="isLoading">
+              <i class="fas fa-sync-alt" [class.fa-spin]="isLoading"></i>
+              Actualiser
+            </button>
+          </div>
+        </div>
+
+        <div class="notifications-content" *ngIf="!isLoading">
+          <!-- Filtres -->
+          <div class="filters">
+            <div class="filter-group">
+              <label for="statusFilter">Statut :</label>
+              <select id="statusFilter" [(ngModel)]="statusFilter" (change)="filterNotifications()">
+                <option value="all">Toutes</option>
+                <option value="unread">Non lues</option>
+                <option value="read">Lues</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="typeFilter">Type :</label>
+              <select id="typeFilter" [(ngModel)]="typeFilter" (change)="filterNotifications()">
+                <option value="all">Tous</option>
+                <option value="DOSSIER">Dossiers</option>
+                <option value="LINK">Liens</option>
+                <option value="SYSTEM">Système</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Liste des notifications -->
+          <div class="notifications-list" *ngIf="filteredNotifications.length > 0; else noNotifications">
+            <div class="notification-item" 
+                 *ngFor="let notification of filteredNotifications"
+                 [class.unread]="!notification.isRead"
+                 (click)="markAsRead(notification.id)">
+              <div class="notification-icon">
+                <i [class]="getNotificationIcon(notification.type)"></i>
+              </div>
+              <div class="notification-content">
+                <div class="notification-header">
+                  <h4>{{ notification.title }}</h4>
+                  <span class="notification-time">{{ formatDate(notification.createdAt) }}</span>
+                </div>
+                <p class="notification-message">{{ notification.message }}</p>
+                <div class="notification-meta">
+                  <span class="notification-type">{{ getTypeLabel(notification.type) }}</span>
+                  <span class="notification-status" *ngIf="!notification.isRead">
+                    <i class="fas fa-circle"></i>
+                    Non lu
+                  </span>
+                </div>
+              </div>
+              <div class="notification-actions">
+                <button class="btn-icon" (click)="markAsRead(notification.id)" *ngIf="!notification.isRead">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button class="btn-icon" (click)="deleteNotification(notification.id)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #noNotifications>
+            <div class="no-notifications">
+              <i class="fas fa-bell-slash"></i>
+              <h3>Aucune notification</h3>
+              <p *ngIf="statusFilter === 'unread'">Vous n'avez pas de notifications non lues.</p>
+              <p *ngIf="statusFilter === 'read'">Vous n'avez pas de notifications lues.</p>
+              <p *ngIf="statusFilter === 'all'">Vous n'avez pas encore de notifications.</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-state" *ngIf="isLoading">
+          <div class="spinner"></div>
+          <p>Chargement de vos notifications...</p>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-state" *ngIf="error">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Erreur de chargement</h3>
+          <p>{{ error }}</p>
+          <button class="btn-primary" (click)="loadNotifications()">
+            Réessayer
+          </button>
+        </div>
+      </div>
+    </div>
+  

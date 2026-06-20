@@ -1,0 +1,160 @@
+<div class="packs-manage-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <button class="btn btn-back" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div>
+        <h1>Gestion des Packs Premium</h1>
+        <p>Creez et gerez les packs affiches sur la page Visa Premium</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-refresh" (click)="loadPacks()">
+        <i class="fas fa-sync-alt"></i> Actualiser
+      </button>
+      <button class="btn btn-create" (click)="openCreateModal()">
+        <i class="fas fa-plus"></i> Nouveau Pack
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i> {{ error }}
+    <button class="alert-close" (click)="error = null">&times;</button>
+  </div>
+  <div *ngIf="success" class="alert alert-success">
+    <i class="fas fa-check-circle"></i> {{ success }}
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading-state">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement...</p>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!isLoading && packs.length === 0" class="empty-state">
+    <i class="fas fa-box-open"></i>
+    <h3>Aucun pack</h3>
+    <p>Creez votre premier pack premium.</p>
+    <button class="btn btn-create" (click)="openCreateModal()">
+      <i class="fas fa-plus"></i> Creer un pack
+    </button>
+  </div>
+
+  <!-- Packs Table -->
+  <div *ngIf="!isLoading && packs.length > 0" class="packs-table">
+    <div class="table-head">
+      <span>Ordre</span>
+      <span>Nom</span>
+      <span>Prix</span>
+      <span>Tier</span>
+      <span>Statut</span>
+      <span>Actions</span>
+    </div>
+
+    <div *ngFor="let pack of packs" class="table-row" [class.inactive]="!pack.active">
+      <span class="cell-order">{{ pack.sortOrder }}</span>
+      <span class="cell-name">
+        <strong>{{ pack.name }}</strong>
+        <small>{{ getFeaturesPreview(pack.features) }}</small>
+        <span *ngIf="pack.recommended" class="mini-badge recommended">Recommande</span>
+      </span>
+      <span class="cell-price">{{ formatPrice(pack.price) }} {{ pack.currency }}</span>
+      <span>
+        <span class="tier-badge">{{ pack.tierLabel }}</span>
+      </span>
+      <span>
+        <label class="toggle-switch" (click)="$event.stopPropagation()">
+          <input type="checkbox" [checked]="pack.active" (change)="toggleActive(pack)">
+          <span class="slider"></span>
+        </label>
+      </span>
+      <span class="cell-actions">
+        <button class="btn-icon btn-edit" (click)="openEditModal(pack)" title="Modifier">
+          <i class="fas fa-edit"></i>
+        </button>
+        <button class="btn-icon btn-delete" (click)="deletePack(pack)" title="Supprimer">
+          <i class="fas fa-trash"></i>
+        </button>
+      </span>
+    </div>
+  </div>
+
+  <!-- Modal Create/Edit -->
+  <div *ngIf="showModal" class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingPack ? 'Modifier le pack' : 'Nouveau pack' }}</h2>
+        <button class="btn-close" (click)="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nom du pack *</label>
+            <input type="text" [(ngModel)]="form.name" placeholder="VISAPP PREMIUM (GOLD)">
+          </div>
+          <div class="form-group">
+            <label>Label du tier *</label>
+            <input type="text" [(ngModel)]="form.tierLabel" placeholder="Gold">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prix *</label>
+            <input type="number" [(ngModel)]="form.price" placeholder="250000">
+          </div>
+          <div class="form-group">
+            <label>Devise</label>
+            <input type="text" [(ngModel)]="form.currency" placeholder="FCFA">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ordre d'affichage</label>
+            <input type="number" [(ngModel)]="form.sortOrder" placeholder="1">
+          </div>
+          <div class="form-group">
+            <label>URL Souscrire</label>
+            <input type="text" [(ngModel)]="form.subscribeUrl" placeholder="https://...">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Fonctionnalites * (une par ligne)</label>
+          <textarea [(ngModel)]="form.features" rows="5"
+            placeholder="Pack d'entree&#10;Conseils essentiels&#10;Suivi de base"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Info paiement</label>
+          <input type="text" [(ngModel)]="form.paymentInfo"
+            placeholder="Ou Orange Money au 690 082 792 - Yonkeu L. Fabrice">
+        </div>
+
+        <div class="form-row-checks">
+          <label class="check-label">
+            <input type="checkbox" [(ngModel)]="form.recommended">
+            <span>Pack recommande</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" [(ngModel)]="form.active">
+            <span>Actif (visible)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Annuler</button>
+        <button class="btn btn-primary" (click)="savePack()" [disabled]="!isFormValid()">
+          <i class="fas fa-save"></i>
+          {{ editingPack ? 'Enregistrer' : 'Creer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

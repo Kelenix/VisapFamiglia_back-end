@@ -1,0 +1,110 @@
+.visa-page {
+  min-height: 100vh;
+  background: #f5f7f5;
+  padding-top: 80px;
+}
+
+.visa-hero {
+  padding: 3.5rem 2rem 3rem;
+  background: linear-gradient(135deg, #1A472A 0%, #2D5A3D 50%, #1A472A 100%);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.visa-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 700px; margin: 0 auto; }
+.hero-title { font-size: 2.2rem; font-weight: 800; color: #FFD700; letter-spacing: 1px; margin-bottom: 0.8rem; text-shadow: 0 0 20px rgba(255, 215, 0, 0.15); }
+.hero-subtitle { color: rgba(255, 255, 255, 0.85); font-size: 1.05rem; line-height: 1.6; }
+
+.visa-body {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.content-section {
+  background: white;
+  border-radius: 10px;
+  padding: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e8efe8;
+}
+
+.content-section h2 {
+  color: #1A472A;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e8efe8;
+}
+
+.sub-section {
+  margin-bottom: 1.25rem;
+}
+
+.sub-section:last-child {
+  margin-bottom: 0;
+}
+
+.content-section h3 {
+  color: #2D5A3D;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.content-section p {
+  color: #4a5568;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 0.75rem;
+}
+
+.content-section ul,
+.content-section ol {
+  color: #4a5568;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  margin-left: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.content-section li {
+  margin-bottom: 0.35rem;
+}
+
+.highlight-section {
+  background: linear-gradient(135deg, #1A472A 0%, #2D5A3D 100%);
+  color: white;
+}
+
+.highlight-section h2 { color: #FFD700; border-bottom-color: rgba(255, 255, 255, 0.2); }
+.highlight-section p { color: rgba(255, 255, 255, 0.85); }
+.highlight-section ul { color: rgba(255, 255, 255, 0.85); }
+
+@media (max-width: 768px) {
+  .visa-page { padding-top: 60px; }
+  .visa-hero { padding: 2.5rem 1.5rem 2rem; }
+  .hero-title { font-size: 1.6rem; }
+  .visa-body { padding: 1.5rem 1rem 3rem; }
+  .content-section { padding: 1.5rem; }
+}
+
+@media (max-width: 480px) {
+  .hero-title { font-size: 1.35rem; }
+  .content-section h2 { font-size: 1.15rem; }
+  .content-section { padding: 1.25rem; }
+}

@@ -1,0 +1,126 @@
+.preferences-section {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  margin-top: 1.5rem;
+}
+
+.preferences-section h2 {
+  font-size: 1.25rem;
+  color: #1a7a4c;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.preferences-section .pref-subtitle {
+  font-size: 1rem;
+  color: #444;
+  margin: 1.25rem 0 0.75rem;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 0.35rem;
+}
+
+.preferences-section .pref-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.preferences-section .pref-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #1a7a4c;
+  cursor: pointer;
+}
+
+.preferences-section .form-group {
+  margin: 0.75rem 0;
+  max-width: 300px;
+}
+
+.preferences-section label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+  color: #333;
+  font-size: 0.92rem;
+}
+
+.preferences-section .form-control {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #fff;
+}
+
+.preferences-section .form-control:focus {
+  outline: none;
+  border-color: #1a7a4c;
+  box-shadow: 0 0 0 3px rgba(26, 122, 76, 0.12);
+}
+
+.preferences-section .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.65rem 1.4rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+}
+
+.preferences-section .btn-primary {
+  background: #1a7a4c;
+  color: #fff;
+}
+
+.preferences-section .btn-primary:hover:not(:disabled) {
+  background: #14633d;
+}
+
+.preferences-section .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.preferences-section .pref-success,
+.preferences-section .pref-error,
+.preferences-section .pref-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
+}
+
+.preferences-section .pref-success {
+  background: #e6f7ee;
+  color: #1a7a4c;
+  border: 1px solid #b6e3cc;
+}
+
+.preferences-section .pref-error {
+  background: #fdecea;
+  color: #c0392b;
+  border: 1px solid #f5c6c0;
+}
+
+.preferences-section .pref-loading {
+  background: #f4f6f8;
+  color: #555;
+}

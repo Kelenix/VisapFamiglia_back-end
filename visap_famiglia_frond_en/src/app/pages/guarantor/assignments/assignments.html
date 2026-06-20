@@ -1,0 +1,120 @@
+    <div class="guarantor-assignments">
+      <app-guarantor-nav></app-guarantor-nav>
+      <div class="assignments-container">
+        <!-- Header — carte blanche identique aux autres pages -->
+        <div class="page-header">
+          <div class="page-header-content">
+            <h1><i class="fas fa-list-alt"></i> Mes Engagements</h1>
+            <p>Gérez vos engagements de garantie et suivez les étudiants pour lesquels vous vous êtes porté garant</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-secondary" (click)="loadAssignments()">
+              <i class="fas fa-sync-alt"></i> Actualiser
+            </button>
+          </div>
+        </div>
+
+        <div class="assignments-content" *ngIf="!isLoading">
+          <!-- Statistiques -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-user-graduate"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ assignedStudents.length }}</h3>
+                <p>Étudiants assignés</p>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ acceptedCount }}</h3>
+                <p>Assignations acceptées</p>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="stat-content">
+                <h3>{{ assignedCount }}</h3>
+                <p>En attente</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liste des engagements -->
+          <div class="assignments-section">
+            <h2>Mes Engagements</h2>
+            <div class="assignments-list" *ngIf="assignedStudents.length > 0; else noAssignments">
+              <div class="assignment-item" *ngFor="let student of assignedStudents">
+                <div class="assignment-info">
+                  <div class="student-avatar">
+                    <i class="fas fa-user"></i>
+                  </div>
+                  <div class="student-details">
+                    <h3>{{ student.studentFirstName }} {{ student.studentLastName }}</h3>
+                    <p class="student-email">{{ student.studentEmail }}</p>
+                    <div class="student-meta">
+                      <span class="status-badge" [ngClass]="getStatusClass(student.status)">
+                        {{ getStatusText(student.status) }}
+                      </span>
+                      <span class="assigned-date" *ngIf="student.assignedAt">
+                        Assigné le {{ formatDate(student.assignedAt) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="assignment-actions">
+                  <button class="btn-primary" (click)="startConversation(student)">
+                    <i class="fas fa-comments"></i> Contacter
+                  </button>
+                  <button 
+                    class="btn-accept" 
+                    *ngIf="student.status === 'ASSIGNED'"
+                    (click)="updateStatus(student, 'ACCEPTED')">
+                    <i class="fas fa-check"></i> Accepter
+                  </button>
+                  <button 
+                    class="btn-reject" 
+                    *ngIf="student.status === 'ASSIGNED'"
+                    (click)="updateStatus(student, 'REJECTED')">
+                    <i class="fas fa-times"></i> Refuser
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <ng-template #noAssignments>
+              <div class="no-assignments">
+                <i class="fas fa-user-graduate"></i>
+                <h3>Aucun engagement</h3>
+                <p>Vous n'avez pas encore d'engagements de garantie.</p>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-state" *ngIf="isLoading">
+          <div class="spinner"></div>
+          <p>Chargement de vos engagements...</p>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-state" *ngIf="error">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Erreur de chargement</h3>
+          <p>{{ error }}</p>
+          <button class="btn-primary" (click)="loadAssignments()">
+            Réessayer
+          </button>
+        </div>
+      </div>
+    </div>
+  

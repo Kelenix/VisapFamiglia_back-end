@@ -1,0 +1,184 @@
+<app-header></app-header>
+
+<div class="tolcs-page">
+  <!-- Hero Section -->
+  <div class="tolcs-hero">
+    <div class="hero-content">
+      <h1 class="hero-title">VISAPP TOLCs, L2 & ALL TEST LANGUAGE</h1>
+      <p class="hero-subtitle">Preparation et assistance pour tous vos examens d'admission et certifications linguistiques</p>
+    </div>
+  </div>
+
+  <!-- Categories Section -->
+  <div class="categories-section">
+    <div class="section-header">
+      <h2>Nos Domaines d'Accompagnement</h2>
+      <p>Selectionnez un domaine pour demander une assistance personnalisee</p>
+    </div>
+
+    <div class="categories-grid">
+      <div
+        *ngFor="let cat of categories"
+        class="category-card"
+        [class.selected]="selectedCategory === cat.id"
+        [style.--card-color]="cat.color"
+        (click)="selectCategory(cat.id)">
+        <div class="category-icon">
+          <i [class]="cat.icon"></i>
+        </div>
+        <h3>{{ cat.title }}</h3>
+        <span class="category-subtitle">{{ cat.subtitle }}</span>
+        <p class="category-desc">{{ cat.description }}</p>
+        <button class="btn-select">
+          <i class="fas fa-arrow-right"></i>
+          Demander une assistance
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulaire d'assistance -->
+  <div class="form-section" id="assistance-form">
+    <div class="form-container">
+      <div class="form-header">
+        <h2><i class="fas fa-graduation-cap"></i> Formulaire de Demande d'Assistance</h2>
+        <p>Remplissez ce formulaire et notre equipe vous contactera dans les plus brefs delais</p>
+      </div>
+
+      <!-- Message de succes -->
+      <div *ngIf="submitSuccess" class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        Votre demande a ete envoyee avec succes ! Nous vous contacterons bientot.
+      </div>
+
+      <!-- Message d'erreur -->
+      <div *ngIf="submitError" class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ submitError }}
+      </div>
+
+      <form (ngSubmit)="submitForm()" *ngIf="!submitSuccess">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fullName">
+              <i class="fas fa-user"></i> Nom complet <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="fullName"
+              [(ngModel)]="form.fullName"
+              name="fullName"
+              placeholder="Votre nom complet"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">
+              <i class="fas fa-envelope"></i> Email <span class="required">*</span>
+            </label>
+            <input
+              type="email"
+              id="email"
+              [(ngModel)]="form.email"
+              name="email"
+              placeholder="votre@email.com"
+              required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="whatsapp">
+              <i class="fab fa-whatsapp"></i> Numero WhatsApp <span class="required">*</span>
+            </label>
+            <input
+              type="tel"
+              id="whatsapp"
+              [(ngModel)]="form.whatsappNumber"
+              name="whatsappNumber"
+              placeholder="+237 6XX XXX XXX"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="country">
+              <i class="fas fa-map-marker-alt"></i> Pays de residence <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="country"
+              [(ngModel)]="form.countryOfResidence"
+              name="countryOfResidence"
+              placeholder="Votre pays de residence"
+              required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="examType">
+              <i class="fas fa-list"></i> Type d'examen <span class="required">*</span>
+            </label>
+            <select
+              id="examType"
+              [(ngModel)]="form.examType"
+              name="examType"
+              required>
+              <option value="">Selectionnez le type d'examen</option>
+              <option value="TOLC">TOLC (Test Online CISIA)</option>
+              <option value="L2_ITALIAN">L2 / Langue Italienne</option>
+              <option value="IELTS_TOEFL">IELTS / TOEFL</option>
+              <option value="AGENT_FOLLOWUP">Suivi Agent</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="examTitle">
+              <i class="fas fa-file-signature"></i> Intitule exact de l'examen <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="examTitle"
+              [(ngModel)]="form.examTitle"
+              name="examTitle"
+              placeholder="Ex: TOLC-I, CILS B2, IELTS Academic..."
+              required>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="message">
+            <i class="fas fa-comment-dots"></i> Message (optionnel)
+          </label>
+          <textarea
+            id="message"
+            [(ngModel)]="form.message"
+            name="message"
+            rows="4"
+            placeholder="Decrivez votre besoin ou posez vos questions..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-submit"
+            [disabled]="!isFormValid() || isSubmitting">
+            <i class="fas fa-paper-plane" *ngIf="!isSubmitting"></i>
+            <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+            {{ isSubmitting ? 'Envoi en cours...' : 'Envoyer ma demande' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Bouton pour soumettre une nouvelle demande apres succes -->
+      <div *ngIf="submitSuccess" class="new-request-section">
+        <button class="btn btn-new" (click)="submitSuccess = false">
+          <i class="fas fa-plus"></i>
+          Soumettre une nouvelle demande
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

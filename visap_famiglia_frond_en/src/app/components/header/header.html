@@ -1,0 +1,136 @@
+<header class="header">
+  <div class="header-top"></div>
+  <div class="header-main">
+    <div class="logo">
+      <a routerLink="/" class="logo-link">
+        <img class="brand-logo" src="logo.png" alt="VisApp Famiglia">
+        <h1>VISAPP FAMIGLIA</h1>
+      </a>
+    </div>
+
+    <!-- Navigation principale -->
+    <nav class="nav-links" [class.nav-open]="navOpen">
+      <ng-container *ngFor="let item of navItems">
+        <a *ngIf="!item.fragment"
+           class="nav-link"
+           [routerLink]="item.url"
+           routerLinkActive="nav-link-active"
+           [routerLinkActiveOptions]="{exact: item.url === '/'}"
+           (click)="closeNav()">
+          {{ item.text }}
+        </a>
+        <a *ngIf="item.fragment"
+           class="nav-link"
+           href="javascript:void(0)"
+           (click)="navigateTo(item)">
+          {{ item.text }}
+        </a>
+      </ng-container>
+    </nav>
+
+    <div class="header-actions">
+      <!-- Hamburger mobile -->
+      <button class="hamburger" [class.hamburger-open]="navOpen" (click)="toggleNav()" aria-label="Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <button class="theme-toggle" aria-label="Toggle theme">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- Boutons pour utilisateurs non connectés -->
+      <div *ngIf="!isLoggedIn" class="auth-buttons">
+        <!-- Boutons desktop -->
+        <div class="desktop-auth-buttons">
+          <button class="btn btn-login" routerLink="/login">Connexion</button>
+          <button class="btn btn-signup" routerLink="/register">S'inscrire</button>
+        </div>
+
+        <!-- Select mobile -->
+        <div class="mobile-auth-select">
+          <select class="mobile-action-select" (change)="onMobileAuthSelect($event)">
+            <option value="">Actions...</option>
+            <option value="/login">Connexion</option>
+            <option value="/register">S'inscrire</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Boutons pour utilisateurs connectés -->
+      <div *ngIf="isLoggedIn" class="user-actions">
+        <span class="user-info">{{ currentUser?.firstName }} {{ currentUser?.lastName }}</span>
+
+        <!-- Badge notifications temps réel -->
+        <button class="btn-notif"
+                [routerLink]="isStudent ? '/student/notifications' : isAgent ? '/agent' : isParent ? '/parent/notifications' : '/'"
+                title="Notifications">
+          <i class="fas fa-bell"></i>
+          <span *ngIf="unreadCount > 0" class="notif-badge">
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
+          </span>
+        </button>
+
+        <!-- Boutons desktop -->
+        <div class="desktop-actions">
+          <!-- Bouton Dashboard Agent - seulement pour les agents -->
+          <button *ngIf="isAgent" class="btn btn-dashboard" routerLink="/agent">
+            <i class="fas fa-user-tie"></i>
+            Dashboard Agent
+          </button>
+
+          <!-- Bouton Dashboard Étudiant - seulement pour les étudiants -->
+          <button *ngIf="isStudent" class="btn btn-dashboard" routerLink="/student/dashboard">
+            <i class="fas fa-user-graduate"></i>
+            Mon Espace Étudiant
+          </button>
+
+          <!-- Bouton Dashboard Parent - seulement pour les parents -->
+          <button *ngIf="isParent" class="btn btn-dashboard" routerLink="/parent/dashboard">
+            <i class="fas fa-user-friends"></i>
+            Mon Espace Parent
+          </button>
+
+          <!-- Boutons Garant - seulement pour les garants -->
+          <button *ngIf="isGuarantor" class="btn btn-dashboard" routerLink="/guarantor/dashboard">
+            <i class="fas fa-shield-alt"></i>
+            Tableau de Bord
+          </button>
+
+          <button *ngIf="isGuarantor" class="btn btn-dashboard" routerLink="/guarantor/assignments">
+            <i class="fas fa-tasks"></i>
+            Assignations
+          </button>
+
+          <button class="btn btn-logout" (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+            Déconnexion
+          </button>
+        </div>
+
+        <!-- Menu mobile avec select -->
+        <div class="mobile-actions">
+          <select class="mobile-action-select" (change)="onMobileActionSelect($event)">
+            <option value="">Actions...</option>
+            <option *ngIf="isAgent" value="/agent">Dashboard Agent</option>
+            <option *ngIf="isStudent" value="/student/dashboard">Mon Espace Étudiant</option>
+            <option *ngIf="isParent" value="/parent/dashboard">Mon Espace Parent</option>
+            <option *ngIf="isParent" value="/parent/children">Mes Enfants</option>
+            <option *ngIf="isParent" value="/parent/dossiers">Suivre dossier</option>
+            <option *ngIf="isParent" value="/parent/profile">Mon Profil</option>
+            <option *ngIf="isGuarantor" value="/guarantor/dashboard">Tableau de bord</option>
+            <option *ngIf="isGuarantor" value="/guarantor/assignments">Assignations</option>
+            <option *ngIf="isGuarantor" value="/guarantor/profile">Mon Profil</option>
+            <option value="/">Page d'accueil</option>
+            <option value="logout">Déconnexion</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Bandeau ticker — ACTU FLASH, messages publicitaires, actualités -->
+  <app-news-ticker></app-news-ticker>
+</header>
