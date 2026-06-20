@@ -297,9 +297,9 @@ VistaFamiglia_back-end/
 │   │   │       └── SecurityConfig.java                # Spring Security
 │   │   │
 │   │   └── resources/
-│   │       ├── application.properties                 # Configuration Spring
-│   │       ├── application-dev.properties
-│   │       ├── application-prod.properties
+│   │       ├── application.yaml                       # Configuration Spring (dev)
+│   │       ├── application-prod.yaml                  # Surcharge profil production
+│   │       ├── application.properties                 # Import du fichier yaml
 │   │       ├── banner.txt                             # Banner au démarrage
 │   │       └── db/
 │   │           └── migration/                         # Scripts Flyway (optionnel)
@@ -554,55 +554,64 @@ GET    /api/reference/languages           # Certificats de langue
 
 ##  Configuration
 
-### application.properties (Développement)
+La configuration est dans `src/main/resources/application.yaml` (profil par défaut = développement).
+Les valeurs sensibles sont lues depuis des **variables d'environnement** avec un fallback dev.
 
-```properties
-# Serveur
-server.port=8087
-server.servlet.context-path=/
+### Développement (`application.yaml`)
 
-# Base de Données (PostgreSQL)
-spring.datasource.url=jdbc:postgresql://localhost:5432/vistafamiglia_db
-spring.datasource.username=postgres
-spring.datasource.password=password
-spring.datasource.driver-class-name=org.postgresql.Driver
+```yaml
+server:
+  port: 8087
 
-# JPA/Hibernate
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQL10Dialect
-spring.jpa.properties.hibernate.format_sql=true
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/visapp_famiglia_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update          # Hibernate construit/maintient le schéma
+  sql:
+    init:
+      mode: always              # charge les seeds (data.sql + test-data.sql) en dev
+      encoding: UTF-8           # évite tout mojibake sur les accents
+  mail:                         # SMTP — désactivé si SMTP_HOST vide (dégradation gracieuse)
+    host: ${SMTP_HOST:}
 
-# JWT
-app.jwt.secret=your-secret-key-min-256-bits-for-hs256
-app.jwt.expiration=86400000
+jwt:
+  secret: ${JWT_SECRET}         # OBLIGATOIRE — clé HS256 Base64 (256 bits)
+  access-token-ttl-seconds: 86400
 
-# Locale
-spring.i18n.default-locale=fr_FR
-
-# Logging
-logging.level.root=INFO
-logging.level.it.vistafamiglia=DEBUG
+app:
+  base-url: ${APP_BASE_URL:http://localhost:4200}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:4200,http://localhost:4201}
 ```
 
-### Variables d'Environnement (Production)
+> Générer une clé JWT : `python -c "import secrets,base64; print(base64.b64encode(secrets.token_bytes(32)).decode())"`
+
+### Production (profil `prod`)
+
+En production on active le profil `prod` (`SPRING_PROFILES_ACTIVE=prod`), qui surcharge via
+`application-prod.yaml` : **seuls les seeds de référence (`data.sql`) sont chargés**, pas les
+comptes de démo (`test-data.sql`). Toute la config sensible vient de variables d'environnement
+(voir `.env.prod.example`) :
 
 ```bash
-# Base de Données
-DB_HOST=db.production.com
-DB_PORT=5432
-DB_NAME=vistafamiglia_prod
-DB_USER=prod_user
-DB_PASSWORD=${DB_PASSWORD}
-
-# JWT
-JWT_SECRET=${JWT_SECRET}
-JWT_EXPIRATION=86400000
-
-# Application
-APP_ENV=production
-APP_URL=https://api.visapp.com
+SPRING_PROFILES_ACTIVE=prod
+JWT_SECRET=...                  # clé générée (Base64 256 bits)
+DB_URL=jdbc:postgresql://localhost:5432/visapp_famiglia_db
+DB_USERNAME=visapp
+DB_PASSWORD=...                 # mot de passe fort
+SMTP_HOST=smtp.gmail.com        # SMTP_PASSWORD = mot de passe d'application Gmail
+SMTP_PORT=587
+SMTP_USERNAME=...
+SMTP_PASSWORD=...
+APP_BASE_URL=https://votre-domaine.com
+APP_CORS_ORIGINS=https://votre-domaine.com
 ```
+
+📖 **Guide de déploiement complet (VPS) : voir [`DEPLOYMENT.md`](DEPLOYMENT.md).**
 
 ---
 
@@ -623,22 +632,36 @@ git clone https://github.com/leodev6/VistaFamiglia_back-end.git
 cd VistaFamiglia_back-end
 
 # 2. Créer la base de données
-createdb vistafamiglia_db
+createdb visapp_famiglia_db
 
-# 3. Configurer application.properties
-# Éditer src/main/resources/application.properties avec vos paramètres
+# 3. Configurer l'environnement
+# Copier .env.example en .env et renseigner au minimum JWT_SECRET
+cp .env.example .env
 
 # 4. Compiler le projet
-./mvnw clean install
+./mvnw clean package -DskipTests
 
-# 5. Démarrer l'application
-./mvnw spring-boot:run
+# 5. Démarrer l'application (en chargeant le .env)
+#    Bash :        set -a; source .env; set +a; java -jar target/vistafamiglia-0.0.1-SNAPSHOT.jar
+#    ou Maven :    ./mvnw spring-boot:run
 
-# 6. Vérifier le démarrage
-# Vous devriez voir :
-#  Application VisApp Famiglia démarrée avec succès !
-#  Pool de connexions HikariCP initialisé
+# 6. Vérifier le démarrage — vous devriez voir :
+#  🚀 Application VisApp Famiglia démarrée avec succès !
+#  📊 Pool de connexions HikariCP initialisé
 ```
+
+### Comptes de test (dev uniquement — chargés par `test-data.sql`)
+
+| Rôle | Email | Mot de passe |
+|------|-------|--------------|
+| Admin | `admin@visapp.test` | `Admin@2026` |
+| Agent | `agent01@visapp.test` | `Admin@2026` (+ code secret `Admin@2026`) |
+| Étudiants | `etudiant01..20@visapp.test` | `Admin@2026` |
+| Parents | `parent01..05@visapp.test` | `Admin@2026` |
+| Garants | `garant01..04@visapp.test` | `Admin@2026` |
+
+> ⚠️ Ces comptes ne sont **PAS** chargés en production (profil `prod`). En prod, seul l'admin
+> de bootstrap défini dans `data.sql` est créé.
 
 ### Démarrage avec Docker (optionnel)
 
@@ -1265,7 +1288,7 @@ Pour les problèmes ou questions :
 - [ ] Java 17+ installé
 - [ ] Maven 3.8+ installé
 - [ ] PostgreSQL démarré et base créée
-- [ ] `application.properties` configuré
+- [ ] `.env` configuré (au minimum `JWT_SECRET`) — voir `application.yaml`
 - [ ] `./mvnw clean install` exécuté
 - [ ] `./mvnw spring-boot:run` lancé
 - [ ] http://localhost:8087/swagger-ui.html accessible

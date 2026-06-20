@@ -120,6 +120,14 @@ public class ConfigurationSecurite {
                 .requestMatchers("/api/v1/notifications/**").authenticated()
                 .requestMatchers("/api/v1/messaging/**").authenticated()
                 .requestMatchers("/api/v1/contact-requests/**").authenticated()
+                .requestMatchers("/api/v1/exam-assistance/submit").permitAll()
+                .requestMatchers("/api/v1/exam-assistance/**").authenticated()
+                .requestMatchers("/api/v1/premium-packs/public").permitAll()
+                .requestMatchers("/api/v1/premium-packs/**").authenticated()
+                .requestMatchers("/api/v1/testimonials/public").permitAll()
+                .requestMatchers("/api/v1/testimonials/**").authenticated()
+                .requestMatchers("/api/v1/site-services/public").permitAll()
+                .requestMatchers("/api/v1/site-services/**").authenticated()
 
 
                 // User management

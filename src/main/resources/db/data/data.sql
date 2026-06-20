@@ -104,12 +104,12 @@ INSERT INTO department_types (code,name,description,active,display_order) VALUES
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO users (id,email,password_hash,first_name,last_name,account_activated,email_verified,premium_active,messaging_activated,preferred_locale,created_at,updated_at)
-VALUES (gen_random_uuid(),'admin@visapp.test','$2a$10$1v5O0Q0iKIlxFuRlVYg00OQANDrr8scTiXPMtLoVmMXBk2h/viH8q','Super','Admin',true,true,false,false,'fr',now(),now())
+VALUES (gen_random_uuid(),'visappfabrizio@gmail.com','$2a$10$STizUq.oDe07Fr.P0lAie.Wq0NC1ilZnTsQV2q0899/z2YSkxn2Sy','VisApp','Admin',true,true,false,false,'fr',now(),now())
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO user_roles (user_id,role_name)
-SELECT id,'ROLE_ADMIN' FROM users WHERE email='admin@visapp.test'
-AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=(SELECT id FROM users WHERE email='admin@visapp.test') AND role_name='ROLE_ADMIN');
+SELECT id,'ROLE_ADMIN' FROM users WHERE email='visappfabrizio@gmail.com'
+AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=(SELECT id FROM users WHERE email='visappfabrizio@gmail.com') AND role_name='ROLE_ADMIN');
 
 -- Configuration du hero (éditable depuis l'admin)
 INSERT INTO site_configs (config_key, config_value, description) VALUES
@@ -117,7 +117,7 @@ INSERT INTO site_configs (config_key, config_value, description) VALUES
 ('hero.description',  'Simplifiez votre processus d''immigration étudiant avec VisApp Famiglia. Nous vous guidons à chaque étape, de la recherche d''université jusqu''à l''obtention de votre visa.', 'Description de la section hero'),
 ('hero.badge.text',   'VISAPP FAMIGLIA',                                                                                                                               'Texte du badge principal (néon)'),
 ('hero.tagline',      'POWERED BY YONK''S LABS™',                                                                                                                       'Sous-titre sous le badge'),
-('hero.logo.url',     '/favicon.ico',                                                                                                                                    'URL du logo (chemin ou URL complète)'),
+('hero.logo.url',     '/logo.png',                                                                                                                                       'URL du logo (chemin ou URL complète)'),
 ('hero.btn1.text',    'Commencer',                                                                                                                                               'Texte du bouton principal'),
 ('hero.btn2.text',    'En savoir plus',                                                                                                                                          'Texte du bouton secondaire'),
 ('hero.whatsapp.url', 'https://whatsapp.com',                                                                                                                                    'Lien du canal WhatsApp'),
@@ -142,24 +142,16 @@ INSERT INTO site_configs (config_key, config_value, description) VALUES
 ('social.whatsapp.url', 'https://whatsapp.com', 'Lien du bouton WhatsApp flottant')
 ON CONFLICT (config_key) DO NOTHING;
 
--- Items de navigation (8 items)
+-- Items de navigation (4 items)
 INSERT INTO site_configs (config_key, config_value, description) VALUES
 ('navbar.item.1.text', 'Accueil',          'Texte nav 1'),
 ('navbar.item.1.url',  '/',                'URL nav 1'),
 ('navbar.item.2.text', 'Services',         'Texte nav 2'),
-('navbar.item.2.url',  '/services',        'URL nav 2'),
-('navbar.item.3.text', 'Blog & Actualités','Texte nav 3'),
-('navbar.item.3.url',  '/blog',            'URL nav 3'),
-('navbar.item.4.text', 'Médiathèque',      'Texte nav 4'),
-('navbar.item.4.url',  '/mediatheque',     'URL nav 4'),
-('navbar.item.5.text', 'Codice Fiscale',   'Texte nav 5'),
-('navbar.item.5.url',  '/codice-fiscale',  'URL nav 5'),
-('navbar.item.6.text', 'Zio Fabrizio',     'Texte nav 6'),
-('navbar.item.6.url',  '/zio-fabrizio',    'URL nav 6'),
-('navbar.item.7.text', 'VisApp TOLCs',     'Texte nav 7'),
-('navbar.item.7.url',  '/tolcs',           'URL nav 7'),
-('navbar.item.8.text', 'Visa Premium',     'Texte nav 8'),
-('navbar.item.8.url',  '/visa-premium',    'URL nav 8')
+('navbar.item.2.url',  '/#services',       'URL nav 2'),
+('navbar.item.3.text', 'VisApp TOLCs',     'Texte nav 3'),
+('navbar.item.3.url',  '/tolcs',           'URL nav 3'),
+('navbar.item.4.text', 'Visa Premium',     'Texte nav 4'),
+('navbar.item.4.url',  '/visa-premium',    'URL nav 4')
 ON CONFLICT (config_key) DO NOTHING;
 
 -- ──────────────────────────────────────────────────────────────

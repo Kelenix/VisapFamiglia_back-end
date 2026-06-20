@@ -35,3 +35,5 @@ build/
 ### Secrets — ne jamais commiter ###
 .env
 application-local.yaml
+
+.env.prod

@@ -1,32 +1,38 @@
-# Profil PRODUCTION — activé avec --spring.profiles.active=prod
-# Ce fichier surcharge application.yaml pour la production.
-# NE PAS COMMITER ce fichier s'il contient des secrets (ajouté au .gitignore).
-
+# ============================================================================
+# PROFIL PRODUCTION — activé avec SPRING_PROFILES_ACTIVE=prod
+# Surcharge application.yaml. NE CONTIENT AUCUN SECRET :
+# DB_PASSWORD, JWT_SECRET, SMTP_*, APP_BASE_URL, APP_CORS_ORIGINS viennent
+# des variables d'environnement (voir .env.prod.example).
+# ============================================================================
 spring:
-  # En prod : Hibernate ne touche JAMAIS au schéma — Flyway gère tout
+  # Initialisation des données :
+  #  - on charge data.sql  → données de référence + config du site + admin de bootstrap
+  #  - on NE charge PAS test-data.sql → pas de comptes de démo (Admin@2026) en prod
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      data-locations: classpath:db/data/data.sql
+
+  # Le schéma est construit/mis à jour par Hibernate (comme en dev — éprouvé).
+  # Flyway reste désactivé : les migrations db/migration sont incompatibles
+  # (V2 dupliqué + syntaxe MySQL V1-V9) et casseraient le démarrage.
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: false
     properties:
       hibernate:
         format_sql: false
 
-  # Flyway actif en production uniquement
   flyway:
-    enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: true   # Pour la première migration sur une BD existante
-    validate-on-migrate: true
+    enabled: false
 
-  # Désactiver l'initialisation SQL (réservée au dev)
-  sql:
-    init:
-      mode: never
-
-# Logs moins verbeux en prod
+# Logs de production : moins verbeux, pas de SQL en DEBUG
 logging:
   level:
-    root: WARN
-    it.vistafamiglia: INFO
+    root: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
     org.hibernate.SQL: WARN
+    it.vistafamiglia: INFO

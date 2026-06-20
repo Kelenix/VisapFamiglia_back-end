@@ -4,9 +4,9 @@ spring:
 
   # Configuration de la base de données — PostgreSQL
   datasource:
-    url: "jdbc:postgresql://localhost:5432/visapp_famiglia_db"
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/visapp_famiglia_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
     driver-class-name: "org.postgresql.Driver"
     hikari:
       maximum-pool-size: 10
@@ -44,6 +44,7 @@ spring:
   sql:
     init:
       mode: always
+      encoding: UTF-8
       data-locations: classpath:db/data/data.sql,classpath:db/data/test-data.sql
 
   # Configuration des tâches et threads
@@ -65,6 +66,22 @@ spring:
       max-file-size: 10MB  # Taille maximale d'un fichier (10 MB)
       max-request-size: 10MB  # Taille maximale d'une requête complète (10 MB)
       file-size-threshold: 2KB  # Seuil pour écrire sur disque au lieu de mémoire
+
+  # Configuration SMTP — renseigner SMTP_HOST (+ USERNAME/PASSWORD) en variables d'env pour activer l'envoi d'emails
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
 
 # Configuration du serveur
 server:
@@ -89,22 +106,6 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 
-  # Configuration SMTP — renseigner SMTP_HOST dans .env pour activer l'envoi d'emails
-  mail:
-    host: ${SMTP_HOST:}
-    port: ${SMTP_PORT:587}
-    username: ${SMTP_USERNAME:}
-    password: ${SMTP_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-          connectiontimeout: 5000
-          timeout: 3000
-          writetimeout: 5000
-
 # Configuration de l'application
 app:
   name: "VisApp Famiglia"
@@ -112,7 +113,7 @@ app:
   upload:
     path: "uploads"  # Répertoire de stockage des fichiers uploadés (relatif au répertoire d'exécution)
   cors:
-    allowed-origins: "http://localhost:4200,http://localhost:4201"  # En production: https://votredomaine.com
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:4200,http://localhost:4201}  # En prod: APP_CORS_ORIGINS=https://votre-domaine
 
 # Swagger/OpenAPI Configuration
 springdoc:
