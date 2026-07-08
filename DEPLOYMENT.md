@@ -1,4 +1,4 @@
-# 🚀 Déploiement VisApp Famiglia — VPS Hostinger (Ubuntu)
+#  Déploiement VisApp Famiglia — VPS Hostinger (Ubuntu)
 
 Guide complet de A à Z. VPS cible : `62.72.22.153` (root, Ubuntu, 8 Go RAM / 2 vCPU).
 
@@ -131,7 +131,7 @@ ufw allow 'Nginx Full'
 ufw --force enable
 ```
 
-## J. Phase 9 — Vérifier 🎉
+## J. Phase 9 — Vérifier 
 Navigateur → **http://62.72.22.153**
 - Page d'accueil OK (logo, dégradé, services)
 - Connexion : **visappfabrizio@gmail.com / YonkVistoApplicazione**
@@ -163,7 +163,7 @@ Navigateur → **http://62.72.22.153**
 
 ---
 
-## 🔧 Commandes utiles
+##  Commandes utiles
 ```bash
 systemctl status visapp           # état du backend
 systemctl restart visapp          # redémarrer le backend
@@ -171,7 +171,7 @@ journalctl -u visapp -f           # logs backend
 systemctl reload nginx            # recharger nginx
 ```
 
-## 🔁 Mettre à jour l'app plus tard
+##  Mettre à jour l'app plus tard
 ```bash
 # PC : rebuild, puis ré-upload
 scp target/vistafamiglia-0.0.1-SNAPSHOT.jar root@62.72.22.153:/opt/visapp/

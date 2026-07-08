@@ -1128,7 +1128,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
 ## Déploiement
 
-> 📖 **Procédure de déploiement complète (VPS, backend + frontend + nginx + HTTPS) :
+>  **Procédure de déploiement complète (VPS, backend + frontend + nginx + HTTPS) :
 > voir [`../DEPLOYMENT.md`](../DEPLOYMENT.md) à la racine du projet.**
 
 ### Build production

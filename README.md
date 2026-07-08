@@ -611,7 +611,7 @@ APP_BASE_URL=https://votre-domaine.com
 APP_CORS_ORIGINS=https://votre-domaine.com
 ```
 
-📖 **Guide de déploiement complet (VPS) : voir [`DEPLOYMENT.md`](DEPLOYMENT.md).**
+ **Guide de déploiement complet (VPS) : voir [`DEPLOYMENT.md`](DEPLOYMENT.md).**
 
 ---
 
@@ -646,8 +646,8 @@ cp .env.example .env
 #    ou Maven :    ./mvnw spring-boot:run
 
 # 6. Vérifier le démarrage — vous devriez voir :
-#  🚀 Application VisApp Famiglia démarrée avec succès !
-#  📊 Pool de connexions HikariCP initialisé
+#   Application VisApp Famiglia démarrée avec succès !
+#   Pool de connexions HikariCP initialisé
 ```
 
 ### Comptes de test (dev uniquement — chargés par `test-data.sql`)
@@ -660,7 +660,7 @@ cp .env.example .env
 | Parents | `parent01..05@visapp.test` | `Admin@2026` |
 | Garants | `garant01..04@visapp.test` | `Admin@2026` |
 
-> ⚠️ Ces comptes ne sont **PAS** chargés en production (profil `prod`). En prod, seul l'admin
+>  Ces comptes ne sont **PAS** chargés en production (profil `prod`). En prod, seul l'admin
 > de bootstrap défini dans `data.sql` est créé.
 
 ### Démarrage avec Docker (optionnel)
