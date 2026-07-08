@@ -1293,5 +1293,6 @@ Pour plus d'informations :
 
 ---
 
+
 **Dernière mise à jour** : 27 janvier 2026
 **Version** : 1.0.0
