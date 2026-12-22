@@ -37,3 +37,8 @@ build/
 application-local.yaml
 
 .env.prod
+
+### Fichiers envoyés par les utilisateurs — ne jamais commiter ###
+uploads/*
+!uploads/site/
+hs_err_pid*.log
